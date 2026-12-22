@@ -53,10 +53,18 @@ Release 草稿。
 推送 `v*` 标签时，工作流还会创建一个只附带 Release APK 的 GitHub Release 草稿，
 说明预填自动生成的变更列表。草稿不会被应用内更新检查读到，发布始终由维护者手动完成。
 
-正式发布前先更新 `versionCode` 和 `versionName`，然后创建与
-`versionName` 对应的标签。`versionCode` 使用 `yyyyMMdd` 加两位当日序号，
-只能递增，否则已安装用户无法覆盖升级。推送标签时，工作流会校验标签与 `versionName`
-一致，不一致时构建失败。例如发布 `2.2.2`：
+本地正式版默认读取 `signing/keystore.properties`（包含 `storeFile`、`storePassword`、
+`keyAlias`、`keyPassword`，密钥与配置均被 `.gitignore` 忽略），可用 `ETA_RELEASE_*`
+环境变量覆盖。CI 仍使用上面的 Secrets。
+
+## 版本号规则
+
+`versionName` 始终与上游版本一致（当前为 `4.0.2`），不要自行递增。每次发版只需修改
+`app/build.gradle.kts` 中的 `releaseDate`（`YYYYMMDD`）；`versionCode` 自动取
+`releaseDate × 100`，保证随日期单调递增，可覆盖安装旧版本。产物名为
+`Eta-v<versionName>.apk`（例如 `Eta-v4.0.2.apk`），Debug 包保留 `-debug` 后缀。
+
+推送标签时，工作流会校验标签与 `versionName` 一致，不一致时构建失败。例如发布 `2.2.2`：
 
 ```bash
 git tag v2.2.2

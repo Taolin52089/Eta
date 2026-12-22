@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_skills_search_hint">搜索技能</string>
+    <string name="dock_skills_filter_all">全部</string>
+    <string name="dock_skills_filter_favorites">收藏</string>
+    <string name="dock_skills_filter_recent">最近</string>
+
+    <string name="dock_skills_section_shortcuts">快捷工具</string>
+    <string name="dock_skills_section_skills">已安装技能</string>
+
+    <string name="dock_skills_loading">正在读取技能…</string>
+    <string name="dock_skills_error_title">技能暂时不可用</string>
+    <string name="dock_skills_error_summary">无法读取技能列表，请重试。</string>
+    <string name="dock_skills_retry">重试</string>
+
+    <string name="dock_skills_insert_hint">插入输入框，不会自动发送。</string>
+    <string name="dock_skills_manage">管理技能</string>
+    <string name="dock_skills_manage_summary">安装、启用或移除技能</string>
+
+    <string name="dock_skills_no_description">暂无描述</string>
+    <string name="dock_skills_badge_disabled">已停用</string>
+    <string name="dock_skills_badge_removed">已移除</string>
+    <string name="dock_skills_disabled_summary">已停用 · 点按前往管理</string>
+    <string name="dock_skills_removed_summary">已移除 · 点按前往管理</string>
+
+    <string name="dock_skills_favorite_named">收藏 %1$s</string>
+    <string name="dock_skills_unfavorite_named">取消收藏 %1$s</string>
+
+    <string name="dock_skills_empty_all_title">还没有可用的技能</string>
+    <string name="dock_skills_empty_all_summary">在技能管理中安装或启用技能后再来。</string>
+    <string name="dock_skills_empty_favorites_title">还没有收藏的技能</string>
+    <string name="dock_skills_empty_favorites_summary">点按技能右侧的星标即可收藏。</string>
+    <string name="dock_skills_empty_recent_title">还没有使用记录</string>
+    <string name="dock_skills_empty_recent_summary">插入使用过的技能会出现在这里。</string>
+    <string name="dock_skills_empty_search_title">没有匹配的技能</string>
+    <string name="dock_skills_empty_search_summary">换个关键词试试。</string>
+
+    <string name="dock_skills_shortcut_image_title">生成图片</string>
+    <string name="dock_skills_shortcut_image_summary">插入 generate_image 提示词</string>
+    <string name="dock_skills_shortcut_image_prompt">请使用 generate_image 生成一张图片。\n\n画面描述：\n</string>
+    <string name="dock_skills_shortcut_document_title">处理文档</string>
+    <string name="dock_skills_shortcut_document_summary">插入 read_file 与 write_file 提示词</string>
+    <string name="dock_skills_shortcut_document_prompt">请使用 read_file 和 write_file 处理这份文档：读取、总结、改写或转换格式。\n\n文件路径或要求：\n</string>
+    <string name="dock_skills_shortcut_web_title">总结网页</string>
+    <string name="dock_skills_shortcut_web_summary">插入 web_search 与 fetch_url 提示词</string>
+    <string name="dock_skills_shortcut_web_prompt">请使用 web_search 和 fetch_url 读取这个网页，然后总结要点。\n\n链接：\n</string>
+
+    <string name="dock_skills_invocation_prompt">请使用技能 %1$s（id=%2$s）。先调用 skills_read（skillId=%2$s）读取它的 SKILL.md，再按其中的说明处理下面的任务：\n\n</string>
+</resources>

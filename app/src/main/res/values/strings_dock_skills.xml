@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dock_skills_search_hint">Search skills</string>
+    <string name="dock_skills_filter_all">All</string>
+    <string name="dock_skills_filter_favorites">Favorites</string>
+    <string name="dock_skills_filter_recent">Recent</string>
+
+    <string name="dock_skills_section_shortcuts">Quick prompts</string>
+    <string name="dock_skills_section_skills">Installed skills</string>
+
+    <string name="dock_skills_loading">Reading skills…</string>
+    <string name="dock_skills_error_title">Skills are temporarily unavailable</string>
+    <string name="dock_skills_error_summary">The skill list could not be read. Try again.</string>
+    <string name="dock_skills_retry">Retry</string>
+
+    <string name="dock_skills_insert_hint">Inserts into the input box; nothing is sent automatically.</string>
+    <string name="dock_skills_manage">Manage skills</string>
+    <string name="dock_skills_manage_summary">Install, enable, or remove skills</string>
+
+    <string name="dock_skills_no_description">No description</string>
+    <string name="dock_skills_badge_disabled">Disabled</string>
+    <string name="dock_skills_badge_removed">Removed</string>
+    <string name="dock_skills_disabled_summary">Disabled · Tap to manage</string>
+    <string name="dock_skills_removed_summary">Removed · Tap to manage</string>
+
+    <string name="dock_skills_favorite_named">Favorite %1$s</string>
+    <string name="dock_skills_unfavorite_named">Remove %1$s from favorites</string>
+
+    <string name="dock_skills_empty_all_title">No skills available yet</string>
+    <string name="dock_skills_empty_all_summary">Install or enable skills in Skills management, then come back.</string>
+    <string name="dock_skills_empty_favorites_title">No favorite skills yet</string>
+    <string name="dock_skills_empty_favorites_summary">Tap the star beside a skill to pin it here.</string>
+    <string name="dock_skills_empty_recent_title">No recent skills</string>
+    <string name="dock_skills_empty_recent_summary">Skills you insert will appear here.</string>
+    <string name="dock_skills_empty_search_title">No matching skills</string>
+    <string name="dock_skills_empty_search_summary">Try a different keyword.</string>
+
+    <string name="dock_skills_shortcut_image_title">Generate an image</string>
+    <string name="dock_skills_shortcut_image_summary">Insert a generate_image prompt</string>
+    <string name="dock_skills_shortcut_image_prompt">Use generate_image to create an image.\n\nImage description:\n</string>
+    <string name="dock_skills_shortcut_document_title">Process a document</string>
+    <string name="dock_skills_shortcut_document_summary">Insert a read_file and write_file prompt</string>
+    <string name="dock_skills_shortcut_document_prompt">Use read_file and write_file to process this document: read, summarize, rewrite, or convert it.\n\nFile path or requirements:\n</string>
+    <string name="dock_skills_shortcut_web_title">Summarize a web page</string>
+    <string name="dock_skills_shortcut_web_summary">Insert a web_search and fetch_url prompt</string>
+    <string name="dock_skills_shortcut_web_prompt">Use web_search and fetch_url to read this page, then summarize the key points.\n\nURL:\n</string>
+
+    <string name="dock_skills_invocation_prompt">Use the skill %1$s (id=%2$s). Call skills_read with skillId=%2$s to load its SKILL.md first, then follow it to handle the task below:\n\n</string>
+</resources>

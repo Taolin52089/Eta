@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,16 +8,31 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val releaseStoreFile = System.getenv("ETA_RELEASE_STORE_FILE")
-val releaseStorePassword = System.getenv("ETA_RELEASE_STORE_PASSWORD")
-val releaseKeyAlias = System.getenv("ETA_RELEASE_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("ETA_RELEASE_KEY_PASSWORD")
+// 正式版签名默认读取仓库 signing/keystore.properties（该目录下的密钥文件被 .gitignore 忽略，不会提交）。
+// CI 或临时构建仍可用 ETA_RELEASE_* 环境变量覆盖单项配置。
+val signingPropertiesFile = rootProject.layout.projectDirectory.file("signing/keystore.properties").asFile
+val signingProperties = Properties().apply {
+    if (signingPropertiesFile.isFile) {
+        signingPropertiesFile.inputStream().use { load(it) }
+    }
+}
+fun signingValue(envName: String, propertyName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: signingProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("ETA_RELEASE_STORE_FILE", "storeFile")?.let { path ->
+    val candidate = File(path)
+    if (candidate.isAbsolute) candidate else rootProject.file(path)
+}
+val releaseStorePassword = signingValue("ETA_RELEASE_STORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("ETA_RELEASE_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("ETA_RELEASE_KEY_PASSWORD", "keyPassword")
 val hasReleaseSigning = listOf(
-    releaseStoreFile,
+    releaseStoreFile?.path,
     releaseStorePassword,
     releaseKeyAlias,
     releaseKeyPassword
-).all { !it.isNullOrBlank() }
+).all { !it.isNullOrBlank() } && releaseStoreFile?.isFile == true
 
 java {
     toolchain {
@@ -29,8 +47,16 @@ require(buildMetadata == null || buildMetadata.matches(Regex("[0-9A-Za-z.-]+")))
 }
 val buildMetadataSuffix = buildMetadata?.let { "+$it" }.orEmpty()
 
+// 发版时只改这里：上游版本名保持不变，日期使用 YYYYMMDD。
+val upstreamVersionName = "4.0.2"
+val releaseDate = "20261219"
+val releaseVersionCode = releaseDate.toInt() * 100
+require(releaseDate.matches(Regex("\\d{8}"))) {
+    "releaseDate 必须是 YYYYMMDD 格式"
+}
+
 android {
-    namespace = "io.github.mangi.eta"
+    namespace = "io.github.qilaiwing.eta"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -39,12 +65,13 @@ android {
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        applicationId = "io.github.mangi.eta"
+        applicationId = "io.github.qilaiwing.eta"
         minSdk = 34
         targetSdk = 37
-        // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026121601
-        versionName = "4.0.2"
+        // 版本名始终同步上游；每次发版只需修改 releaseDate（YYYYMMDD）。
+        // versionCode 取日期 × 100（例如 2026121900），只随日期递增，并高于旧的 YYYYMMDDNN 编码。
+        versionCode = releaseVersionCode
+        versionName = upstreamVersionName
 
         ndk {
             // 同时过滤本地与依赖 AAR 的原生库，确保 APK 仅包含 ARM64。
@@ -55,7 +82,7 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(requireNotNull(releaseStoreFile))
+                storeFile = releaseStoreFile
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
@@ -171,6 +198,7 @@ dependencies {
     implementation(libs.miuix.glass)
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.material)
+    implementation(libs.material.icons.extended)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     implementation(libs.androidx.navigationevent)
@@ -205,4 +233,5 @@ dependencies {
     testImplementation(libs.json)
     testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
 }

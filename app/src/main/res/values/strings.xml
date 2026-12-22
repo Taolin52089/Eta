@@ -1772,4 +1772,14 @@
   <string name="compaction_sheet_summary_tokens">Summary %1$s tok</string>
   <string name="compaction_sheet_empty_legacy">Summary text was not stored for this older compaction record.</string>
   <string name="compaction_sheet_footer_note">This summary replaces earlier turns sent to the model. Full history remains stored locally and searchable on demand.</string>
+  <!-- Dock -->
+  <string name="dock_chat">Chat</string>
+  <string name="dock_scheduled_tasks">Scheduled tasks</string>
+  <string name="dock_skills">Skills</string>
+  <string name="dock_tasks">Tasks</string>
+  <string name="dock_memory">Memory</string>
+  <string name="dock_library">Library</string>
+  <string name="dock_task_running">Task running</string>
+  <string name="dock_jump_not_found">This message could not be found. It may have been deleted.</string>
+  <string name="dock_jump_load_failed">Could not load earlier messages. Try again.</string>
 </resources>

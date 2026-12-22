@@ -16,6 +16,10 @@ Eta 使用 [jsoup](https://jsoup.org/) 在本机解析已经下载的 HTML。jso
 
 Android 标准库兼容使用 [desugar_jdk_libs](https://github.com/google/desugar_jdk_libs) 的 NIO 规格，按 GNU GPL v2 with Classpath Exception 分发，许可全文保存在 [`assets/licenses/desugar-jdk-libs-LICENSE.txt`](../app/src/main/assets/licenses/desugar-jdk-libs-LICENSE.txt)。这些组件保留各自许可证权利。
 
+## Mermaid 图表
+
+富格式消息中的 Mermaid 图表使用 [Mermaid](https://github.com/mermaid-js/mermaid) 离线渲染，`assets/mermaid/` 随 APK 分发压缩脚本与本地 HTML 容器。Mermaid 采用 MIT License，版权归 © 2014–2024 Knut Sveidqvist；许可全文随 APK 保存在 [`assets/licenses/mermaid-MIT.txt`](../app/src/main/assets/licenses/mermaid-MIT.txt)。
+
 ## 账号身份验证
 
 Eta 使用 [Nimbus JOSE + JWT](https://connect2id.com/products/nimbus-jose-jwt) 校验 OAuth 登录的签名和身份声明。该库由 Connect2id Ltd. 维护，采用 Apache License 2.0；许可全文随 APK 保存在 [`assets/licenses/nimbus-jose-jwt-Apache-2.0.txt`](../app/src/main/assets/licenses/nimbus-jose-jwt-Apache-2.0.txt)。依赖版本以 `gradle/libs.versions.toml` 为准。

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_update_task_list">更新任务清单</string>
+    <string name="task_list_progress_running">%1$d/%2$d · 正在：%3$s</string>
+    <string name="task_list_progress_completed">%1$d/%2$d · 全部完成</string>
+    <string name="task_list_progress_paused">%1$d/%2$d · %3$s</string>
+    <string name="task_list_archived_summary">任务清单 · %1$d/%2$d</string>
+    <string name="task_list_expand">展开任务清单</string>
+    <string name="task_list_collapse">收起任务清单</string>
+</resources>

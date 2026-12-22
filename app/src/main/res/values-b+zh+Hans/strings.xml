@@ -1751,4 +1751,13 @@
   <string name="compaction_sheet_summary_tokens">摘要 %1$s tok</string>
   <string name="compaction_sheet_empty_legacy">该条历史压缩记录未保存摘要正文。</string>
   <string name="compaction_sheet_footer_note">此摘要已替代较早对话继续发送给模型；原始历史仍保存在本机，可按需检索。</string>
+  <string name="dock_chat">对话</string>
+  <string name="dock_scheduled_tasks">定时任务</string>
+  <string name="dock_skills">技能</string>
+  <string name="dock_tasks">任务</string>
+  <string name="dock_memory">记忆</string>
+  <string name="dock_library">资源库</string>
+  <string name="dock_task_running">任务运行中</string>
+  <string name="dock_jump_not_found">找不到这条消息，它可能已被删除。</string>
+  <string name="dock_jump_load_failed">无法加载更早的消息，请重试。</string>
 </resources>
