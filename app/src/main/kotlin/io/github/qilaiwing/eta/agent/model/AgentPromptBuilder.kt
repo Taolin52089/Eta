@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.agent.model
 
 import io.github.qilaiwing.eta.agent.device.AgentDeviceProfile
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolCatalog
 import io.github.qilaiwing.eta.agent.memory.AgentMemoryContext
 import io.github.qilaiwing.eta.agent.model.catalog.AgentConversationToolCatalog
 import io.github.qilaiwing.eta.agent.model.catalog.AgentFileToolCatalog
@@ -85,6 +86,8 @@ internal object AgentPromptBuilder {
 
     private val WEB_AND_BROWSER_TOOL_NAMES = setOf("web_search", "fetch_url", "browser_use")
 
+    private const val ASK_USER_QUESTION_TOOL_NAME = "ask_user_question"
+
     /**
      * 面向外部 MCP 客户端的自包含 GUI 操作规范（通过 `McpServerToolBridge.instructions` 下发）。
      * 内部会话另行按可见工具集注入精炼版 `<gui>` 段落。
@@ -164,6 +167,10 @@ internal object AgentPromptBuilder {
             (config.browserTools && (visibleToolNames == null || visibleToolNames.any { it in WEB_AND_BROWSER_TOOL_NAMES }))
         val hasSubagentTools = config.subagentTools &&
             (visibleToolNames == null || AgentSubagentToolCatalog.TOOL_NAME in visibleToolNames)
+        val hasUserQuestionTool = visibleToolNames == null || ASK_USER_QUESTION_TOOL_NAME in visibleToolNames
+        val hasAppInspectTool = config.appInspectTools && rootAvailable &&
+            (visibleToolNames == null || AppInspectToolCatalog.TOOL_NAME in visibleToolNames)
+        val appInspectAdvanced = hasAppInspectTool && config.appInspectAdvanced
 
         add(
             AgentMessage.system(
@@ -176,6 +183,9 @@ internal object AgentPromptBuilder {
                     hasGuiTools = hasGuiTools,
                     hasTerminalTools = hasTerminalTools,
                     hasWebOrBrowserTools = hasWebOrBrowserTools,
+                    hasUserQuestionTool = hasUserQuestionTool,
+                    hasAppInspectTool = hasAppInspectTool,
+                    appInspectAdvanced = appInspectAdvanced,
                     visibleToolNames = visibleToolNames,
                 ),
             ),
@@ -207,6 +217,9 @@ internal object AgentPromptBuilder {
         hasGuiTools: Boolean,
         hasTerminalTools: Boolean,
         hasWebOrBrowserTools: Boolean,
+        hasUserQuestionTool: Boolean,
+        hasAppInspectTool: Boolean,
+        appInspectAdvanced: Boolean,
         visibleToolNames: Set<String>?,
     ): String = buildString {
         if (roleplayContext != null) {
@@ -249,7 +262,7 @@ internal object AgentPromptBuilder {
             appendLine("</phone_context>")
         }
 
-        if (hasPhoneContextTools || hasWebOrBrowserTools || hasTerminalTools || hasGuiTools) {
+        if (hasPhoneContextTools || hasWebOrBrowserTools || hasTerminalTools || hasGuiTools || hasAppInspectTool) {
             appendLine()
             appendLine("<tool_routing>")
             appendLine("按可靠度从高到低选择工具：")
@@ -276,8 +289,13 @@ internal object AgentPromptBuilder {
             if (hasTerminalTools) {
                 appendLine("${step++}. 宿主排查、文件读写、代码/脚本、Git 与 APK 分析 → 终端与文件工具。")
             }
-            if (hasGuiTools) {
-                appendLine("${step++}. 无直达接口的第三方 App 操作 → 屏幕 GUI 自动化（最后手段）。")
+            if (hasGuiTools || hasAppInspectTool) {
+                val inspectSuffix = if (hasAppInspectTool) {
+                    "（无障碍节点为空或需提取已加载列表条目时可先用 ${AppInspectToolCatalog.TOOL_NAME}）"
+                } else {
+                    ""
+                }
+                appendLine("${step++}. 无直达接口的第三方 App 操作 → 屏幕 GUI 自动化（最后手段）$inspectSuffix。")
             }
             appendLine("</tool_routing>")
         }
@@ -290,6 +308,36 @@ internal object AgentPromptBuilder {
             appendLine("- 成功动作返回的 after 已附带新界面与 observation_id；先读 after，screen_changed=false 时更换目标或方式，after 信息足够时直接续用其 observation_id，不要例行调用 observe_screen 或 wait。")
             appendLine("- 跨应用任务默认在后台虚拟屏静默执行，仅在用户明确要求当面打开时设 display=main；后台到达付款、验证或安全页面时调用 present_to_user 交还用户。阶段完成后调用 release_gui；释放、用户接管或状态失配后先重新观察；无障碍不可用报错时动作未执行，不要改用坐标或 Shell 重放。")
             appendLine("</gui>")
+        }
+
+        if (hasAppInspectTool) {
+            appendLine()
+            appendLine("<app_inspect>")
+            if (appInspectAdvanced) {
+                appendLine("- 应用透视工具 ${AppInspectToolCatalog.TOOL_NAME} 已开启（需 Root，直接读取放行名单内其他应用当前页面，绕过无障碍限制；高级模式）：除 view_tree（读取当前页面内容与列表）与 extract_list（一次提取已加载列表条目和图片/链接地址）外，还支持 inspect_object（按 target_ref 查看应用内部对象字段/集合）与 find_instances（按类名片段搜索应用内存中的对象）。")
+                appendLine("- 放行名单边界：应用透视默认禁止所有应用，仅放行名单中的应用可被透视。若目标应用不在放行名单，不要反复调用，请提示用户到设置页的放行名单中添加。")
+                appendLine("- 隐私边界：密码框与 password 键始终隐藏为 [REDACTED_PASSWORD]；安全窗口（FLAG_SECURE）、敏感字段过滤和放行名单遵循用户在设置页确认的隐私选项，不得尝试绕过或通过其他工具重放受限数据。透视结果仅用于当前任务，不要复述与任务无关的隐私内容。")
+            } else {
+                appendLine("- 应用透视工具 ${AppInspectToolCatalog.TOOL_NAME} 已开启（需 Root，直接读取放行名单内其他应用当前页面，绕过无障碍限制；标准模式）：仅支持 view_tree（读取当前页面内容与列表）与 extract_list（一次提取已加载列表条目和图片/链接地址）。当无障碍读不到页面，或需要一次提取当前列表内容时优先调用 ${AppInspectToolCatalog.TOOL_NAME}(action=\"view_tree\" / \"extract_list\")。")
+                appendLine("- 放行名单边界：应用透视默认禁止所有应用，仅放行名单中的应用可被透视。若目标应用不在放行名单，不要反复调用，请提示用户到设置页的放行名单中添加。")
+                appendLine("- 隐私边界：密码框与敏感字段强制隐藏，安全窗口（FLAG_SECURE）始终拦截；标准模式下不得尝试 inspect_object / find_instances，也不得尝试绕过上述限制。")
+            }
+            appendLine("</app_inspect>")
+        }
+
+        if (hasUserQuestionTool) {
+            appendLine()
+            appendLine("<ask_user_question>")
+            appendLine("- 只在确实需要用户偏好/选择，或关键信息存在歧义无法自行判断时调用 ask_user_question；能从上下文、已开启能力或工具结果确定的不要问。")
+            appendLine("- 一次调用最多 5 个问题，把相关追问合并到同一次调用里；避免连续多轮追问，不要问已明确的信息。")
+            appendLine("- 需要方案选择时，先整理出 2–5 个明确、可比较的方案（界面会按 A/B/C… 自动标号）；问题 description 写清背景、目标与约束，每个选项 label 简短，description 写清关键差异、优缺点、适用条件以及为什么不优先选其他方案，不要只列裸选项。")
+            appendLine("- 有明确更优默认方案时设置 recommended_option_id（必须是该问题已有 options 的 id），并用 recommendation_reason 简洁说明推荐理由及为什么其他方案暂不推荐；没有明显偏好时不强行推荐。推荐只是给用户的提示，不会自动替用户选中。")
+            appendLine("- 调用后工具会立即返回 awaiting_user：表单将在当前回答结束后展示给用户；用户提交后，答案会在下一轮以 JSON 事件（type=user_form_response，包含 request_id、每个 question_id、selected 选项 id、selected_options 的 id/letter/label、other_text、note）作为下一条用户消息发送给你。")
+            appendLine("- 收到 user_form_response 时请按上一轮表单定义与 question_id/选项 ID/字母映射解读；不要期待自然语言长文本，不要重复提问、不要编造或替用户补全未提供的答案。")
+            appendLine("- 调用后请结束当前轮次，只用简短说明告诉用户需要填写；不要编造、替用户选择或假定答案，不要继续依赖该答案执行，也不要重复调用同一表单。")
+            appendLine("- 不用于敏感授权、密码、验证码、支付或安全确认；这些继续交还用户或走既有确认流程。")
+            appendLine("- 用户跳过或取消后尊重结果并调整方案，不要重复追问同一问题（用户主动重提除外）。")
+            appendLine("</ask_user_question>")
         }
 
         appendLine()

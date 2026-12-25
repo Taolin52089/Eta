@@ -24,6 +24,8 @@ data class AppearanceSettings(
     val swipeDismissEnabled: Boolean = true,
     val predictiveBackEnabled: Boolean = true,
     val densityScale: Float = DEFAULT_APPEARANCE_DENSITY_SCALE,
+    val showAssistantBubble: Boolean = true,
+    val showThinkingProcess: Boolean = true,
 )
 
 @Serializable

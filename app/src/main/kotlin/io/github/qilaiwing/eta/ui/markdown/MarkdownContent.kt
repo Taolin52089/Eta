@@ -555,12 +555,23 @@ private val MarkdownAlertKind.label: Int
     }
 
 @Composable
-private fun MarkdownAlertKind.accentColor(): Color = when (this) {
-    MarkdownAlertKind.Note -> MiuixTheme.colorScheme.primary
-    MarkdownAlertKind.Tip -> StatusSuccess
-    MarkdownAlertKind.Important -> AlertImportantColor
-    MarkdownAlertKind.Warning -> StatusWarning
-    MarkdownAlertKind.Caution -> MiuixTheme.colorScheme.error
+private fun MarkdownAlertKind.accentColor(): Color {
+    if (LocalMarkdownForceLightPalette.current) {
+        return when (this) {
+            MarkdownAlertKind.Note -> Color(0xFF0B57D0)
+            MarkdownAlertKind.Tip -> Color(0xFF1B7F3A)
+            MarkdownAlertKind.Important -> Color(0xFF6D28D9)
+            MarkdownAlertKind.Warning -> Color(0xFF9A6700)
+            MarkdownAlertKind.Caution -> Color(0xFFB42318)
+        }
+    }
+    return when (this) {
+        MarkdownAlertKind.Note -> MiuixTheme.colorScheme.primary
+        MarkdownAlertKind.Tip -> StatusSuccess
+        MarkdownAlertKind.Important -> AlertImportantColor
+        MarkdownAlertKind.Warning -> StatusWarning
+        MarkdownAlertKind.Caution -> MiuixTheme.colorScheme.error
+    }
 }
 
 private val AlertImportantColor = Color(0xFF8B5CF6)

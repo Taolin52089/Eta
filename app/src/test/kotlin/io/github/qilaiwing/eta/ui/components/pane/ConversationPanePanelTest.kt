@@ -13,6 +13,7 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.AbstractComposeView
@@ -29,7 +30,10 @@ import io.github.qilaiwing.eta.ui.model.ConversationModeUi
 import io.github.qilaiwing.eta.ui.model.ConversationPaneUiState
 import io.github.qilaiwing.eta.ui.model.ConversationSummaryUi
 import io.github.qilaiwing.eta.ui.model.ProjectSummaryUi
+import io.github.qilaiwing.eta.ui.state.ConversationTimeBucket
+import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -760,6 +764,453 @@ class ConversationPanePanelTest {
             controller.pause().stop().destroy()
             ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
         }
+    }
+
+    @Test
+    fun historySectionGroupsUnprojectedConversationsByTimeAndHidesEmptyBuckets() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-today-new", "今天新会话", FIXED_NOW_MILLIS - 60_000L),
+                    conversationSummary("conv-today-old", "今天旧会话", FIXED_NOW_MILLIS - 120_000L),
+                    conversationSummary("conv-yesterday", "昨天会话", utcMillis(2026, Calendar.JULY, 3, 23, 0)),
+                    conversationSummary("conv-last7", "近七天会话", utcMillis(2026, Calendar.JUNE, 29, 8, 0)),
+                    conversationSummary("conv-earlier", "更早会话", utcMillis(2026, Calendar.JUNE, 20, 8, 0)),
+                    conversationSummary("conv-invalid", "异常时间会话", 0L),
+                ),
+                selectedConversationId = "conv-today-new",
+                searchQuery = "",
+            ),
+        )
+        mountPaneForTest(activity, frameClock, scope, recomposer, state = { paneState })
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val todayLabel = activity.getString(R.string.conversation_section_today)
+        val yesterdayLabel = activity.getString(R.string.conversation_section_yesterday)
+        val last7Label = activity.getString(R.string.conversation_section_last_7_days)
+        val earlierLabel = activity.getString(R.string.conversation_section_earlier)
+        val texts = collectAllTexts(activity)
+        for (label in listOf(todayLabel, yesterdayLabel, last7Label, earlierLabel)) {
+            assertTrue("Expected time section header $label: $texts", texts.contains(label))
+        }
+        assertTrue(nodeTopY(activity, todayLabel) < nodeTopY(activity, yesterdayLabel))
+        assertTrue(nodeTopY(activity, yesterdayLabel) < nodeTopY(activity, last7Label))
+        assertTrue(nodeTopY(activity, last7Label) < nodeTopY(activity, earlierLabel))
+        assertTrue(nodeTopY(activity, "今天新会话") < nodeTopY(activity, "今天旧会话"))
+        assertTrue(nodeTopY(activity, "今天旧会话") < nodeTopY(activity, yesterdayLabel))
+        assertTrue(nodeTopY(activity, "昨天会话") < nodeTopY(activity, last7Label))
+        assertTrue(nodeTopY(activity, "近七天会话") < nodeTopY(activity, earlierLabel))
+        assertTrue(nodeTopY(activity, "更早会话") < nodeTopY(activity, "异常时间会话"))
+
+        paneState = paneState.copy(
+            conversations = paneState.conversations.filterNot { it.id == "conv-last7" },
+        )
+        repeat(6) { pumpFrames(activity, frameClock) }
+        val filteredTexts = collectAllTexts(activity)
+        assertFalse("Empty Last 7 days bucket must be hidden: $filteredTexts", filteredTexts.contains(last7Label))
+        assertFalse(filteredTexts.contains("近七天会话"))
+        assertTrue(filteredTexts.contains(todayLabel))
+        assertTrue(filteredTexts.contains(yesterdayLabel))
+        assertTrue(filteredTexts.contains(earlierLabel))
+    }
+
+    @Test
+    fun timeSectionCollapseStateTogglesAndPersistsStableKeysAcrossLocaleChanges() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-today", "今天会话", FIXED_NOW_MILLIS - 60_000L),
+                    conversationSummary("conv-yesterday", "昨天会话", utcMillis(2026, Calendar.JULY, 3, 9, 0)),
+                ),
+                selectedConversationId = "conv-today",
+                searchQuery = "",
+            ),
+        )
+        mountPaneForTest(activity, frameClock, scope, recomposer, state = { paneState })
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val todayLabel = activity.getString(R.string.conversation_section_today)
+        clickByLabel(activity, todayLabel)
+        repeat(4) { pumpFrames(activity, frameClock) }
+        val collapsedTexts = collectAllTexts(activity)
+        assertTrue(collapsedTexts.contains(todayLabel))
+        assertFalse("Collapsed Today items should be hidden", collapsedTexts.contains("今天会话"))
+        assertTrue("Other buckets stay expanded", collapsedTexts.contains("昨天会话"))
+
+        // 折叠状态下切换 locale 并重组：标题本地化更新，折叠状态不丢失。
+        @Suppress("DEPRECATION")
+        val resources = activity.resources
+        val zhConfig = Configuration(resources.configuration).apply {
+            setLocale(Locale.SIMPLIFIED_CHINESE)
+        }
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(zhConfig, resources.displayMetrics)
+        paneState = paneState.copy(selectedConversationId = "conv-yesterday")
+        repeat(6) { pumpFrames(activity, frameClock) }
+        val zhTodayLabel = activity.getString(R.string.conversation_section_today)
+        assertEquals("今天", zhTodayLabel)
+        val localizedTexts = collectAllTexts(activity)
+        assertTrue(localizedTexts.contains(zhTodayLabel))
+        assertFalse("Collapsed state must survive locale change", localizedTexts.contains("今天会话"))
+        assertTrue(localizedTexts.contains("昨天会话"))
+
+        clickByLabel(activity, zhTodayLabel)
+        repeat(4) { pumpFrames(activity, frameClock) }
+        assertTrue(collectAllTexts(activity).contains("今天会话"))
+
+        val state = ConversationTimeSectionCollapseState()
+        state.toggle(ConversationTimeBucket.TODAY)
+        state.toggle(ConversationTimeBucket.EARLIER)
+        val saved = with(ConversationTimeSectionCollapseState.Saver) {
+            SaverScope { true }.save(state)
+        }
+        assertEquals(listOf("today", "earlier"), saved)
+        val restored = requireNotNull(
+            ConversationTimeSectionCollapseState.Saver.restore(requireNotNull(saved)),
+        )
+        assertTrue(restored.isCollapsed(ConversationTimeBucket.TODAY))
+        assertFalse(restored.isCollapsed(ConversationTimeBucket.YESTERDAY))
+        assertTrue(restored.isCollapsed(ConversationTimeBucket.EARLIER))
+        restored.expand(ConversationTimeBucket.TODAY)
+        assertFalse(restored.isCollapsed(ConversationTimeBucket.TODAY))
+    }
+
+    @Test
+    fun selectedUnprojectedConversationSectionAutoExpandsOnSelectionChange() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-today", "今天会话", FIXED_NOW_MILLIS - 60_000L),
+                    conversationSummary("conv-yesterday-1", "昨天会话一", utcMillis(2026, Calendar.JULY, 3, 23, 0)),
+                    conversationSummary("conv-yesterday-2", "昨天会话二", utcMillis(2026, Calendar.JULY, 3, 20, 0)),
+                ),
+                selectedConversationId = "conv-today",
+                searchQuery = "",
+            ),
+        )
+        mountPaneForTest(activity, frameClock, scope, recomposer, state = { paneState })
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val yesterdayLabel = activity.getString(R.string.conversation_section_yesterday)
+        clickByLabel(activity, yesterdayLabel)
+        repeat(4) { pumpFrames(activity, frameClock) }
+        assertFalse(collectAllTexts(activity).contains("昨天会话一"))
+
+        paneState = paneState.copy(selectedConversationId = "conv-yesterday-1")
+        repeat(6) { pumpFrames(activity, frameClock) }
+        assertTrue(
+            "Selected conversation's section should auto-expand",
+            collectAllTexts(activity).contains("昨天会话一"),
+        )
+
+        // 用户手动折叠后保持折叠，直到再次切换选中会话。
+        clickByLabel(activity, yesterdayLabel)
+        repeat(4) { pumpFrames(activity, frameClock) }
+        assertFalse(collectAllTexts(activity).contains("昨天会话一"))
+
+        paneState = paneState.copy(selectedConversationId = "conv-yesterday-2")
+        repeat(6) { pumpFrames(activity, frameClock) }
+        val expandedTexts = collectAllTexts(activity)
+        assertTrue("Selection change within same bucket should auto-expand", expandedTexts.contains("昨天会话二"))
+        assertTrue(expandedTexts.contains("昨天会话一"))
+    }
+
+    @Test
+    fun searchModeKeepsFlatHistoryWithoutTimeSections() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-pinned", "置顶会话", FIXED_NOW_MILLIS - 10_000L, isPinned = true),
+                    conversationSummary(
+                        "conv-project",
+                        "项目内会话",
+                        utcMillis(2026, Calendar.JULY, 3, 10, 0),
+                        projectId = "proj-1",
+                        projectName = "Eta 客户端",
+                    ),
+                    conversationSummary("conv-plain-today", "今天独立会话", FIXED_NOW_MILLIS - 60_000L),
+                    conversationSummary("conv-plain-yesterday", "昨天独立会话", utcMillis(2026, Calendar.JULY, 3, 9, 0)),
+                ),
+                selectedConversationId = "conv-plain-today",
+                searchQuery = "",
+                projects = listOf(
+                    ProjectSummaryUi(id = "proj-1", name = "Eta 客户端", conversationCount = 1),
+                ),
+            ),
+        )
+        mountPaneForTest(activity, frameClock, scope, recomposer, state = { paneState })
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val initialTexts = collectAllTexts(activity)
+        assertTrue(initialTexts.contains(activity.getString(R.string.conversation_section_today)))
+        assertFalse(initialTexts.contains("项目内会话"))
+
+        paneState = paneState.copy(searchQuery = "会话")
+        repeat(6) { pumpFrames(activity, frameClock) }
+        val searchTexts = collectAllTexts(activity)
+        for (label in listOf(
+            activity.getString(R.string.conversation_section_today),
+            activity.getString(R.string.conversation_section_yesterday),
+            activity.getString(R.string.conversation_section_last_7_days),
+            activity.getString(R.string.conversation_section_earlier),
+        )) {
+            assertFalse("Search mode must not show time section $label", searchTexts.contains(label))
+        }
+        assertTrue(searchTexts.contains("项目内会话"))
+        assertTrue("Search results should keep project badge", searchTexts.contains("Eta 客户端"))
+        assertTrue(searchTexts.contains("今天独立会话"))
+        assertTrue(searchTexts.contains("昨天独立会话"))
+        assertTrue(searchTexts.contains("置顶会话"))
+        assertFalse(searchTexts.contains(activity.getString(R.string.project_section_title)))
+    }
+
+    @Test
+    fun pinnedAndProjectConversationsAreNotRepeatedInTimeSections() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-pinned", "置顶会话", FIXED_NOW_MILLIS - 10_000L, isPinned = true),
+                    conversationSummary(
+                        "conv-project",
+                        "项目内会话",
+                        FIXED_NOW_MILLIS - 20_000L,
+                        projectId = "proj-1",
+                        projectName = "Eta 客户端",
+                    ),
+                    conversationSummary("conv-plain", "独立会话", FIXED_NOW_MILLIS - 60_000L),
+                ),
+                selectedConversationId = "conv-plain",
+                searchQuery = "",
+                projects = listOf(
+                    ProjectSummaryUi(id = "proj-1", name = "Eta 客户端", conversationCount = 1),
+                ),
+            ),
+        )
+        mountPaneForTest(activity, frameClock, scope, recomposer, state = { paneState })
+        repeat(6) { pumpFrames(activity, frameClock) }
+        clickByLabel(activity, "Eta 客户端")
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val texts = collectAllTexts(activity)
+        assertEquals(1, texts.count { it == "置顶会话" })
+        assertEquals(1, texts.count { it == "项目内会话" })
+        assertEquals(1, texts.count { it == "独立会话" })
+        val historyTop = nodeTopY(activity, activity.getString(R.string.conversation_section_history))
+        assertTrue(nodeTopY(activity, "项目内会话") < historyTop)
+        assertTrue(nodeTopY(activity, "独立会话") > nodeTopY(activity, activity.getString(R.string.conversation_section_today)))
+    }
+
+    @Test
+    fun historyEmptyStateIgnoresPinnedAndProjectConversations() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-pinned", "置顶会话", FIXED_NOW_MILLIS - 10_000L, isPinned = true),
+                    conversationSummary(
+                        "conv-project",
+                        "项目内会话",
+                        FIXED_NOW_MILLIS - 20_000L,
+                        projectId = "proj-1",
+                        projectName = "Eta 客户端",
+                    ),
+                ),
+                selectedConversationId = "conv-pinned",
+                searchQuery = "",
+                projects = listOf(
+                    ProjectSummaryUi(id = "proj-1", name = "Eta 客户端", conversationCount = 1),
+                ),
+            ),
+        )
+        mountPaneForTest(activity, frameClock, scope, recomposer, state = { paneState })
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val texts = collectAllTexts(activity)
+        assertFalse(texts.contains(activity.getString(R.string.conversation_section_history)))
+        assertFalse(texts.contains(activity.getString(R.string.conversation_section_today)))
+        assertFalse(texts.contains(activity.getString(R.string.conversation_empty)))
+        assertFalse(texts.contains(activity.getString(R.string.conversation_empty_hint)))
+        assertTrue(texts.contains("置顶会话"))
+        assertTrue(texts.contains("Eta 客户端"))
+
+        paneState = paneState.copy(
+            conversations = listOf(paneState.conversations.first()),
+            projects = emptyList(),
+        )
+        repeat(4) { pumpFrames(activity, frameClock) }
+        val pinnedOnlyTexts = collectAllTexts(activity)
+        assertFalse(pinnedOnlyTexts.contains(activity.getString(R.string.conversation_empty)))
+        assertFalse(pinnedOnlyTexts.contains(activity.getString(R.string.conversation_section_history)))
+    }
+
+    @Test
+    fun multiSelectForcesTimeSectionsExpandedAndSelectAllIncludesEveryConversation() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = listOf(
+                    conversationSummary("conv-today", "今天会话", FIXED_NOW_MILLIS - 60_000L),
+                    conversationSummary("conv-yesterday", "昨天会话", utcMillis(2026, Calendar.JULY, 3, 9, 0)),
+                    conversationSummary("conv-last7", "近七天会话", utcMillis(2026, Calendar.JUNE, 29, 9, 0)),
+                    conversationSummary("conv-earlier", "更早会话", utcMillis(2026, Calendar.JUNE, 20, 9, 0)),
+                ),
+                selectedConversationId = "conv-today",
+                searchQuery = "",
+            ),
+        )
+        var deletedIds: List<String> = emptyList()
+        mountPaneForTest(
+            activity = activity,
+            frameClock = frameClock,
+            scope = scope,
+            recomposer = recomposer,
+            state = { paneState },
+            onConversationsDelete = { targets, onConfirmed ->
+                deletedIds = targets.map { it.id }
+                onConfirmed()
+            },
+        )
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val yesterdayLabel = activity.getString(R.string.conversation_section_yesterday)
+        val earlierLabel = activity.getString(R.string.conversation_section_earlier)
+        clickByLabel(activity, yesterdayLabel)
+        clickByLabel(activity, earlierLabel)
+        repeat(4) { pumpFrames(activity, frameClock) }
+        val collapsedTexts = collectAllTexts(activity)
+        assertFalse(collapsedTexts.contains("昨天会话"))
+        assertFalse(collapsedTexts.contains("更早会话"))
+
+        clickByLabel(activity, activity.getString(R.string.action_more))
+        repeat(6) { pumpFrames(activity, frameClock) }
+        clickByLabel(activity, activity.getString(R.string.action_multi_select))
+        repeat(10) { pumpFrames(activity, frameClock) }
+
+        val selectAllLabel = activity.getString(R.string.conversation_select_all)
+        val selectionTexts = collectAllTexts(activity)
+        assertTrue(selectionTexts.contains(selectAllLabel))
+        assertTrue("Collapsed section must force expand in multi-select", selectionTexts.contains("昨天会话"))
+        assertTrue("Collapsed section must force expand in multi-select", selectionTexts.contains("更早会话"))
+
+        clickByLabel(activity, selectAllLabel)
+        repeat(4) { pumpFrames(activity, frameClock) }
+        val deleteFourLabel = activity.resources.getQuantityString(
+            R.plurals.conversation_batch_delete_action,
+            4,
+            4,
+        )
+        clickByLabel(activity, deleteFourLabel)
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        assertEquals(4, deletedIds.size)
+        assertEquals(
+            setOf("conv-today", "conv-yesterday", "conv-last7", "conv-earlier"),
+            deletedIds.toSet(),
+        )
+        val afterTexts = collectAllTexts(activity)
+        assertFalse(afterTexts.contains(selectAllLabel))
+        assertFalse("Previously collapsed section should collapse again", afterTexts.contains("昨天会话"))
+        assertFalse("Previously collapsed section should collapse again", afterTexts.contains("更早会话"))
+        assertTrue(afterTexts.contains("今天会话"))
+    }
+
+    private fun withPaneTest(
+        block: (ComponentActivity, BroadcastFrameClock, CoroutineScope, Recomposer) -> Unit,
+    ) {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val activity = controller.get()
+        val frameClock = BroadcastFrameClock()
+        val recomposeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + frameClock)
+        val recomposer = Recomposer(recomposeScope.coroutineContext)
+        try {
+            block(activity, frameClock, recomposeScope, recomposer)
+        } finally {
+            recomposer.cancel()
+            recomposeScope.cancel()
+            ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+            controller.pause().stop().destroy()
+            ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun mountPaneForTest(
+        activity: ComponentActivity,
+        frameClock: BroadcastFrameClock,
+        scope: CoroutineScope,
+        recomposer: Recomposer,
+        state: () -> ConversationPaneUiState,
+        nowMillis: Long = FIXED_NOW_MILLIS,
+        timeZone: TimeZone = FIXED_TIME_ZONE,
+        onNewConversation: () -> Unit = {},
+        onConversationSelected: (String) -> Unit = {},
+        onConversationsDelete: (List<ConversationSummaryUi>, () -> Unit) -> Unit = { _, _ -> },
+    ) {
+        mountWithDeterministicRecomposer(activity, scope, recomposer) {
+            AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
+                ConversationSidePaneScaffold(
+                    state = state(),
+                    paneState = rememberConversationPaneState(initialOpen = true),
+                    backHandlerEnabled = true,
+                    onSearchChange = {},
+                    onNewConversation = onNewConversation,
+                    onConversationSelected = onConversationSelected,
+                    onConversationTogglePin = {},
+                    onConversationRename = {},
+                    onConversationExport = {},
+                    onConversationDelete = {},
+                    onConversationsDelete = onConversationsDelete,
+                    onOpenSettings = {},
+                    onOpenModelProviders = {},
+                    onOpenPermissions = {},
+                    nowMillis = nowMillis,
+                    timeZone = timeZone,
+                ) {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+
+    private fun conversationSummary(
+        id: String,
+        title: String,
+        updatedAtMillis: Long,
+        isPinned: Boolean = false,
+        projectId: String? = null,
+        projectName: String? = null,
+    ): ConversationSummaryUi = ConversationSummaryUi(
+        id = id,
+        title = title,
+        preview = "预览",
+        timeLabel = "今天",
+        updatedAtMillis = updatedAtMillis,
+        mode = ConversationModeUi.Chat,
+        isPinned = isPinned,
+        projectId = projectId,
+        projectName = projectName,
+    )
+
+    private fun nodeTopY(activity: ComponentActivity, text: String): Float =
+        collectSemanticsNodes(activity.window.decorView)
+            .first { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
+            }
+            .boundsInWindow.top
+
+    private companion object {
+        val FIXED_TIME_ZONE: TimeZone = TimeZone.getTimeZone("UTC")
+        val FIXED_NOW_MILLIS: Long = utcMillis(2026, Calendar.JULY, 4, 12, 0)
+
+        fun utcMillis(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
+            Calendar.getInstance(FIXED_TIME_ZONE).apply {
+                clear()
+                set(year, month, day, hour, minute, 0)
+            }.timeInMillis
     }
 
     private fun mountWithDeterministicRecomposer(

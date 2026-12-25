@@ -264,6 +264,13 @@ class AgentAccessibilityService : AccessibilityService() {
         observeNodeSnapshot(maxNodes = 1, displayId = displayId, includeNodes = false).window?.packageName
 
     fun displaySize(displayId: Int = android.view.Display.DEFAULT_DISPLAY): Pair<Int, Int>? = runCatching {
+        if (io.github.qilaiwing.eta.agent.virtualdisplay.CanvasRoutingPolicy.isVirtualDisplay(displayId)) {
+            val vd = io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayController.snapshots.value
+            if (vd.active && vd.displayId == displayId && vd.width > 0 && vd.height > 0) {
+                // 与 RootShellDeviceController.screenSize / snapshot 同源，确保节点裁剪使用逻辑正向尺寸。
+                return@runCatching vd.width to vd.height
+            }
+        }
         if (displayId != android.view.Display.DEFAULT_DISPLAY) {
             val dm = getSystemService(android.hardware.display.DisplayManager::class.java)
             val targetDisplay = dm?.getDisplay(displayId)

@@ -78,8 +78,12 @@ class MainActivity : ComponentActivity() {
                     AgentAppRoot(
                         assistantConversationKey = launchRequests.assistantConversationKey,
                         requestedConversationId = launchRequests.conversationId,
+                        requestedUserFormRequestId = launchRequests.userFormRequestId,
                         onRequestedConversationOpened = {
-                            launchRequests = launchRequests.copy(conversationId = null)
+                            launchRequests = launchRequests.copy(
+                                conversationId = null,
+                                userFormRequestId = null,
+                            )
                             intent?.action = null
                         },
                         requestedArchivedConversation = launchRequests.archivedConversation,
@@ -231,6 +235,8 @@ class MainActivity : ComponentActivity() {
         /** 运行浮层的结果卡片回到本体：App 发起的 run 带会话 ID，直接打开该会话。 */
         const val ACTION_OPEN_CONVERSATION_ID = "io.github.qilaiwing.eta.action.OPEN_CONVERSATION_ID"
         const val EXTRA_CONVERSATION_ID = "io.github.qilaiwing.eta.extra.CONVERSATION_ID"
+        /** 从等待填写通知回到会话时，自动展开对应 requestId 的候选表单。 */
+        const val EXTRA_USER_FORM_REQUEST_ID = "io.github.qilaiwing.eta.extra.USER_FORM_REQUEST_ID"
         /** 系统助手等外部入口发起的 run 按来源与会话键归档，回到本体时打开对应的归档会话。 */
         const val ACTION_OPEN_ARCHIVED_CONVERSATION = "io.github.qilaiwing.eta.action.OPEN_ARCHIVED_CONVERSATION"
         const val EXTRA_HANDOFF_SOURCE = "io.github.qilaiwing.eta.extra.HANDOFF_SOURCE"

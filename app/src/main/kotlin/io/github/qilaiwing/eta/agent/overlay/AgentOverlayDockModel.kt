@@ -136,6 +136,7 @@ internal data class OverlayCoverAlphas(
 internal object AgentOverlayDockGeometry {
     /** 虚拟屏首次自动归边的默认右上黄金高度比例：避开顶栏 AppBar，同时远离下半屏侧滑返回热区。 */
     const val DEFAULT_SIDE_VERTICAL_FRACTION = 0.12f
+    private const val SIDE_PIP_MAX_WIDTH_RATIO = 1.5f
 
     fun defaultSideAnchor(): OverlayAnchor.SideMini = OverlayAnchor.SideMini(
         edge = OverlayDockEdge.RIGHT,
@@ -145,12 +146,23 @@ internal object AgentOverlayDockGeometry {
     fun topCapsuleWidth(metrics: OverlayCardMetrics, virtualDisplayActive: Boolean): Float =
         if (virtualDisplayActive) metrics.topMicroLensCapsuleWidthPx else metrics.topCapsuleWidthPx
 
-    fun sideMiniSize(metrics: OverlayCardMetrics, virtualDisplayActive: Boolean): Pair<Float, Float> =
-        if (virtualDisplayActive) {
-            metrics.sidePipWidthPx to metrics.sidePipHeightPx
-        } else {
-            metrics.sideOrbSizePx to metrics.sideOrbSizePx
+    fun sideMiniSize(
+        metrics: OverlayCardMetrics,
+        virtualDisplayActive: Boolean,
+        aspectRatio: Float = 1f,
+    ): Pair<Float, Float> {
+        if (!virtualDisplayActive) {
+            return metrics.sideOrbSizePx to metrics.sideOrbSizePx
         }
+        val ratio = aspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f
+        if (ratio <= 1f) {
+            return metrics.sidePipWidthPx to metrics.sidePipHeightPx
+        }
+        // 横屏保持折叠态竖条高度不变，仅按比例加宽并限制上限，避免过度侵占屏幕。
+        val maxWidth = metrics.sidePipHeightPx * SIDE_PIP_MAX_WIDTH_RATIO
+        val width = (metrics.sidePipHeightPx * ratio).coerceIn(metrics.sidePipWidthPx, maxWidth)
+        return width to metrics.sidePipHeightPx
+    }
 
     /**
      * 计算收起态锚点在物理屏幕上的目标矩形。
@@ -163,6 +175,7 @@ internal object AgentOverlayDockGeometry {
         viewport: OverlayViewport,
         metrics: OverlayCardMetrics,
         virtualDisplayActive: Boolean,
+        aspectRatio: Float = 1f,
     ): OverlayRect {
         val screenW = viewport.widthPx.toFloat().coerceAtLeast(1f)
         return when (anchor) {
@@ -176,7 +189,7 @@ internal object AgentOverlayDockGeometry {
             }
 
             is OverlayAnchor.SideMini -> {
-                val (w, h) = sideMiniSize(metrics, virtualDisplayActive)
+                val (w, h) = sideMiniSize(metrics, virtualDisplayActive, aspectRatio)
                 val (minY, maxYWithoutIme, maxYWithIme) = verticalTrackBounds(viewport, metrics, h)
                 val nominalY = minY + (maxYWithoutIme - minY) * anchor.verticalFraction.coerceIn(0f, 1f)
                 val y = nominalY.coerceIn(minY, maxYWithIme)
@@ -219,9 +232,12 @@ internal object AgentOverlayDockGeometry {
     ): OverlayRect {
         val screenW = viewport.widthPx.toFloat().coerceAtLeast(1f)
         val screenH = viewport.heightPx.toFloat().coerceAtLeast(1f)
-        val w = stageWidthPx.coerceAtMost((screenW - metrics.sideMarginPx * 2f).coerceAtLeast(1f))
+        val leftInset = viewport.safeLeftPx + metrics.sideMarginPx
+        val rightInset = viewport.safeRightPx + metrics.sideMarginPx
+        val availableWidth = (screenW - leftInset - rightInset).coerceAtLeast(1f)
+        val w = stageWidthPx.coerceAtMost(availableWidth)
         val h = stageHeightPx
-        val x = (screenW - w) * 0.5f
+        val x = leftInset + (availableWidth - w) * 0.5f
 
         val minTop = viewport.safeTopPx + metrics.topMarginPx
         val bottomInset = maxOf(viewport.safeBottomPx, viewport.imeBottomPx) + metrics.verticalSafePaddingPx
@@ -275,9 +291,10 @@ internal object AgentOverlayDockGeometry {
         viewport: OverlayViewport,
         metrics: OverlayCardMetrics,
         virtualDisplayActive: Boolean,
+        aspectRatio: Float = 1f,
     ): OverlayAnchor {
         val screenW = viewport.widthPx.toFloat().coerceAtLeast(1f)
-        val topRect = resolveAnchorRect(OverlayAnchor.TopCenter, viewport, metrics, virtualDisplayActive)
+        val topRect = resolveAnchorRect(OverlayAnchor.TopCenter, viewport, metrics, virtualDisplayActive, aspectRatio)
         val fastFlingPxPerSec = viewport.dpToPx(620f)
         val outwardPeekFlingPxPerSec = viewport.dpToPx(480f)
 
@@ -317,7 +334,7 @@ internal object AgentOverlayDockGeometry {
         } else {
             OverlayDockEdge.RIGHT
         }
-        val (_, miniH) = sideMiniSize(metrics, virtualDisplayActive)
+        val (_, miniH) = sideMiniSize(metrics, virtualDisplayActive, aspectRatio)
         val verticalFraction = yToVerticalFraction(
             centerY = projectedCenterY,
             cardHeight = miniH,

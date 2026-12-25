@@ -2,10 +2,13 @@ package io.github.qilaiwing.eta.ui.components.chat
 
 import io.github.qilaiwing.eta.ui.model.AgentMessageUi
 import io.github.qilaiwing.eta.ui.model.ThinkingMessageUi
+import io.github.qilaiwing.eta.ui.model.ToolActivityMessageUi
+import io.github.qilaiwing.eta.ui.model.ToolActivityStatusUi
 import io.github.qilaiwing.eta.ui.model.UserMessageUi
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentChatTimelineEntriesTest {
@@ -54,6 +57,31 @@ class AgentChatTimelineEntriesTest {
         assertEquals(previous[0].key, next[1].key)
         assertEquals(previous[1].key, next[2].key)
         assertEquals(2, (next[1] as AgentTimelineEntry.WorkProcess).messages.size)
+    }
+
+    @Test
+    fun askUserQuestionSummaryBelongsToWorkProcessInsteadOfStandaloneMessage() {
+        val thinking = ThinkingMessageUi(id = "think-1", content = "分析", isStreaming = false)
+        val ask = ToolActivityMessageUi(
+            id = "ask-1",
+            toolName = "ask_user_question",
+            status = ToolActivityStatusUi.Success,
+            argumentsSummary = "等待选择 · 1 个问题",
+        )
+        val entries = listOf(
+            UserMessageUi(id = "user-1", content = "问题"),
+            thinking,
+            ask,
+            AgentMessageUi(id = "agent-1", content = "答"),
+        ).toTimelineEntries()
+
+        assertEquals(3, entries.size)
+        assertTrue(entries[0] is AgentTimelineEntry.Message)
+        val work = entries[1] as AgentTimelineEntry.WorkProcess
+        assertEquals(listOf("think-1", "ask-1"), work.messages.map { it.id })
+        assertTrue(entries[2] is AgentTimelineEntry.Message)
+        // 思考组外不再额外生成一份独立的 ask_user_question 消息条目。
+        assertTrue(entries.none { it is AgentTimelineEntry.Message && it.message.id == "ask-1" })
     }
 
     @Test

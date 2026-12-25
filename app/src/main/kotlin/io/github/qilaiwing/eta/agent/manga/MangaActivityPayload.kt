@@ -40,7 +40,7 @@ internal data class MangaPagingMeta(
     )
 
     companion object {
-        const val DEFAULT_BATCH_SIZE = 10
+        const val DEFAULT_BATCH_SIZE = 18
     }
 }
 

@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaActivityPayload
 import io.github.qilaiwing.eta.agent.manga.MangaBrowseCategory
+import io.github.qilaiwing.eta.agent.manga.MangaPagingMeta
 import io.github.qilaiwing.eta.agent.manga.MangaProgress
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.agent.manga.MangaSearchItem
@@ -161,6 +162,7 @@ internal fun MangaSearchCardHost(
                 batchIndex = currentBatch,
                 hasMore = hasMore,
                 totalCount = totalCount,
+                batchSize = pagingMeta?.batchSize ?: MangaPagingMeta.DEFAULT_BATCH_SIZE,
                 assistantOverlay = assistantOverlay,
                 module = DimensionCardModule.MANGA,
                 batchLoading = batchLoading,

@@ -49,6 +49,29 @@ class AppearanceSettingsRepositoryTest {
     }
 
     @Test
+    fun conversationDisplayFlagsPersistIndependentlyAndSurviveFlowCollection() = runBlocking {
+        val before = AppearanceSettingsRepository.settings()
+        try {
+            AppearanceSettingsRepository.update { it.copy(showAssistantBubble = false) }
+            val bubbleOff = AppearanceSettingsRepository.settingsFlow().first()
+            assertEquals(false, bubbleOff.showAssistantBubble)
+            assertEquals(true, bubbleOff.showThinkingProcess)
+
+            AppearanceSettingsRepository.update { it.copy(showThinkingProcess = false) }
+            val bothOff = SettingsDataStore.settings().appearance
+            assertEquals(false, bothOff.showAssistantBubble)
+            assertEquals(false, bothOff.showThinkingProcess)
+
+            AppearanceSettingsRepository.update { it.copy(showAssistantBubble = true) }
+            val bubbleOn = AppearanceSettingsRepository.settings()
+            assertEquals(true, bubbleOn.showAssistantBubble)
+            assertEquals(false, bubbleOn.showThinkingProcess)
+        } finally {
+            AppearanceSettingsRepository.update(before)
+        }
+    }
+
+    @Test
     fun transformUpdatesDoNotOverwriteEarlierAppearanceChanges() = runBlocking {
         val before = AppearanceSettingsRepository.settings()
         try {

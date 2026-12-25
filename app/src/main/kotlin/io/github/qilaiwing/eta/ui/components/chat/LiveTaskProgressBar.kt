@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,18 +30,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,9 +52,13 @@ import io.github.qilaiwing.eta.agent.tasklist.TaskListItemStatus
 import io.github.qilaiwing.eta.agent.tasklist.TaskListSnapshot
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
+import io.github.qilaiwing.eta.ui.components.chat.shell.ChatGlassCornerRadius
+import io.github.qilaiwing.eta.ui.components.chat.shell.chatGlassSurface
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -73,19 +75,37 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun LiveTaskProgressBar(
     snapshot: TaskListSnapshot,
     modifier: Modifier = Modifier,
+    glassBackdrop: Backdrop? = null,
+) {
+    var expanded by rememberSaveable(snapshot.title) { mutableStateOf(false) }
+    LiveTaskListCard(
+        snapshot = snapshot,
+        headerText = summaryText(snapshot),
+        expanded = expanded,
+        onToggle = { expanded = !expanded },
+        modifier = modifier,
+        glassBackdrop = glassBackdrop,
+    )
+}
+
+/**
+ * 底部实时任务进度条的专用卡片外壳：容器材质跟随输入框玻璃胶囊，
+ * 折叠态标题栏（清单图标/摘要/迷你进度/折叠箭头）与展开后的步骤列表保持同一套视觉。
+ * 工作过程时间线里的归档任务清单另用 [WorkProcessCardStyle] 卡片，不复用这里的 24dp 玻璃样式。
+ */
+@Composable
+private fun LiveTaskListCard(
+    snapshot: TaskListSnapshot,
+    headerText: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    glassBackdrop: Backdrop? = null,
 ) {
     val palette = rememberFlatChatPalette()
     val colors = MiuixTheme.colorScheme
-    val isDark = colors.surface.luminance() < 0.5f
-    var expanded by rememberSaveable(snapshot.title) { mutableStateOf(false) }
-
-    val total = snapshot.totalCount
-    val completed = snapshot.completedCount
-    val fraction = if (total > 0) {
-        (completed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    val isDark = palette.isDark
+    val fraction = taskListProgressFraction(snapshot)
     val progressColor = if (snapshot.allCompleted) StatusSuccess else colors.primary
 
     val arrowRotation by animateFloatAsState(
@@ -94,20 +114,22 @@ internal fun LiveTaskProgressBar(
         label = "live_task_arrow",
     )
 
-    val shellShape = RoundedCornerShape(18.dp)
-    val bgColor = palette.surfaceElevated
+    val shellShape = remember { GlassShape(ChatGlassCornerRadius) }
+    val fallbackBorderColor = colors.outline.copy(alpha = 0.5f)
     Column(
-        modifier = modifier
-            .clip(shellShape)
-            .shadow(elevation = 4.dp, shape = shellShape, clip = false)
-            .background(bgColor, shellShape)
-            .border(0.5.dp, palette.borderSubtle, shellShape),
+        modifier = modifier.chatGlassSurface(
+            backdrop = glassBackdrop,
+            isDark = isDark,
+            shape = shellShape,
+            borderColor = fallbackBorderColor,
+        ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 40.dp)
-                .clickable { expanded = !expanded }
+                .clip(RoundedCornerShape(topStart = ChatGlassCornerRadius, topEnd = ChatGlassCornerRadius))
+                .clickable(onClick = onToggle)
                 .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -120,7 +142,7 @@ internal fun LiveTaskProgressBar(
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = summaryText(snapshot),
+                text = headerText,
                 style = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp),
                 color = palette.textPrimary,
                 maxLines = 1,
@@ -179,6 +201,16 @@ internal fun LiveTaskProgressBar(
     }
 }
 
+/** 两处任务清单共用的进度比例：完成数 / 总数，空清单按 0 处理。 */
+internal fun taskListProgressFraction(snapshot: TaskListSnapshot): Float {
+    val total = snapshot.totalCount
+    return if (total > 0) {
+        (snapshot.completedCount.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+}
+
 @Composable
 private fun summaryText(snapshot: TaskListSnapshot): String {
     val running = snapshot.currentRunningItem
@@ -207,7 +239,7 @@ private fun summaryText(snapshot: TaskListSnapshot): String {
 
 /** 摘要行右侧的迷你进度：36dp 宽的胶囊轨道，只是提示「还差多少」，不承载读数。 */
 @Composable
-private fun MiniProgressBar(
+internal fun MiniProgressBar(
     fraction: Float,
     color: Color,
     isDark: Boolean,

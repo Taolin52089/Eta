@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="execution_form_waiting_title">需要填写候选表单</string>
+    <string name="execution_form_waiting_public_text">点按查看并填写候选表单</string>
+    <string name="execution_chip_waiting_form">待填表</string>
+    <string name="tool_ask_user_question">向你提问</string>
+    <string name="tool_ask_user_question_description">在当前聊天中登记结构化选择卡片并立即返回 awaiting_user；表单会在当前回答结束后展示，用户答案将作为下一条用户消息发送；仅在主对话可用。</string>
+
+    <string name="trace_arg_ask_user_question">等待选择</string>
+    <plurals name="trace_arg_ask_user_question_questions">
+        <item quantity="one">%1$d 个问题</item>
+        <item quantity="other">%1$d 个问题</item>
+    </plurals>
+    <plurals name="trace_res_user_form_answered">
+        <item quantity="one">已选择 · %1$d 项</item>
+        <item quantity="other">已选择 · %1$d 项</item>
+    </plurals>
+    <string name="trace_res_user_form_awaiting">等待填写</string>
+    <string name="trace_res_user_form_answered_empty">已选择</string>
+    <string name="trace_res_user_form_skipped">已跳过</string>
+    <string name="trace_res_user_form_cancelled">已取消</string>
+    <string name="trace_res_user_form_unavailable">不可用</string>
+
+    <string name="user_form_msg_awaiting">表单已展示给用户，等待用户填写。用户答案会作为下一条用户消息发送；请结束当前回答，不要编造答案或重复提问。</string>
+    <string name="user_form_msg_answered">用户已回答</string>
+    <string name="user_form_msg_skipped">用户跳过了这次提问</string>
+    <string name="user_form_msg_cancelled">用户取消了这次提问</string>
+    <string name="user_form_msg_unavailable">当前环境无法向用户提问</string>
+    <string name="user_form_msg_disabled">工具 ask_user_question 已在工具列表中关闭</string>
+
+    <string name="user_form_title_default">需要你的选择</string>
+    <string name="user_form_submit">提交</string>
+    <string name="user_form_skip">跳过</string>
+    <string name="user_form_cancel">取消</string>
+    <string name="user_form_cancel_description">停止追问，不停止任务</string>
+    <string name="user_form_other">其他</string>
+    <string name="user_form_other_hint">输入你的答案</string>
+    <string name="user_form_note_add">添加备注</string>
+    <string name="user_form_note_hide">收起备注</string>
+    <string name="user_form_note_hint">备注（可选）</string>
+    <string name="user_form_required_hint">此题为必填</string>
+    <string name="user_form_min_selection_hint">请至少选择 %1$d 项</string>
+    <string name="user_form_selected_count">已选 %1$d 项</string>
+    <string name="user_form_selected_count_limited">已选 %1$d/%2$d 项</string>
+    <string name="user_form_option_selected_state">已选择</string>
+    <string name="user_form_option_unselected_state">未选择</string>
+    <string name="user_form_option_limit_reached_state">已达到最多选择数</string>
+    <string name="user_form_recommended">推荐</string>
+    <string name="user_form_recommendation_reason">推荐理由</string>
+    <string name="user_form_recommendation_title">推荐：%1$s</string>
+    <string name="user_form_recommendation_reason_value">%1$s：%2$s</string>
+    <string name="user_form_header_summary">%1$s · %2$s</string>
+    <string name="user_form_archived_summary">候选表单 · %1$s · %2$s</string>
+    <string name="user_form_resize_handle">拖动调整表单高度</string>
+    <string name="user_form_resize_state">高度 %1$d dp</string>
+    <string name="user_form_expand">展开候选表单</string>
+    <string name="user_form_collapse">收起候选表单</string>
+    <string name="user_form_state_pending">待填写</string>
+    <string name="user_form_state_answered">已提交</string>
+    <string name="user_form_state_skipped">已跳过</string>
+    <string name="user_form_state_cancelled">已取消</string>
+    <string name="user_form_state_unavailable">不可用</string>
+    <string name="user_form_summary_skipped">你跳过了这次提问</string>
+    <string name="user_form_summary_cancelled">你取消了这次提问</string>
+    <string name="user_form_summary_unavailable">此提问已中断或当前环境不可用</string>
+    <string name="user_form_submitting">提交中…</string>
+    <string name="user_form_other_answer_prefix">其他：%1$s</string>
+    <string name="user_form_note_answer_prefix">备注：%1$s</string>
+    <string name="user_form_no_answer">未填写</string>
+    <string name="user_form_submit_rejected">提交失败，请重试</string>
+    <string name="user_form_fallback_title">无法显示此提问</string>
+    <string name="user_form_fallback_message">问题数据缺失或无效。</string>
+</resources>

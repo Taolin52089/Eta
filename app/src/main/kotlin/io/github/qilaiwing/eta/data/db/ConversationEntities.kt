@@ -64,6 +64,14 @@ internal data class ConversationIndexRow(
     @ColumnInfo(name = "project_id") val projectId: String? = null,
 )
 
+internal data class LatestUserFormMessageRow(
+    @ColumnInfo(name = "conversation_id") val conversationId: String,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "message_id") val messageId: String,
+    @ColumnInfo(name = "tool_status") val toolStatus: String?,
+    @ColumnInfo(name = "content") val content: String,
+)
+
 internal data class ConversationIdentity(
     val id: String,
     val title: String,

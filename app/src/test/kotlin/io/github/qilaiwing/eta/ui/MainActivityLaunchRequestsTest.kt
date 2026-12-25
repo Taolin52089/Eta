@@ -60,6 +60,34 @@ class MainActivityLaunchRequestsTest {
     }
 
     @Test
+    fun `等待填写通知跳转解析会话与表单并在重建后保留`() {
+        val intent = Intent(MainActivity.ACTION_OPEN_CONVERSATION_ID)
+            .putExtra(MainActivity.EXTRA_CONVERSATION_ID, "conv-form")
+            .putExtra(MainActivity.EXTRA_USER_FORM_REQUEST_ID, "run-form:call-form")
+
+        val accepted = MainActivityLaunchRequests().accept(intent)
+        assertEquals("conv-form", accepted.conversationId)
+        assertEquals("run-form:call-form", accepted.userFormRequestId)
+        assertEquals(accepted, MainActivityLaunchRequests.restore(savedState(accepted), intent))
+
+        // 没有目标会话时忽略表单参数；普通会话跳转清掉旧的表单聚焦参数。
+        assertEquals(
+            MainActivityLaunchRequests(),
+            MainActivityLaunchRequests().accept(
+                Intent(MainActivity.ACTION_OPEN_CONVERSATION_ID)
+                    .putExtra(MainActivity.EXTRA_USER_FORM_REQUEST_ID, "run-form:call-form"),
+            ),
+        )
+        assertEquals(
+            MainActivityLaunchRequests(conversationId = "conv-plain", userFormRequestId = null),
+            accepted.accept(
+                Intent(MainActivity.ACTION_OPEN_CONVERSATION_ID)
+                    .putExtra(MainActivity.EXTRA_CONVERSATION_ID, "conv-plain"),
+            ),
+        )
+    }
+
+    @Test
     fun `真正的新 Intent 在恢复后仍能打开目标入口`() {
         val restored = MainActivityLaunchRequests.restore(savedState(MainActivityLaunchRequests()), null)
 

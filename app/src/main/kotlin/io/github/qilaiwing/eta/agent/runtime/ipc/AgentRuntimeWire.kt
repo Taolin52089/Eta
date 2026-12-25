@@ -33,6 +33,8 @@ import io.github.qilaiwing.eta.agent.runtime.AgentRuntimeService
 import io.github.qilaiwing.eta.agent.runtime.AgentTokenUsage
 import io.github.qilaiwing.eta.agent.runtime.GuiControlStatus
 import io.github.qilaiwing.eta.agent.runtime.archive.AgentLegacyConversationProjection
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
+import io.github.qilaiwing.eta.agent.userform.UserFormActivityPayload
 
 /**
  * AgentRuntime 跨进程通信协议。
@@ -147,6 +149,8 @@ internal object AgentRuntimeWire {
     private const val KEY_DEVICE_SENSITIVE_READ_TOOLS = "device_sensitive_read_tools"
     private const val KEY_DEVICE_SENSITIVE_ACTION_TOOLS = "device_sensitive_action_tools"
     private const val KEY_SUBAGENT_TOOLS = "subagent_tools"
+    private const val KEY_APP_INSPECT_TOOLS = "app_inspect_tools"
+    private const val KEY_APP_INSPECT_ADVANCED = "app_inspect_advanced"
     private const val KEY_THINKING_ENABLED = "thinking_enabled"
     private const val KEY_REASONING_EFFORT = "reasoning_effort"
     private const val KEY_REASONING_CAPABILITIES_JSON = "reasoning_capabilities_json"
@@ -381,6 +385,8 @@ internal object AgentRuntimeWire {
         putBoolean(KEY_DEVICE_SENSITIVE_READ_TOOLS, request.config.deviceSensitiveReadTools)
         putBoolean(KEY_DEVICE_SENSITIVE_ACTION_TOOLS, request.config.deviceSensitiveActionTools)
         putBoolean(KEY_SUBAGENT_TOOLS, request.config.subagentTools)
+        putBoolean(KEY_APP_INSPECT_TOOLS, request.config.appInspectTools)
+        putBoolean(KEY_APP_INSPECT_ADVANCED, request.config.appInspectAdvanced)
         putBoolean(KEY_THINKING_ENABLED, request.config.effectiveReasoningEffort.enablesReasoning)
         putString(KEY_REASONING_EFFORT, request.config.effectiveReasoningEffort.wireValue)
         request.config.reasoningCapabilities?.let {
@@ -596,6 +602,8 @@ internal object AgentRuntimeWire {
                     KEY_SUBAGENT_TOOLS,
                     Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_SUBAGENT_ENABLED),
                 ),
+                appInspectTools = bundle.getBoolean(KEY_APP_INSPECT_TOOLS, false),
+                appInspectAdvanced = bundle.getBoolean(KEY_APP_INSPECT_ADVANCED, false),
                 thinkingEnabled = bundle.getBoolean(KEY_THINKING_ENABLED),
                 reasoningEffort = if (bundle.containsKey(KEY_REASONING_EFFORT)) {
                     ReasoningEffort.fromWireValue(bundle.getString(KEY_REASONING_EFFORT))
@@ -943,6 +951,9 @@ internal object AgentRuntimeWire {
                     val safeCommand = when {
                         event.name == AgentSubagentToolCatalog.TOOL_NAME ->
                             SubagentActivitySnapshot.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS) ?: raw
+                        event.name == AskUserQuestionToolCatalog.TOOL_NAME ->
+                            UserFormActivityPayload.sanitizeForWire(raw)
+                                ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
                         event.name in io.github.qilaiwing.eta.agent.model.catalog.AgentFileToolCatalog.names ->
                             io.github.qilaiwing.eta.agent.terminal.files.FileActivityPayload.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
                                 ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
@@ -965,6 +976,9 @@ internal object AgentRuntimeWire {
                     val safeCommand = when {
                         event.name == AgentSubagentToolCatalog.TOOL_NAME ->
                             SubagentActivitySnapshot.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)
+                                ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
+                        event.name == AskUserQuestionToolCatalog.TOOL_NAME ->
+                            UserFormActivityPayload.sanitizeForWire(raw)
                                 ?: raw.boundedText(MAX_DRAIN_CONTENT_CHARS)
                         event.name in io.github.qilaiwing.eta.agent.model.catalog.AgentFileToolCatalog.names ->
                             io.github.qilaiwing.eta.agent.terminal.files.FileActivityPayload.sanitizeForWire(raw, MAX_DRAIN_CONTENT_CHARS)

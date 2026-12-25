@@ -81,6 +81,9 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.model.ConversationPaneUiState
 import io.github.qilaiwing.eta.ui.model.ConversationSummaryUi
 import io.github.qilaiwing.eta.ui.model.ProjectSummaryUi
+import io.github.qilaiwing.eta.ui.state.ConversationTimeBucket
+import io.github.qilaiwing.eta.ui.state.ConversationTimeSections
+import java.util.TimeZone
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -180,6 +183,8 @@ internal fun ConversationPanePanel(
     onOpenScheduledTasks: () -> Unit = {},
     onOpenPermissions: () -> Unit,
     showEdgeBorder: Boolean = true,
+    nowMillis: Long = System.currentTimeMillis(),
+    timeZone: TimeZone = TimeZone.getDefault(),
     modifier: Modifier = Modifier,
 ) {
     // state.conversations 已由 AgentAppState 按标题、预览与消息内容过滤。
@@ -227,6 +232,47 @@ internal fun ConversationPanePanel(
 
     var pinnedExpanded by rememberSaveable { mutableStateOf(true) }
     var projectsExpanded by rememberSaveable { mutableStateOf(true) }
+    val timeSectionCollapseState = rememberSaveable(
+        saver = ConversationTimeSectionCollapseState.Saver,
+    ) {
+        ConversationTimeSectionCollapseState()
+    }
+    val historyTimeSections = remember(historyConversations, isSearching, nowMillis, timeZone.id) {
+        if (isSearching) {
+            emptyList()
+        } else {
+            ConversationTimeSections.partition(
+                items = historyConversations,
+                updatedAtMillis = ConversationSummaryUi::updatedAtMillis,
+                nowMillis = nowMillis,
+                timeZone = timeZone,
+            )
+        }
+    }
+    val selectedHistoryBucket = remember(
+        historyConversations,
+        state.selectedConversationId,
+        isSearching,
+        nowMillis,
+        timeZone.id,
+    ) {
+        if (isSearching) {
+            null
+        } else {
+            historyConversations
+                .firstOrNull { it.id == state.selectedConversationId }
+                ?.let { conversation ->
+                    ConversationTimeSections.bucketFor(
+                        timestampMillis = conversation.updatedAtMillis,
+                        nowMillis = nowMillis,
+                        timeZone = timeZone,
+                    )
+                }
+        }
+    }
+    LaunchedEffect(state.selectedConversationId, selectedHistoryBucket) {
+        selectedHistoryBucket?.let(timeSectionCollapseState::expand)
+    }
     var expandedProjectIds by rememberSaveable { mutableStateOf(listOfNotNull(state.activeProjectId)) }
     var showAllProjectIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(state.activeProjectId) {
@@ -308,6 +354,40 @@ internal fun ConversationPanePanel(
         if (targets.isNotEmpty()) {
             onConversationsDelete(targets, exitSelectionMode)
         }
+    }
+    val historyRow: @Composable (ConversationSummaryUi, Boolean) -> Unit = { conversation, showProjectBadge ->
+        val isChecked = conversation.id in selectedIds
+        ConversationHistoryRow(
+            conversation = conversation,
+            isCurrentConversation = conversation.id == state.selectedConversationId,
+            showProjectBadge = showProjectBadge,
+            selectionMode = selectionMode,
+            keepSelectionSlot = isSelectionTransitionActive,
+            selectionProgress = selectionProgressProvider,
+            checked = isChecked,
+            backdrop = paneBackdrop,
+            onClick = {
+                if (selectionMode) {
+                    selectedIds = if (isChecked) {
+                        selectedIds - conversation.id
+                    } else {
+                        selectedIds + conversation.id
+                    }
+                } else {
+                    onConversationSelected(conversation.id)
+                }
+            },
+            onTogglePin = { onConversationTogglePin(conversation) },
+            onRename = { onConversationRename(conversation) },
+            onMoveToProject = { onConversationMoveToProject(conversation) },
+            onRemoveFromProject = { onConversationRemoveFromProject(conversation) },
+            onExport = { onConversationExport(conversation) },
+            onEnterSelectionMode = {
+                selectionMode = true
+                selectedIds = setOf(conversation.id)
+            },
+            onDelete = { onConversationDelete(conversation) },
+        )
     }
     val selectionBackState = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(
@@ -603,42 +683,41 @@ internal fun ConversationPanePanel(
                                         onToggleExpand = {},
                                     )
                                 }
-                                items(
-                                    items = historyConversations,
-                                    key = { it.id },
-                                ) { conversation ->
-                                    val isChecked = conversation.id in selectedIds
-                                    ConversationHistoryRow(
-                                        conversation = conversation,
-                                        isCurrentConversation = conversation.id == state.selectedConversationId,
-                                        showProjectBadge = isSearching,
-                                        selectionMode = selectionMode,
-                                        keepSelectionSlot = isSelectionTransitionActive,
-                                        selectionProgress = selectionProgressProvider,
-                                        checked = isChecked,
-                                        backdrop = paneBackdrop,
-                                        onClick = {
-                                            if (selectionMode) {
-                                                selectedIds = if (isChecked) {
-                                                    selectedIds - conversation.id
-                                                } else {
-                                                    selectedIds + conversation.id
-                                                }
-                                            } else {
-                                                onConversationSelected(conversation.id)
+                                if (isSearching) {
+                                    // 搜索态保持现有平铺结果与项目徽标，不叠加时间分区。
+                                    items(
+                                        items = historyConversations,
+                                        key = { it.id },
+                                    ) { conversation ->
+                                        historyRow(conversation, true)
+                                    }
+                                } else {
+                                    historyTimeSections.forEach { section ->
+                                        val bucket = section.bucket
+                                        val sectionExpanded = selectionMode ||
+                                            !timeSectionCollapseState.isCollapsed(bucket)
+                                        item(key = "section-history-${bucket.storageKey}") {
+                                            PaneSectionHeader(
+                                                label = stringResource(bucket.labelRes()),
+                                                isFirstSection = false,
+                                                hasShortcutsAbove = true,
+                                                nested = true,
+                                                collapsible = !selectionMode,
+                                                expanded = sectionExpanded,
+                                                onToggleExpand = {
+                                                    timeSectionCollapseState.toggle(bucket)
+                                                },
+                                            )
+                                        }
+                                        if (sectionExpanded) {
+                                            items(
+                                                items = section.conversations,
+                                                key = { it.id },
+                                            ) { conversation ->
+                                                historyRow(conversation, false)
                                             }
-                                        },
-                                        onTogglePin = { onConversationTogglePin(conversation) },
-                                        onRename = { onConversationRename(conversation) },
-                                        onMoveToProject = { onConversationMoveToProject(conversation) },
-                                        onRemoveFromProject = { onConversationRemoveFromProject(conversation) },
-                                        onExport = { onConversationExport(conversation) },
-                                        onEnterSelectionMode = {
-                                            selectionMode = true
-                                            selectedIds = setOf(conversation.id)
-                                        },
-                                        onDelete = { onConversationDelete(conversation) },
-                                    )
+                                        }
+                                    }
                                 }
                             } else if (pinnedConversations.isEmpty() && (isSearching || state.projects.isEmpty())) {
                                 item(key = "pane_empty_conversations") {
@@ -811,11 +890,47 @@ private const val PROJECT_COLLAPSED_PREVIEW_LIMIT = 5
 // 子对话左缩进对齐上方项目文件夹名的文字首边缘（Folder 22dp + 间距 13dp）。
 private val ProjectChildIndent = ConversationPanelMetrics.ShortcutIconSize + ConversationPanelMetrics.ShortcutIconGap
 
+internal class ConversationTimeSectionCollapseState(
+    initialCollapsedKeys: Collection<String> = emptyList(),
+) {
+    var collapsedKeys by mutableStateOf(initialCollapsedKeys.toList())
+        private set
+
+    fun isCollapsed(bucket: ConversationTimeBucket): Boolean =
+        bucket.storageKey in collapsedKeys
+
+    fun toggle(bucket: ConversationTimeBucket) {
+        val key = bucket.storageKey
+        collapsedKeys = if (key in collapsedKeys) collapsedKeys - key else collapsedKeys + key
+    }
+
+    fun expand(bucket: ConversationTimeBucket) {
+        val key = bucket.storageKey
+        if (key in collapsedKeys) collapsedKeys = collapsedKeys - key
+    }
+
+    companion object {
+        // 仅持久化与语言无关的稳定 bucket key，避免 locale / 配置变化后折叠状态错位。
+        val Saver: Saver<ConversationTimeSectionCollapseState, Any> = listSaver(
+            save = { it.collapsedKeys },
+            restore = { ConversationTimeSectionCollapseState(it) },
+        )
+    }
+}
+
+private fun ConversationTimeBucket.labelRes(): Int = when (this) {
+    ConversationTimeBucket.TODAY -> R.string.conversation_section_today
+    ConversationTimeBucket.YESTERDAY -> R.string.conversation_section_yesterday
+    ConversationTimeBucket.LAST_7_DAYS -> R.string.conversation_section_last_7_days
+    ConversationTimeBucket.EARLIER -> R.string.conversation_section_earlier
+}
+
 @Composable
 private fun PaneSectionHeader(
     label: String,
     isFirstSection: Boolean,
     hasShortcutsAbove: Boolean,
+    nested: Boolean = false,
     collapsible: Boolean = false,
     expanded: Boolean = true,
     dimmedBySelection: (() -> Float)? = null,
@@ -823,6 +938,7 @@ private fun PaneSectionHeader(
     trailingAction: (@Composable () -> Unit)? = null,
 ) {
     val topPadding = when {
+        nested -> ConversationPanelMetrics.NestedSectionTopPadding
         isFirstSection && hasShortcutsAbove -> ConversationPanelMetrics.FirstSectionTopPadding
         isFirstSection -> 4.dp
         else -> ConversationPanelMetrics.SectionTopPadding

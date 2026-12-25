@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 應用透視（移植/改編自 eta-flat，GPL-3.0） -->
+    <string name="tool_app_inspect">應用透視</string>
+    <string name="tool_app_inspect_description">需要 Root。無障礙讀不到頁面時，直接讀取放行名單內其他應用程式目前顯示的內容，一次擷取已載入清單，也可以檢視應用程式內部資料。密碼欄位始終隱藏；安全視窗遵循你設定的隱私選項。</string>
+    <string name="trace_arg_app_inspect_view_tree">讀取目前頁面</string>
+    <string name="trace_arg_app_inspect_extract_list">擷取清單內容</string>
+    <string name="trace_arg_app_inspect_object">檢視執行時物件</string>
+    <string name="trace_arg_app_inspect_find">搜尋應用記憶體</string>
+    <string name="trace_res_app_inspect_list">已擷取 %1$d 筆清單內容</string>
+    <string name="trace_res_app_inspect_tree">已讀取 %1$d 個頁面元素</string>
+    <string name="trace_res_app_inspect_instances">已找到 %1$d 個符合項目</string>
+    <string name="trace_res_app_inspect_object">已檢視執行時物件</string>
+
+    <string name="app_inspect_settings_title">應用透視</string>
+    <string name="app_inspect_status_disabled">已關閉</string>
+    <string name="app_inspect_status_enabled_standard">已開啟 · 標準模式</string>
+    <string name="app_inspect_status_enabled_advanced">已開啟 · 高級模式</string>
+    <string name="app_inspect_status_root_required">需要 Root</string>
+    <string name="app_inspect_group_general">功能狀態</string>
+    <string name="app_inspect_enable_title">啟用應用透視</string>
+    <string name="app_inspect_enable_summary">讓助理在無障礙讀不到頁面時，讀取放行名單內其他應用程式目前顯示的內容。需要 Root。</string>
+    <string name="app_inspect_root_required_toast">應用透視需要 Root 權限</string>
+    <string name="app_inspect_root_missing_notice">尚未授予 Root 權限，應用透視需要 Root 才能讀取其他應用程式的頁面。</string>
+    <string name="app_inspect_root_ready_notice">Root 已就緒 · %1$s</string>
+    <string name="app_inspect_engine_ready">讀取元件已就緒</string>
+    <string name="app_inspect_engine_missing">讀取元件缺失</string>
+    <string name="app_inspect_group_tier">模式選擇</string>
+    <string name="app_inspect_tier_standard_title">標準模式</string>
+    <string name="app_inspect_tier_standard_summary">讀取放行名單內應用程式的目前頁面與已載入的清單內容。密碼欄位始終隱藏，安全視窗始終攔截。</string>
+    <string name="app_inspect_tier_advanced_title">高級模式</string>
+    <string name="app_inspect_tier_advanced_summary">還可以檢視放行名單內應用程式的內部物件並搜尋記憶體資料，可能看到更多隱私內容，需要先確認風險。</string>
+    <string name="app_inspect_advanced_risk_hint">高級模式需要先確認風險才能使用。</string>
+    <string name="app_inspect_advanced_active_notice">高級模式已開啟，請核對下方隱私選項。</string>
+    <string name="app_inspect_group_privacy">隱私與安全</string>
+    <string name="app_inspect_redact_sensitive_title">隱藏敏感欄位</string>
+    <string name="app_inspect_redact_sensitive_summary_std">標準模式下鎖定開啟：自動隱藏權杖、Cookie 與密碼。</string>
+    <string name="app_inspect_redact_sensitive_summary_adv">隱藏權杖、Cookie、密鑰等敏感欄位；密碼欄位始終隱藏。</string>
+    <string name="app_inspect_allow_secure_title">允許讀取安全視窗</string>
+    <string name="app_inspect_allow_secure_summary_std">標準模式下始終攔截。安全視窗是系統禁止截圖與錄影的視窗（FLAG_SECURE）。</string>
+    <string name="app_inspect_allow_secure_summary_adv">允許讀取系統禁止截圖與錄影的安全視窗（FLAG_SECURE），請謹慎使用。</string>
+    <string name="app_inspect_allowlist_label">放行名單（允許透視的應用程式）</string>
+    <string name="app_inspect_packages_saved">放行名單已儲存</string>
+    <string name="app_inspect_privacy_footer">兩種模式下密碼欄位都始終隱藏；標準模式還會攔截安全視窗並隱藏敏感欄位。</string>
+    <string name="app_inspect_privacy_footer_advanced">密碼欄位始終隱藏；安全視窗、敏感欄位過濾與放行名單依上方選項生效。</string>
+    <string name="app_inspect_group_calibration">相容性檢查</string>
+    <string name="app_inspect_calibration_cached">相容性檢查已就緒</string>
+    <string name="app_inspect_calibration_not_run">尚未檢查，首次使用時會自動準備，無需手動操作。</string>
+    <string name="app_inspect_calibrating">正在檢查…</string>
+    <string name="app_inspect_run_calibration">執行相容性檢查</string>
+    <string name="app_inspect_calibration_success">檢查通過，可以正常使用</string>
+    <string name="app_inspect_calibration_failed">檢查未通過：%1$s</string>
+    <string name="app_inspect_risk_dialog_title">開啟高級模式？</string>
+    <string name="app_inspect_risk_dialog_summary">高級模式能讀取執行中應用程式的更多隱私內容，請先瞭解：</string>
+    <string name="app_inspect_risk_dialog_bullets">• 可以檢視應用程式內部物件與記憶體資料，不只是螢幕上顯示的內容。\n• 如果放寬下方選項，可能看到權杖、Cookie、帳號資訊或安全視窗中的內容。\n• 讀取到的內容會傳送給你設定的 AI 模型服務商。\n• 密碼欄位始終隱藏，但你仍需對選擇透視與分享的內容負責。</string>
+    <string name="app_inspect_risk_dialog_confirm">同意</string>
+
+    <!-- 放行名單選擇器 -->
+    <string name="app_inspect_allowlist_summary">預設禁止所有應用程式，只有加入放行名單的應用程式才可以透視。</string>
+    <string name="app_inspect_allowlist_empty_warning">放行名單為空，目前不會透視任何應用程式。</string>
+    <string name="app_inspect_list_choose">選擇應用程式</string>
+    <string name="app_inspect_list_clear">清空</string>
+    <string name="app_inspect_picker_title">選擇放行應用</string>
+    <string name="app_inspect_picker_desc">勾選允許透視的應用程式（預設全部禁止）</string>
+    <string name="app_inspect_picker_search_hint">搜尋應用名稱或套件名稱</string>
+    <string name="app_inspect_picker_clear_search">清除搜尋</string>
+    <string name="app_inspect_picker_filter_all">全部</string>
+    <string name="app_inspect_picker_filter_user">使用者應用</string>
+    <string name="app_inspect_picker_filter_system">系統應用</string>
+    <string name="app_inspect_picker_filter_selected">已選</string>
+    <string name="app_inspect_picker_actions_button">更多操作</string>
+    <string name="app_inspect_picker_select_all_visible">全選目前</string>
+    <string name="app_inspect_picker_invert_visible">反選目前</string>
+    <string name="app_inspect_picker_clear_selection">清空</string>
+    <string name="app_inspect_picker_selected_count">已選 %1$d 個 · 目前顯示 %2$d 個</string>
+    <string name="app_inspect_picker_scope_hint">批次操作僅作用於目前搜尋結果。</string>
+    <string name="app_inspect_picker_loading">正在載入已安裝應用…</string>
+    <string name="app_inspect_picker_empty">沒有符合的應用</string>
+    <string name="app_inspect_picker_empty_all">找不到已安裝應用</string>
+    <string name="app_inspect_picker_load_failed">無法載入已安裝應用</string>
+    <string name="app_inspect_picker_retry">重試</string>
+    <string name="app_inspect_picker_confirm_count">確認（%1$d）</string>
+    <string name="app_inspect_picker_cancel">取消</string>
+</resources>

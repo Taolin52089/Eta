@@ -23,6 +23,17 @@ internal interface ConversationDao : ChunkedTextDao {
     )
     suspend fun conversationIndex(): List<ConversationIndexRow>
 
+    @Query(
+        "SELECT c.id AS conversation_id, c.updated_at AS updated_at, m.id AS message_id, " +
+            "m.tool_status AS tool_status, m.content AS content " +
+            "FROM conversations c INNER JOIN conversation_messages m ON m.conversation_id = c.id " +
+            "WHERE m.type = 'tool' AND m.tool_name = :toolName AND m.sort_index = (" +
+            "SELECT MAX(m2.sort_index) FROM conversation_messages m2 " +
+            "WHERE m2.conversation_id = c.id AND m2.type = 'tool' AND m2.tool_name = :toolName" +
+            ") ORDER BY c.updated_at DESC, c.id ASC"
+    )
+    suspend fun latestUserFormMessages(toolName: String): List<LatestUserFormMessageRow>
+
     @Query("SELECT id, title, created_at, updated_at, is_pinned, project_id FROM conversations")
     suspend fun conversationIdentities(): List<ConversationIdentity>
 

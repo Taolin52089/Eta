@@ -80,8 +80,9 @@ internal fun EtaImageGridCard(
             )
     }
 
-    val visibleItems = remember(allItems) {
-        allItems.take(10)
+    // 牌堆模式保留全部图片，由 EtaImageDeckCard 按每页 18 张分页；经典 Grid 仍限制 10 张避免长网格。
+    val visibleItems = remember(allItems, useStack) {
+        if (useStack) allItems else allItems.take(10)
     }
     val isSingle = !useStack && visibleItems.size == 1
     val previewer = LocalChatImagePreviewer.current

@@ -275,11 +275,15 @@ internal fun OverlaySupplementInput(
     state: TextFieldState,
     onCancel: () -> Unit,
     onSend: () -> Unit,
+    darkStage: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val textColor = MiuixTheme.colorScheme.onSurface
-    val fieldBg = MiuixTheme.colorScheme.surfaceContainer
+    val palette = OverlayStagePalette.resolve(darkStage)
+    val textColor = palette?.inputText ?: MiuixTheme.colorScheme.onSurface
+    val fieldBg = palette?.inputBackground ?: MiuixTheme.colorScheme.surfaceContainer
+    val hintColor = palette?.inputHint ?: textColor.copy(alpha = 0.45f)
+    val cursorColor = palette?.inputCursor ?: MiuixTheme.colorScheme.primary
 
     LaunchedEffect(Unit) {
         delay(180)
@@ -303,7 +307,7 @@ internal fun OverlaySupplementInput(
             if (state.text.isBlank()) {
                 Text(
                     text = stringResource(R.string.overlay_supplement_hint),
-                    color = textColor.copy(alpha = 0.45f),
+                    color = hintColor,
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
                 )
@@ -320,7 +324,7 @@ internal fun OverlaySupplementInput(
                     lineHeight = 18.sp,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                cursorBrush = SolidColor(cursorColor),
             )
         }
 

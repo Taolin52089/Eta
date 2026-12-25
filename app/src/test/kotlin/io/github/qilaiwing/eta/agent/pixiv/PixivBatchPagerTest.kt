@@ -125,8 +125,9 @@ class PixivBatchPagerTest {
     }
 
     @Test
-    fun intraPageSwitchIsZeroNetworkAndBookmarksPassMaxBookmarkIdCursor() = runBlocking {
-        val fake = PagingFakePixivDataSource(perPage = 20, totalPages = 3)
+    fun batchSwitchAggregatesAcrossApiPagesAndBookmarksPassMaxBookmarkIdCursor() = runBlocking {
+        // 真实 Pixiv API 每页 30 项；每页 18 项时第 2 页跨越 2 个 API 页，第 4/5 页切分第 2/3 个 API 页。
+        val fake = PagingFakePixivDataSource(perPage = 30, totalPages = 3)
         val pager = PixivBatchPager(dataSource = fake, hideR18Provider = { true })
 
         val page1 = fake.fetchBookmarks(restrict = PixivBookmarkRestrict.PRIVATE, maxBookmarkId = null, page = 1)
@@ -144,26 +145,43 @@ class PixivBatchPagerTest {
         )
         pager.seedPage(meta = meta, apiPage = 1, rawItems = page1.items, nextUrl = page1.nextUrl)
 
-        // 批内切换到第 2 批：0 网络
+        // 第 2 页（条目 19–36）：第 1 个 API 页尾部 12 项 + 第 2 个 API 页前 6 项，携带 cursor=99001 拉取第 2 页
         val batch2 = pager.loadBatch(meta, targetBatchIndex = 2)
-        assertTrue(batch2.fromCache)
-        assertEquals(1, fake.bookmarkCalls.get())
-        assertEquals(10, batch2.items.size)
-        assertEquals("50011", batch2.items.first().id)
-
-        // 跨页第 3 批：自动把 max_bookmark_id=99001 传给第 2 页 API
-        val batch3 = pager.loadBatch(batch2.paging, targetBatchIndex = 3)
-        assertFalse(batch3.fromCache)
+        assertFalse(batch2.fromCache)
         assertEquals(2, fake.bookmarkCalls.get())
         assertEquals(listOf(null, "99001"), fake.observedBookmarkCursors)
-        assertEquals(
-            listOf(
-                "50021", "50022", "50023", "50024", "50025",
-                "50026", "50027", "50028", "50029", "50030",
-            ),
-            batch3.items.map { it.id },
-        )
-        assertEquals("99002", batch3.paging.nextBookmarkCursor)
+        assertEquals(18, batch2.items.size)
+        assertEquals("50019", batch2.items.first().id)
+        assertEquals("50036", batch2.items.last().id)
+        assertTrue(batch2.paging.hasMore)
+        assertEquals("99002", batch2.paging.nextBookmarkCursor)
+
+        // 第 3 页（条目 37–54）完全落在已缓存的第 2 个 API 页内：0 网络
+        val batch3 = pager.loadBatch(batch2.paging, targetBatchIndex = 3)
+        assertTrue(batch3.fromCache)
+        assertEquals(2, fake.bookmarkCalls.get())
+        assertEquals(18, batch3.items.size)
+        assertEquals("50037", batch3.items.first().id)
+        assertEquals("50054", batch3.items.last().id)
+
+        // 第 4 页（条目 55–72）：第 2 个 API 页尾部 6 项 + 第 3 个 API 页前 12 项，携带 cursor=99002
+        val batch4 = pager.loadBatch(batch3.paging, targetBatchIndex = 4)
+        assertFalse(batch4.fromCache)
+        assertEquals(3, fake.bookmarkCalls.get())
+        assertEquals(listOf(null, "99001", "99002"), fake.observedBookmarkCursors)
+        assertEquals(18, batch4.items.size)
+        assertEquals("50055", batch4.items.first().id)
+        assertEquals("50072", batch4.items.last().id)
+        assertTrue(batch4.paging.hasMore)
+
+        // 第 5 页（条目 73–90）收尾：命中缓存，18 项，hasMore=false
+        val batch5 = pager.loadBatch(batch4.paging, targetBatchIndex = 5)
+        assertTrue(batch5.fromCache)
+        assertEquals(3, fake.bookmarkCalls.get())
+        assertEquals(18, batch5.items.size)
+        assertEquals("50073", batch5.items.first().id)
+        assertEquals("50090", batch5.items.last().id)
+        assertFalse(batch5.paging.hasMore)
     }
 
     @Test
@@ -181,16 +199,18 @@ class PixivBatchPagerTest {
             query = "arona",
             hideAi = true,
             baseApiPage = 1,
-            batchSize = 10,
+            batchSize = PixivPagingMeta.DEFAULT_BATCH_SIZE,
         )
 
-        // 第 1 页全部是 AI 作品且被过滤，pager 应自动跨过第 1 页去第 2 页与第 3 页凑齐 10 条非 R-18 非 AI 作品
+        // 第 1 个 API 页全部是 AI 作品且被过滤，pager 应自动跨页收集后续页面中的非 R-18 非 AI 作品；
+        // 3 个 API 页共 36 项，过滤后剩余 12 项（不足 18 项即到底）。
         val batch1 = pager.loadBatch(meta, targetBatchIndex = 1)
         assertEquals(3, fake.searchCalls.get())
-        assertEquals(10, batch1.items.size)
+        assertEquals(12, batch1.items.size)
         assertTrue(batch1.items.none { it.isR18 })
         assertTrue(batch1.items.all { (it.id.toInt() % 2) == 1 })
         assertTrue(batch1.hiddenR18Count > 0)
+        assertFalse(batch1.paging.hasMore)
 
         // R-18 榜单在 hideR18=true 时必须被拒绝
         val r18RankingMeta = PixivPagingMeta(
@@ -208,11 +228,24 @@ class PixivBatchPagerTest {
 
     @Test
     fun lruEvictsOldestCachedApiPages() = runBlocking {
-        val fake = PagingFakePixivDataSource(perPage = 10, totalPages = 4)
+        // 每个 API 页 30 项、每页 18 项：每个查询只缓存 1 个 API 页，便于验证 LRU 上限 2。
+        val fake = PagingFakePixivDataSource(perPage = 30, totalPages = 3)
         val pager = PixivBatchPager(dataSource = fake, hideR18Provider = { true }, maxCachedPages = 2)
-        val meta1 = PixivPagingMeta(action = PixivActivityPayload.ACTION_RANKING, mode = PixivRankingMode.DAY.wireValue, batchSize = 10)
-        val meta2 = PixivPagingMeta(action = PixivActivityPayload.ACTION_RANKING, mode = PixivRankingMode.WEEK.wireValue, batchSize = 10)
-        val meta3 = PixivPagingMeta(action = PixivActivityPayload.ACTION_RANKING, mode = PixivRankingMode.MONTH.wireValue, batchSize = 10)
+        val meta1 = PixivPagingMeta(
+            action = PixivActivityPayload.ACTION_RANKING,
+            mode = PixivRankingMode.DAY.wireValue,
+            batchSize = PixivPagingMeta.DEFAULT_BATCH_SIZE,
+        )
+        val meta2 = PixivPagingMeta(
+            action = PixivActivityPayload.ACTION_RANKING,
+            mode = PixivRankingMode.WEEK.wireValue,
+            batchSize = PixivPagingMeta.DEFAULT_BATCH_SIZE,
+        )
+        val meta3 = PixivPagingMeta(
+            action = PixivActivityPayload.ACTION_RANKING,
+            mode = PixivRankingMode.MONTH.wireValue,
+            batchSize = PixivPagingMeta.DEFAULT_BATCH_SIZE,
+        )
 
         pager.loadBatch(meta1, targetBatchIndex = 1)
         pager.loadBatch(meta2, targetBatchIndex = 1)

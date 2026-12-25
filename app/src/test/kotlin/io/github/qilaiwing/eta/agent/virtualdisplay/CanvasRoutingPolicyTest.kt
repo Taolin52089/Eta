@@ -106,14 +106,17 @@ class CanvasRoutingPolicyTest {
     }
 
     @Test
-    fun trustedInteractiveFlagsUsePlatformFocusBitsAndDestroyContentOnRemoval() {
+    fun trustedInteractiveFlagsUsePlatformFocusBitsAndDestroyContentOnRemovalAndRotation() {
         val flags = CanvasRoutingPolicy.TRUSTED_INTERACTIVE_FLAGS
         assertTrue((flags and CanvasRoutingPolicy.FLAG_TRUSTED) != 0)
         assertTrue((flags and (1 shl 16)) != 0)
         assertTrue((flags and (1 shl 14)) != 0)
         assertFalse((flags and (1 shl 15)) != 0)
-        assertFalse((flags and CanvasRoutingPolicy.FLAG_ROTATES_WITH_CONTENT) != 0)
+        // 允许目标应用按声明方向旋转逻辑画幅；与 Display.getFlags() 的 DISPLAY_FLAG_TRUSTED 不同命名空间。
+        assertTrue((flags and CanvasRoutingPolicy.FLAG_ROTATES_WITH_CONTENT) != 0)
         assertTrue((flags and CanvasRoutingPolicy.FLAG_DESTROY_CONTENT_ON_REMOVAL) != 0)
+        assertEquals(CanvasRoutingPolicy.DISPLAY_FLAG_TRUSTED, CanvasRoutingPolicy.FLAG_ROTATES_WITH_CONTENT)
+        assertEquals(1 shl 14, CanvasRoutingPolicy.DISPLAY_FLAG_ROTATES_WITH_CONTENT)
     }
 
     @Test

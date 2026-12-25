@@ -14,6 +14,7 @@ internal fun buildToolsState(context: Context): AgentToolsUiState =
                 title = context.getString(R.string.state_screens_and_controls_3f095b),
                 tools = listOf(
                     ToolItemUi("observe_screen", context.getString(R.string.tool_ui_watch_the_screen_e70f2a), context.getString(R.string.tool_ui_read_the_current_node_and_attach_the_original_im_df1fec)),
+                    ToolItemUi("app_inspect", context.getString(R.string.tool_app_inspect), context.getString(R.string.tool_app_inspect_description)),
                     ToolItemUi("present_to_user", context.getString(R.string.tool_present_to_user), context.getString(R.string.tool_present_to_user_description)),
                     ToolItemUi("release_gui", context.getString(R.string.tool_release_gui), context.getString(R.string.tool_release_gui_description)),
                     ToolItemUi("tap_element", context.getString(R.string.tool_ui_click_element_7a3d91), context.getString(R.string.tool_ui_click_on_the_most_recently_observed_node_b4cf5a)),
@@ -52,6 +53,7 @@ internal fun buildToolsState(context: Context): AgentToolsUiState =
                     ToolItemUi("open_uri", context.getString(R.string.tool_ui_open_with_app_32c24e), context.getString(R.string.tool_ui_explicitly_hand_over_links_or_deep_links_to_exte_35ff26)),
                     ToolItemUi("press_key", context.getString(R.string.tool_ui_button_02eafa), context.getString(R.string.tool_ui_system_buttons_such_as_return_homepage_recent_ta_1b4cf0)),
                     ToolItemUi("open_system_panel", context.getString(R.string.tool_ui_system_panel_b0f7a3), context.getString(R.string.tool_ui_open_the_notification_bar_quick_settings_and_oth_5e51cf)),
+                    ToolItemUi("ask_user_question", context.getString(R.string.tool_ask_user_question), context.getString(R.string.tool_ask_user_question_description)),
                 ),
             ),
             ToolGroupUi(

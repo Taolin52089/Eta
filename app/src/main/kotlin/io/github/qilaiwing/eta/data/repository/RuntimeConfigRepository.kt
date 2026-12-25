@@ -167,6 +167,8 @@ internal object RuntimeConfigRepository {
             deviceSensitiveReadTools = false,
             deviceSensitiveActionTools = false,
             subagentTools = false,
+            appInspectTools = false,
+            appInspectAdvanced = false,
             hostedWebSearchEnabled = false,
             autoCompactionEnabled = false,
             thinkingEnabled = effort.enablesReasoning,
@@ -205,7 +207,10 @@ internal object RuntimeConfigRepository {
         forked: Boolean = false,
         resolveModel: (String) -> Pair<ProviderSetting, Model>?,
     ): AgentModelClient.ModelConfig {
-        if (forked) return primaryConfig
+        // app_inspect 仅限主 Agent 独占能力：子代理（含 fork）一律不暴露。
+        if (forked) {
+            return primaryConfig.copy(appInspectTools = false, appInspectAdvanced = false)
+        }
         val chosenPair = settings.modelId?.takeIf { it.isNotBlank() }?.let(resolveModel)
         val base = chosenPair?.let { (provider, model) ->
             buildRuntimeConfig(provider, model)
@@ -233,6 +238,8 @@ internal object RuntimeConfigRepository {
             deviceSensitiveReadTools = primaryConfig.deviceSensitiveReadTools,
             deviceSensitiveActionTools = primaryConfig.deviceSensitiveActionTools,
             subagentTools = primaryConfig.subagentTools,
+            appInspectTools = false,
+            appInspectAdvanced = false,
             thinkingEnabled = effort.enablesReasoning,
             reasoningEffort = effort,
             autoCompactionEnabled = primaryConfig.autoCompactionEnabled,

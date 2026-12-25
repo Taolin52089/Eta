@@ -181,6 +181,10 @@ internal object SettingsDataStore {
         booleanPreferencesKey("appearance_predictive_back_enabled")
     private val APPEARANCE_DENSITY_SCALE =
         floatPreferencesKey("appearance_density_scale")
+    private val APPEARANCE_SHOW_ASSISTANT_BUBBLE =
+        booleanPreferencesKey("appearance_show_assistant_bubble")
+    private val APPEARANCE_SHOW_THINKING_PROCESS =
+        booleanPreferencesKey("appearance_show_thinking_process")
     private const val SELECTED_MODEL_BY_PROVIDER_PREFIX = "selected_model_id_by_provider."
 
     private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = STORE_NAME)
@@ -383,6 +387,8 @@ internal object SettingsDataStore {
             densityScale = normalizeAppearanceDensityScale(
                 this[APPEARANCE_DENSITY_SCALE] ?: DEFAULT_APPEARANCE_DENSITY_SCALE,
             ),
+            showAssistantBubble = this[APPEARANCE_SHOW_ASSISTANT_BUBBLE] ?: true,
+            showThinkingProcess = this[APPEARANCE_SHOW_THINKING_PROCESS] ?: true,
         ),
     )
 
@@ -396,5 +402,7 @@ internal object SettingsDataStore {
         this[APPEARANCE_SWIPE_DISMISS_ENABLED] = settings.swipeDismissEnabled
         this[APPEARANCE_PREDICTIVE_BACK_ENABLED] = settings.predictiveBackEnabled
         this[APPEARANCE_DENSITY_SCALE] = normalizeAppearanceDensityScale(settings.densityScale)
+        this[APPEARANCE_SHOW_ASSISTANT_BUBBLE] = settings.showAssistantBubble
+        this[APPEARANCE_SHOW_THINKING_PROCESS] = settings.showThinkingProcess
     }
 }

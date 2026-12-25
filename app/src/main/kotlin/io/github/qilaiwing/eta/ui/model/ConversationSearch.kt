@@ -19,6 +19,7 @@ private fun AgentChatMessageUi.matches(
     noticeText: (SystemNoticeCode) -> String,
 ): Boolean = when (this) {
     is UserMessageUi -> {
+        if (hiddenFromUi) return false
         val prompt = AgentFileReferencePromptCodec.parse(content)
         prompt.request.contains(query, ignoreCase = true) ||
             prompt.references.any { reference ->

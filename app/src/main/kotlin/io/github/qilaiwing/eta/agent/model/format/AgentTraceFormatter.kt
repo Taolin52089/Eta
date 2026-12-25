@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.imagegen.GeneratedImageActivityPayload
 import io.github.qilaiwing.eta.agent.imagegen.ImageGenToolCatalog
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolCatalog
 import io.github.qilaiwing.eta.agent.manga.MangaToolCatalog
 import io.github.qilaiwing.eta.agent.mcp.McpCatalogTools
 import io.github.qilaiwing.eta.agent.pixiv.PixivToolCatalog
@@ -23,6 +24,10 @@ import io.github.qilaiwing.eta.agent.model.catalog.AgentTerminalToolCatalog
 import io.github.qilaiwing.eta.agent.model.provider.AgentModelClient
 import io.github.qilaiwing.eta.agent.terminal.files.FileActivityPayload
 import io.github.qilaiwing.eta.agent.tool.AgentConsolidatedTools
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
+import io.github.qilaiwing.eta.agent.userform.UserFormActivityPayload
+import io.github.qilaiwing.eta.agent.userform.UserFormCodec
+import io.github.qilaiwing.eta.agent.userform.UserFormState
 
 /** 工具摘要面向用户展示，不包含敏感参数；终端命令通过独立字段提供给用户核对。 */
 internal class AgentTraceFormatter {
@@ -57,6 +62,7 @@ internal class AgentTraceFormatter {
             "glob_files" -> AppStrings.get(R.string.trace_arg_glob_files, "按路径查找文件")
             "grep_files" -> AppStrings.get(R.string.trace_arg_grep_files, "搜索文件内容")
             "inspect_app" -> AppStrings.get(R.string.trace_arg_inspect_app, "检查应用")
+            AppInspectToolCatalog.TOOL_NAME -> summarizeAppInspectArguments(toolCall.argumentsJson)
             "type_text" -> summarizeTypeText(toolCall.argumentsJson)
             "input_text" -> summarizeTextLength(
                 AppStrings.get(R.string.trace_arg_input_text, "输入文本"),
@@ -127,6 +133,7 @@ internal class AgentTraceFormatter {
             )
             AgentSubagentToolCatalog.TOOL_NAME -> summarizeSubagentArguments(toolCall.argumentsJson)
             AgentTaskListToolCatalog.TOOL_NAME -> summarizeTaskListArguments(toolCall.argumentsJson)
+            AskUserQuestionToolCatalog.TOOL_NAME -> summarizeUserFormArguments(toolCall.argumentsJson)
             AgentSubagentToolCatalog.LEGACY_PROFILE_TOOL_NAME -> summarizeSubagentProfileArguments(toolCall.argumentsJson)
             AgentConversationToolCatalog.READ_HISTORY ->
                 AppStrings.get(R.string.trace_arg_read_history, "读取当前会话历史")
@@ -169,13 +176,28 @@ internal class AgentTraceFormatter {
     }
 
     /** 命令以脱敏后的用户可见投影进入运行轨迹；日志仍只记录长度。 */
-    fun displayCommand(toolCall: AgentModelClient.ToolCall): String? =
+    fun displayCommand(toolCall: AgentModelClient.ToolCall, runId: String = ""): String? =
         if (toolCall.name == AgentSubagentToolCatalog.TOOL_NAME) {
             SubagentActivitySnapshot.initialFromArguments(toolCall.argumentsJson)?.encodeForWire()
         } else if (toolCall.name == ImageGenToolCatalog.TOOL_NAME) {
             GeneratedImageActivityPayload.initialFromArguments(toolCall.argumentsJson)?.encode()
         } else if (toolCall.name == AgentTaskListToolCatalog.TOOL_NAME) {
             TaskListSnapshot.fromArgumentsJson(toolCall.argumentsJson)?.encode()
+        } else if (toolCall.name == AskUserQuestionToolCatalog.TOOL_NAME) {
+            runCatching {
+                val spec = UserFormCodec.parseSpec(toolCall.argumentsJson)
+                val requestId = if (runId.isNotBlank()) {
+                    "$runId:${toolCall.id}"
+                } else {
+                    toolCall.id.ifBlank { AskUserQuestionToolCatalog.TOOL_NAME }
+                }
+                UserFormActivityPayload.pending(
+                    requestId = requestId,
+                    runId = runId,
+                    toolCallId = toolCall.id,
+                    spec = spec,
+                ).encodeBounded()
+            }.getOrNull()
         } else if (toolCall.name in AgentFileToolCatalog.names) {
             FileActivityPayload.initialFromArguments(toolCall.name, toolCall.argumentsJson)?.encodeForWire()
         } else if (toolCall.name in AgentTerminalToolCatalog.names || toolCall.name == "run_command") {
@@ -432,6 +454,8 @@ internal class AgentTraceFormatter {
         } else {
             toolName
         }
+        if (effectiveName == AskUserQuestionToolCatalog.TOOL_NAME) return summarizeUserFormResult(json, result)
+        if (effectiveName == AppInspectToolCatalog.TOOL_NAME) return summarizeAppInspectResult(json, result)
         if (effectiveName == "web_search" || effectiveName == "fetch_url") return summarizeWebResult(effectiveName, json)
         // 终端 exit_code != 0 时 ok=false 但没有 code 字段，必须走专用分支保留退出码与输出
         if (effectiveName in AgentTerminalToolCatalog.names || effectiveName == "run_command") {
@@ -505,6 +529,48 @@ internal class AgentTraceFormatter {
     private fun parseResultJson(result: AgentModelClient.ToolResult): JSONObject? =
         runCatching { JSONObject(result.content) }.getOrNull()
 
+    /** app_inspect 参数只显示动作标签，绝不回显包名、查询词、对象引用等原始参数。 */
+    private fun summarizeAppInspectArguments(argumentsJson: String): String =
+        runCatching {
+            val args = JSONObject(argumentsJson)
+            when (args.optString("action").trim()) {
+                "view_tree" -> AppStrings.get(R.string.trace_arg_app_inspect_view_tree, "读取当前页面")
+                "extract_list" -> AppStrings.get(R.string.trace_arg_app_inspect_extract_list, "提取列表数据")
+                "inspect_object" -> AppStrings.get(R.string.trace_arg_app_inspect_object, "查看运行时对象")
+                "find_instances" -> AppStrings.get(R.string.trace_arg_app_inspect_find, "检索内存实例")
+                else -> AppStrings.get(R.string.tool_app_inspect, "应用透视")
+            }
+        }.getOrDefault(AppStrings.get(R.string.tool_app_inspect, "应用透视"))
+
+    /**
+     * app_inspect 结果只输出计数或稳定错误码，绝不回显页面文本、对象字段、包名或错误 message。
+     */
+    private fun summarizeAppInspectResult(
+        json: JSONObject?,
+        result: AgentModelClient.ToolResult,
+    ): String {
+        val done = AppStrings.get(R.string.trace_res_done, "完成")
+        if (json == null) return done
+        if (!isSuccessResult(result)) {
+            val failed = AppStrings.get(R.string.trace_res_failed, "失败")
+            val code = json.optString("code").takeIf { it.matches(Regex("[A-Z][A-Z0-9_]{0,79}")) }
+            return listOfNotNull(failed, code?.let { "code=$it" }).joinToString(" · ")
+        }
+        val action = json.optString("action").trim()
+        val returnedCount = json.optInt("returned_count", -1)
+        val nodeCount = json.optInt("node_count", -1)
+        val matchedCount = json.optInt("matched_count", -1)
+        return when {
+            returnedCount >= 0 -> AppStrings.get(R.string.trace_res_app_inspect_list, "已提取 %1\$d 条列表数据", returnedCount)
+            action == "inspect_object" && json.optString("kind") == "object" ->
+                AppStrings.get(R.string.trace_res_app_inspect_object, "已查看运行时对象")
+            nodeCount >= 0 -> AppStrings.get(R.string.trace_res_app_inspect_tree, "已读取 %1\$d 个页面元素", nodeCount)
+            matchedCount >= 0 -> AppStrings.get(R.string.trace_res_app_inspect_instances, "已命中 %1\$d 个实例", matchedCount)
+            action == "inspect_object" -> AppStrings.get(R.string.trace_res_app_inspect_object, "已查看运行时对象")
+            else -> done
+        }
+    }
+
     /**
      * 网页错误正文、搜索词和页面标题可能回显私密 URL，只保留计数。动作与主机已在参数摘要中，
      * 结果只给出结论，避免工作过程同一行重复。
@@ -557,6 +623,54 @@ internal class AgentTraceFormatter {
             reason?.let(::add)
             code?.let { add("code=$it") }
         }.joinToString(" · ")
+    }
+
+    private fun summarizeUserFormArguments(argumentsJson: String): String {
+        val prefix = AppStrings.get(R.string.trace_arg_ask_user_question, "等待选择")
+        val spec = runCatching { UserFormCodec.parseSpec(argumentsJson) }.getOrNull() ?: return prefix
+        val count = spec.questions.size
+        return prefix + " · " + AppStrings.quantity(
+            R.plurals.trace_arg_ask_user_question_questions,
+            count,
+            "%1\$d 个问题",
+            "%1\$d 个问题",
+            count,
+        )
+    }
+
+    private fun summarizeUserFormResult(
+        json: JSONObject?,
+        result: AgentModelClient.ToolResult,
+    ): String {
+        val done = AppStrings.get(R.string.trace_res_done, "完成")
+        if (json == null) return done
+        when (UserFormState.fromWireValue(json.optString("status"))) {
+            UserFormState.ANSWERED -> {
+                val count = json.optJSONArray("answers")?.length() ?: 0
+                return if (count > 0) {
+                    AppStrings.quantity(
+                        R.plurals.trace_res_user_form_answered,
+                        count,
+                        "已选择 · %1\$d 项",
+                        "已选择 · %1\$d 项",
+                        count,
+                    )
+                } else {
+                    AppStrings.get(R.string.trace_res_user_form_answered_empty, "已选择")
+                }
+            }
+            UserFormState.SKIPPED -> return AppStrings.get(R.string.trace_res_user_form_skipped, "已跳过")
+            UserFormState.CANCELLED -> return AppStrings.get(R.string.trace_res_user_form_cancelled, "已取消")
+            UserFormState.UNAVAILABLE -> return AppStrings.get(R.string.trace_res_user_form_unavailable, "不可用")
+            UserFormState.PENDING -> {
+                if (!isSuccessResult(result)) return summarizeFailure(json)
+                return AppStrings.get(R.string.trace_res_user_form_awaiting, "等待填写")
+            }
+            null -> {
+                if (!isSuccessResult(result)) return summarizeFailure(json)
+            }
+        }
+        return done
     }
 
     private fun summarizeTaskListArguments(argumentsJson: String): String {

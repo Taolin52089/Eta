@@ -153,6 +153,11 @@
   <string name="appearance_group_color">Colors &amp; Theme</string>
   <string name="appearance_group_interface">Interface &amp; Effects</string>
   <string name="appearance_group_navigation">Navigation</string>
+  <string name="appearance_group_conversation">Conversation Display</string>
+  <string name="appearance_assistant_bubble">Reply Bubbles</string>
+  <string name="appearance_assistant_bubble_summary">Show a bubble background for assistant replies</string>
+  <string name="appearance_thinking_process">Show Thinking Process</string>
+  <string name="appearance_thinking_process_summary">Show the model’s thinking in the work process</string>
   <string name="appearance_theme_mode">Theme mode</string>
   <string name="appearance_theme_system">Follow System</string>
   <string name="appearance_theme_light">Light</string>
@@ -262,6 +267,9 @@
   <string name="conversation_section_pinned">Pinned</string>
   <string name="conversation_section_history">History</string>
   <string name="conversation_section_today">Today</string>
+  <string name="conversation_section_yesterday">Yesterday</string>
+  <string name="conversation_section_last_7_days">Last 7 days</string>
+  <string name="conversation_section_earlier">Earlier</string>
   <string name="conversation_dock_models">Models</string>
   <string name="conversation_preview_reasoning">Eta is reasoning</string>
   <string name="conversation_preview_tool_call">Tool call: %1$s</string>
@@ -409,7 +417,7 @@
   <string name="ui_accessibility_enhancement_tools_8fd257">Accessibility service</string>
   <string name="ui_no_skills_installed_yet_4e960f">No Skills installed yet</string>
   <string name="ui_replace_user_skills_250e98">Replace Skill?</string>
-  <string name="ui_how_can_i_help_you_e75391">How can I help you?</string>
+  <string name="ui_how_can_i_help_you_e75391">𝑪𝒊𝒂𝒍𝒍𝒐～(∠・ω&lt; )⌒☆</string>
   <string name="ui_server_side_web_search_ddb8e0">Provider-hosted web search</string>
   <string name="ui_permissions_560165">Permissions</string>
   <string name="permissions_group_core">Core</string>
@@ -1772,14 +1780,18 @@
   <string name="compaction_sheet_summary_tokens">Summary %1$s tok</string>
   <string name="compaction_sheet_empty_legacy">Summary text was not stored for this older compaction record.</string>
   <string name="compaction_sheet_footer_note">This summary replaces earlier turns sent to the model. Full history remains stored locally and searchable on demand.</string>
-  <!-- Dock -->
-  <string name="dock_chat">Chat</string>
-  <string name="dock_scheduled_tasks">Scheduled tasks</string>
-  <string name="dock_skills">Skills</string>
-  <string name="dock_tasks">Tasks</string>
-  <string name="dock_memory">Memory</string>
-  <string name="dock_library">Library</string>
-  <string name="dock_task_running">Task running</string>
-  <string name="dock_jump_not_found">This message could not be found. It may have been deleted.</string>
-  <string name="dock_jump_load_failed">Could not load earlier messages. Try again.</string>
+    <string name="settings_virtual_display_mode_title">Virtual display display</string>
+    <string name="settings_virtual_display_mode_fluid_cloud">Fluid cloud (recommended)</string>
+    <string name="settings_virtual_display_mode_floating_overlay">Floating window</string>
+    <string name="execution_virtual_display_title">Virtual display running</string>
+    <string name="execution_virtual_display_generic_app">Background app</string>
+    <string name="execution_virtual_display_text">%1$s · %2$s</string>
+    <string name="execution_virtual_display_status_running">Running</string>
+    <string name="execution_virtual_display_status_takeover">Manual control</string>
+    <string name="execution_virtual_display_status_handoff">Moving to main display</string>
+    <string name="execution_virtual_display_chip">Virtual</string>
+    <string name="execution_virtual_display_chip_takeover">Control</string>
+    <string name="execution_virtual_display_chip_handoff">Handoff</string>
+    <string name="virtual_display_stage_permission_required">Unable to expand the virtual display stage. Enable accessibility overlay or floating window permission and try again.</string>
+    <string name="virtual_display_stage_ended">Virtual display has ended.</string>
 </resources>

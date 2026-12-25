@@ -470,7 +470,21 @@ internal fun Modifier.attachmentItemEntrance(): Modifier = composed {
 internal fun SentFileReferenceFlow(
     references: List<AgentFileReference>,
     modifier: Modifier = Modifier,
+    onPrimary: Boolean = false,
 ) {
+    val colors = MiuixTheme.colorScheme
+    val chipContainer = if (onPrimary) {
+        colors.onPrimary.copy(alpha = 0.16f)
+    } else {
+        colors.surface
+    }
+    val chipOutline = if (onPrimary) {
+        colors.onPrimary.copy(alpha = 0.28f)
+    } else {
+        colors.outline.copy(alpha = 0.45f)
+    }
+    val iconTint = if (onPrimary) colors.onPrimary else colors.primary
+    val textColor = if (onPrimary) colors.onPrimary else colors.onSurface
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -482,12 +496,12 @@ internal fun SentFileReferenceFlow(
                     .height(38.dp)
                     .widthIn(max = 280.dp)
                     .squircleSurface(
-                        color = MiuixTheme.colorScheme.surface,
+                        color = chipContainer,
                         cornerRadius = 12.dp,
                     )
                     .squircleBorder(
                         width = 0.5.dp,
-                        color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
+                        color = chipOutline,
                         cornerRadius = 12.dp,
                     )
                     .padding(horizontal = 11.dp),
@@ -504,13 +518,13 @@ internal fun SentFileReferenceFlow(
                     ),
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),
-                    tint = MiuixTheme.colorScheme.primary,
+                    tint = iconTint,
                 )
                 Text(
                     text = reference.displayName +
                         if (reference.kind == AgentFileReferenceKind.Directory) "/" else "",
                     style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = textColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

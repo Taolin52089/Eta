@@ -110,7 +110,7 @@ internal fun iconForTool(toolId: String): VariableSymbol = when (toolId) {
     "set_volume" -> MiuixIcons.Symbol.VolumeUp
     "top_memory_apps", "top_storage_apps" -> MiuixIcons.Symbol.Layers
     "recent_notifications", "search_notification_history" -> MiuixIcons.Symbol.Notifications
-    "inspect_app", "app_state_control" -> MiuixIcons.Symbol.Security2
+    "inspect_app", "app_inspect", "app_state_control" -> MiuixIcons.Symbol.Security2
     "get_logcat" -> MiuixIcons.Symbol.File
     "get_current_location", "search_saved_places" -> MiuixIcons.Symbol.Location
     "search_contacts" -> MiuixIcons.Symbol.Contacts
@@ -129,6 +129,7 @@ internal fun iconForTool(toolId: String): VariableSymbol = when (toolId) {
     "terminal", "terminal_job", "terminal_daemon", "run_command" -> MiuixIcons.Symbol.Computer
     "subagent", "subagent_profile" -> MiuixIcons.Symbol.SharedMembers
     "update_task_list" -> MiuixIcons.Symbol.Tasks
+    "ask_user_question" -> MiuixIcons.Symbol.Annotation
     "read_file", "stat_file" -> MiuixIcons.Symbol.File
     "write_file", "edit_file" -> MiuixIcons.Symbol.Edit
     "list_directory", "glob_files", "grep_files" -> MiuixIcons.Symbol.Folder

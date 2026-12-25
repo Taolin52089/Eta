@@ -75,18 +75,6 @@ import io.github.qilaiwing.eta.ui.screens.settings.SettingsScreen
 import io.github.qilaiwing.eta.ui.components.ChatImagePreviewHost
 import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockDestination
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockIntents
-import io.github.qilaiwing.eta.ui.components.chat.dock.DockPanelActions
-import io.github.qilaiwing.eta.ui.components.chat.dock.DockPanelHost
-import io.github.qilaiwing.eta.ui.components.chat.dock.LibraryDockHost
-import io.github.qilaiwing.eta.ui.components.chat.dock.library.LibraryReference
-import io.github.qilaiwing.eta.ui.components.chat.dock.memory.MemoryDockContent
-import io.github.qilaiwing.eta.ui.components.chat.dock.skills.SkillsDockContent
-import io.github.qilaiwing.eta.ui.components.chat.dock.tasks.TasksDockCenter
-import io.github.qilaiwing.eta.ui.components.chat.dock.tasks.TasksDockContent
-import io.github.qilaiwing.eta.ui.components.chat.dock.tasks.TasksDockNavigation
-import io.github.qilaiwing.eta.ui.components.chat.dock.tasks.rememberTasksDockProgress
 import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.pane.rememberConversationPaneState
 import io.github.qilaiwing.eta.ui.layout.DockedConversationPaneMinWidth
@@ -145,6 +133,7 @@ import io.github.qilaiwing.eta.ui.screens.terminal.WorkspaceScreen
 import io.github.qilaiwing.eta.ui.screens.imagegen.ImageGenGalleryScreen
 import io.github.qilaiwing.eta.ui.screens.imagegen.ImageGenSettingsScreen
 import io.github.qilaiwing.eta.ui.screens.tools.AgentToolsScreen
+import io.github.qilaiwing.eta.ui.screens.tools.AppInspectSettingsScreen
 import io.github.qilaiwing.eta.ui.screens.tools.WebToolsSettingsScreen
 import io.github.qilaiwing.eta.ui.screens.voice.SpeechOssScreen
 import io.github.qilaiwing.eta.ui.screens.voice.SpeechRecognitionScreen
@@ -189,6 +178,7 @@ import io.github.qilaiwing.eta.ui.state.buildToolsState
 fun AgentAppRoot(
     assistantConversationKey: String? = null,
     requestedConversationId: String? = null,
+    requestedUserFormRequestId: String? = null,
     onRequestedConversationOpened: () -> Unit = {},
     requestedArchivedConversation: ArchivedConversationRequest? = null,
     onArchivedConversationOpened: () -> Unit = {},
@@ -293,6 +283,7 @@ fun AgentAppRoot(
         }
     }
     var navigationResetKey by rememberSaveable { mutableIntStateOf(0) }
+    var pendingUserFormFocusId by rememberSaveable { mutableStateOf<String?>(null) }
     val appViewModel = viewModel<AgentAppViewModel>(factory = AgentAppViewModel.Factory)
     val agentState = appViewModel.state
     val skills = appViewModel.skills
@@ -341,6 +332,7 @@ fun AgentAppRoot(
                 RootAccess.refresh(context)
                 permissionHealth.refreshPermissionHealth()
                 agentState.refreshRuntimeResults()
+                agentState.refreshPendingUserFormNotification()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -477,25 +469,37 @@ fun AgentAppRoot(
         }
     }
 
-    fun selectConversation(conversationId: String) {
+    fun selectConversation(conversationId: String, userFormFocusId: String? = null) {
         val onHome = backStack.lastOrNull() == AppRoute.Home
         focusManager.clearFocus()
+        pendingUserFormFocusId = userFormFocusId
         agentState.selectConversation(conversationId)
         settingsDetailStack.clear()
         navigator.popToHome()
         closeConversationPane(animate = onHome)
     }
 
-    LaunchedEffect(requestedConversationId) {
+    LaunchedEffect(requestedConversationId, requestedUserFormRequestId) {
         val conversationId = requestedConversationId ?: return@LaunchedEffect
-        selectConversation(conversationId)
+        selectConversation(conversationId, requestedUserFormRequestId)
         onRequestedConversationOpened()
     }
 
     fun createConversation(projectId: String? = null) {
         val onHome = backStack.lastOrNull() == AppRoute.Home
         focusManager.clearFocus()
+        pendingUserFormFocusId = null
         agentState.createConversation(projectId = projectId)
+        settingsDetailStack.clear()
+        navigator.popToHome()
+        closeConversationPane(animate = onHome)
+    }
+
+    fun createConversationInContext() {
+        val onHome = backStack.lastOrNull() == AppRoute.Home
+        focusManager.clearFocus()
+        pendingUserFormFocusId = null
+        agentState.createConversationInContext()
         settingsDetailStack.clear()
         navigator.popToHome()
         closeConversationPane(animate = onHome)
@@ -536,7 +540,7 @@ fun AgentAppRoot(
             conversationPaneController = conversationPaneController,
             onBack = { popRoute() },
             onSearchConversations = { query -> agentState.updateSearchQuery(query) },
-            onNewConversation = { createConversation() },
+            onNewConversation = { createConversationInContext() },
             onOpenTerminal = { openTerminal(currentProject) },
             onOpenBrowser = { openConversationBrowser() },
             onSelectConversation = { conversationId -> selectConversation(conversationId) },
@@ -618,7 +622,7 @@ fun AgentAppRoot(
                 agentState.homeState.roleplay?.let { pushRoute(AppRoute.CharacterDetail(it.characterId)) }
             },
             onHomeNewConversationInContext = if (isHome) {
-                { createConversation(projectId = currentProject?.id) }
+                { createConversationInContext() }
             } else null,
             onEditCurrentProject = currentProject?.let { project ->
                 {
@@ -674,6 +678,9 @@ fun AgentAppRoot(
         }
         secondaryEntry<AppRoute.WebToolsSettings>(swipeDismiss, showTopBarBackButton) {
             WebToolsSettingsScreen(onBack = onPop)
+        }
+        secondaryEntry<AppRoute.AppInspectSettings>(swipeDismiss, showTopBarBackButton) {
+            AppInspectSettingsScreen(onBack = onPop)
         }
         secondaryEntry<AppRoute.ImageGenSettings>(swipeDismiss, showTopBarBackButton) {
             ImageGenSettingsScreen(
@@ -1120,72 +1127,6 @@ fun AgentAppRoot(
     } else {
         NavSwipeDirection.LeftToRight
     }
-    var openDock by rememberSaveable { mutableStateOf<ChatDockDestination?>(null) }
-    val tasksDockProgress = rememberTasksDockProgress()
-    LaunchedEffect(agentState.homeState.isStreaming) {
-        TasksDockCenter.setChatRunsHint(agentState.homeState.isStreaming)
-    }
-    DisposableEffect(Unit) {
-        onDispose { TasksDockCenter.stop() }
-    }
-    val dockConversationKey = agentState.conversationPaneState.selectedConversationId
-    var dockConversationGuard by remember { mutableStateOf(dockConversationKey) }
-    LaunchedEffect(dockConversationKey) {
-        if (dockConversationKey != dockConversationGuard) {
-            openDock = null
-            dockConversationGuard = dockConversationKey
-        }
-    }
-    LaunchedEffect(backStack.lastOrNull()) {
-        if (backStack.lastOrNull() != AppRoute.Home) {
-            openDock = null
-        }
-    }
-    val handleChatActionHolder = remember { arrayOfNulls<(AgentHomeAction) -> Unit>(1) }
-    fun openScheduledRunFromDock(
-        runId: String,
-        archiveKey: String,
-        taskTitle: String,
-        taskPrompt: String,
-        isRunning: Boolean,
-    ) {
-        uiScope.launch {
-            val opened = agentState.openScheduledTaskRun(
-                runId = runId,
-                archiveConversationKey = archiveKey,
-                taskTitle = taskTitle,
-                taskPrompt = taskPrompt,
-                isRunning = isRunning,
-            )
-            if (opened) {
-                focusManager.clearFocus()
-                closeConversationPane(animate = false)
-                settingsDetailStack.clear()
-                navigator.popToHome()
-                navigationResetKey++
-            } else {
-                Toast.makeText(
-                    context,
-                    resources.getString(R.string.ui_misc_scheduled_run_no_conversation),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        }
-    }
-    val dockActions = DockPanelActions(
-        insertIntoDraft = { text -> ChatDockIntents.insertIntoDraft(dockConversationKey, text) },
-        attachFilePaths = { paths -> paths.forEach(agentState::attachFilePath) },
-        jumpToMessage = { messageId -> ChatDockIntents.jumpToMessage(dockConversationKey, messageId) },
-        scrollToBottom = { ChatDockIntents.scrollToBottom(dockConversationKey) },
-        openImageGallery = {
-            openDock = null
-            pushRoute(AppRoute.ImageGenGallery)
-        },
-        closePanel = {
-            openDock = null
-            ChatDockIntents.cancelJump(dockConversationKey)
-        },
-    )
     ChatImagePreviewHost {
         val previewer = LocalChatImagePreviewer.current
         LaunchedEffect(previewer, navigationResetKey) {
@@ -1228,24 +1169,15 @@ fun AgentAppRoot(
                             is AgentHomeAction.HistoryViewportChanged -> agentState.updateHistoryViewport(action.atLatest)
                             AgentHomeAction.RetryConversationLoad -> agentState.retryConversationLoad()
                             is AgentHomeAction.ModelSelected -> agentState.selectModel(action.modelId)
-                            is AgentHomeAction.InsertDraft -> agentState.insertDraft(action.text)
-                            AgentHomeAction.ScrollChatToBottom -> {
-                                if (openDock != null) {
-                                    openDock = null
-                                    ChatDockIntents.cancelJump(dockConversationKey)
-                                } else {
-                                    ChatDockIntents.scrollToBottom(dockConversationKey)
-                                }
-                            }
-                            AgentHomeAction.OpenSkillsDock -> openDock = ChatDockDestination.Skills
-                            AgentHomeAction.OpenTasksDock -> openDock = ChatDockDestination.Tasks
-                            AgentHomeAction.OpenMemoryDock -> openDock = ChatDockDestination.Memory
-                            AgentHomeAction.OpenLibraryDock -> openDock = ChatDockDestination.Library
                             is AgentHomeAction.SubmitMessage -> { requestExecutionNotifications(); agentState.sendCurrentMessage(action.text) }
                             is AgentHomeAction.InterruptAndSubmitMessage -> { requestExecutionNotifications(); agentState.interruptAndSendCurrentMessage(action.text) }
                             is AgentHomeAction.SteerQueuedMessage -> { requestExecutionNotifications(); agentState.steerQueuedMessage(action.id) }
                             is AgentHomeAction.RecallQueuedMessage -> agentState.recallQueuedMessage(action.id, action.currentDraftText)
                             is AgentHomeAction.RemoveQueuedMessage -> agentState.removeQueuedMessage(action.id)
+                            is AgentHomeAction.ResolveUserForm -> {
+                                requestExecutionNotifications()
+                                agentState.resolveUserForm(action.resolved)
+                            }
                             AgentHomeAction.StopRun -> agentState.stopCurrentRun()
                             is AgentHomeAction.ImageAttached -> agentState.attachImage(action.uri)
                             is AgentHomeAction.RemoveImage -> agentState.removePendingImage(action.id)
@@ -1283,7 +1215,6 @@ fun AgentAppRoot(
                             AgentHomeAction.ExpandRunTrace -> Unit
                         }
                     }
-                    handleChatActionHolder[0] = handleChatAction
                     entry<AppRoute.Home>(swipeDismiss = activeSwipeDismiss) {
                         HomeChatTheme {
                             RoutedShell(route = AppRoute.Home, applyShellPadding = false) { shellPadding ->
@@ -1296,9 +1227,9 @@ fun AgentAppRoot(
                                     state = agentState.homeState,
                                     modelPickerState = agentState.modelPickerState,
                                     isBranching = agentState.isBranchingCurrentConversation,
+                                    focusUserFormRequestId = pendingUserFormFocusId,
+                                    onUserFormFocusHandled = { pendingUserFormFocusId = null },
                                     conversationKey = agentState.conversationPaneState.selectedConversationId,
-                                    selectedDock = openDock ?: ChatDockDestination.Chat,
-                                    dockTaskProgress = tasksDockProgress,
                                     topInset = shellPadding.calculateTopPadding(),
                                     onAction = handleChatAction,
                                     isLoadingConversation = agentState.isLoadingConversation,
@@ -1517,108 +1448,6 @@ fun AgentAppRoot(
                         },
                     )
             }
-        }
-    }
-
-    DockPanelHost(
-        target = openDock,
-        conversationKey = dockConversationKey,
-        actions = dockActions,
-        onDismiss = {
-            openDock = null
-            ChatDockIntents.cancelJump(dockConversationKey)
-        },
-    ) { destination, _, modifier ->
-        when (destination) {
-            ChatDockDestination.Skills -> SkillsDockContent(
-                state = skills.skillsState,
-                conversationKey = dockConversationKey,
-                onInsertText = { text ->
-                    ChatDockIntents.insertIntoDraft(dockConversationKey, text)
-                    openDock = null
-                },
-                onOpenSkillManagement = {
-                    openDock = null
-                    pushRoute(AppRoute.Skills)
-                },
-                onRefresh = {
-                    skills.dismissSkillNotice()
-                    skills.refreshSkills()
-                },
-                modifier = modifier,
-            )
-            ChatDockDestination.Tasks -> TasksDockContent(
-                conversationKey = dockConversationKey,
-                modifier = modifier,
-                navigation = TasksDockNavigation(
-                    openScheduledTask = { taskId ->
-                        openDock = null
-                        pushRoute(AppRoute.ScheduledTaskDetail(taskId))
-                    },
-                    openScheduledRun = { runId, archiveKey, taskTitle, taskPrompt, isRunning ->
-                        openDock = null
-                        openScheduledRunFromDock(
-                            runId = runId,
-                            archiveKey = archiveKey,
-                            taskTitle = taskTitle,
-                            taskPrompt = taskPrompt,
-                            isRunning = isRunning,
-                        )
-                    },
-                    openConversation = { conversationId ->
-                        openDock = null
-                        selectConversation(conversationId)
-                    },
-                    openScheduledTasks = {
-                        openDock = null
-                        pushRoute(AppRoute.ScheduledTasks)
-                    },
-                    createScheduledTask = {
-                        openDock = null
-                        pushRoute(AppRoute.ScheduledTaskEditor())
-                    },
-                    openTerminal = {
-                        openDock = null
-                        openTerminal(null)
-                    },
-                ),
-            )
-            ChatDockDestination.Memory -> MemoryDockContent(
-                conversationKey = dockConversationKey,
-                conversationTitle = agentState.currentConversationTitle.orEmpty(),
-                history = if (agentState.conversationPaneState.selectedConversationId == dockConversationKey) {
-                    agentState.homeState.journal.ifEmpty { agentState.homeState.history }
-                } else {
-                    emptyList()
-                },
-                modifier = modifier,
-            )
-            ChatDockDestination.Library -> LibraryDockHost(
-                conversationKey = dockConversationKey,
-                windowMessages = if (agentState.conversationPaneState.selectedConversationId == dockConversationKey) {
-                    agentState.homeState.messages
-                } else {
-                    emptyList()
-                },
-                onReferenceResource = { reference ->
-                    when (reference) {
-                        is LibraryReference.Image -> handleChatActionHolder[0]?.invoke(
-                            AgentHomeAction.ImageAttached(reference.uri),
-                        )
-                        is LibraryReference.File -> handleChatActionHolder[0]?.invoke(
-                            AgentHomeAction.FilePathAttached(reference.absolutePath),
-                        )
-                    }
-                    openDock = null
-                    ChatDockIntents.cancelJump(dockConversationKey)
-                },
-                onJumpToMessage = { messageId ->
-                    ChatDockIntents.jumpToMessage(dockConversationKey, messageId)
-                    openDock = null
-                },
-                modifier = modifier,
-            )
-            else -> Box(modifier)
         }
     }
 
@@ -2071,6 +1900,7 @@ internal fun AppRoute.isSettingsDetailRoute(): Boolean = when (this) {
 
     AppRoute.Tools,
     AppRoute.WebToolsSettings,
+    AppRoute.AppInspectSettings,
     AppRoute.ImageGenSettings,
     AppRoute.ImageGenGallery,
     AppRoute.Skills,

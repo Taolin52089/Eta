@@ -341,6 +341,32 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 )
             }
         }
+
+        item(key = "appearance_conversation") {
+            SmallTitle(text = stringResource(R.string.appearance_group_conversation))
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+            ) {
+                SwitchPreference(
+                    title = stringResource(R.string.appearance_assistant_bubble),
+                    summary = stringResource(R.string.appearance_assistant_bubble_summary),
+                    checked = appearance.showAssistantBubble,
+                    onCheckedChange = { enabled ->
+                        update { current -> current.copy(showAssistantBubble = enabled) }
+                    },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.appearance_thinking_process),
+                    summary = stringResource(R.string.appearance_thinking_process_summary),
+                    checked = appearance.showThinkingProcess,
+                    onCheckedChange = { enabled ->
+                        update { current -> current.copy(showThinkingProcess = enabled) }
+                    },
+                )
+            }
+        }
     }
 }
 

@@ -15,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import io.github.qilaiwing.eta.agent.tool.device.SystemStateControls
 import io.github.qilaiwing.eta.agent.tool.personal.AgentPersonalContextTools
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
 
 /** 每轮冻结的运行条件；不包含用户开关，也不触发授权请求。 */
 internal data class AgentToolCapabilities(
@@ -33,8 +34,13 @@ internal data class AgentToolCapabilities(
     val hotspotAvailable: Boolean = true,
     val nfcAvailable: Boolean = true,
     val nightLightAvailable: Boolean = true,
+    /** 仅主对话 UI 运行置 true；定时任务、子代理、语音浮层与外部入口默认不暴露。 */
+    val userInputAvailable: Boolean = true,
 ) {
     fun unavailableCode(name: String): String? {
+        if (name == AskUserQuestionToolCatalog.TOOL_NAME && !userInputAvailable) {
+            return "USER_INPUT_UNAVAILABLE"
+        }
         AgentConsolidatedTools.find(name)?.let { spec ->
             val codes = spec.members.map { unavailableCode(it.legacyName) }
             if (codes.any { it == null }) return null

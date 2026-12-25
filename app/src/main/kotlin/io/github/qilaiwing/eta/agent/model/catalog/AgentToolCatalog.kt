@@ -1,8 +1,10 @@
 package io.github.qilaiwing.eta.agent.model.catalog
 
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolCatalog
 import io.github.qilaiwing.eta.agent.tasklist.AgentTaskListToolCatalog
 import io.github.qilaiwing.eta.agent.tool.AgentConsolidatedTools
 import io.github.qilaiwing.eta.agent.tool.AgentToolCapabilities
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
 import io.github.qilaiwing.eta.config.Prefs
 import org.json.JSONArray
 
@@ -21,9 +23,15 @@ internal object AgentToolCatalog {
         capabilities: AgentToolCapabilities = AgentToolCapabilities(rootAvailable = true),
         localWebSearch: Boolean = true,
         disabledTools: Set<String> = emptySet(),
+        appInspectTools: Boolean = false,
+        appInspectAdvanced: Boolean = false,
     ): JSONArray =
         capabilities.project(JSONArray().also { tools ->
             AgentTaskListToolCatalog.appendTo(tools)
+            AskUserQuestionToolCatalog.appendTo(tools)
+            if (appInspectTools) {
+                AppInspectToolCatalog.appendTo(tools, advanced = appInspectAdvanced)
+            }
             AgentContextAppToolCatalog.appendTo(tools)
             AgentGestureToolCatalog.appendTo(tools)
             AgentTextSystemToolCatalog.appendTo(tools)

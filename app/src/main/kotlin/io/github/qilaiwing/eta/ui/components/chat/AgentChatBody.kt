@@ -48,7 +48,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -74,9 +73,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,13 +89,11 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.browser.AgentBrowserSession
 import io.github.qilaiwing.eta.agent.browser.BrowserSessionSnapshot
 import io.github.qilaiwing.eta.agent.tasklist.AgentTaskListToolCatalog
+import io.github.qilaiwing.eta.agent.userform.PendingInputBroker
+import io.github.qilaiwing.eta.agent.userform.UserFormLiveState
 import io.github.qilaiwing.eta.agent.tasklist.TaskListSnapshot
 import io.github.qilaiwing.eta.ui.components.browser.BrowserCompanionPane
 import io.github.qilaiwing.eta.ui.components.browser.ChatBrowserDockStage
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockBar
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockDestination
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockIntent
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockIntents
 import io.github.qilaiwing.eta.ui.layout.DockedConversationPaneMinWidth
 import io.github.qilaiwing.eta.ui.layout.rememberWindowWidthDp
 import io.github.qilaiwing.eta.agent.imagegen.ImageGenToolCatalog
@@ -102,6 +101,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaToolCatalog
 import io.github.qilaiwing.eta.agent.pixiv.PixivToolCatalog
 import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.repository.ConversationBranchBoundary
+import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.state.AgentConversationRevisionReducer
 import io.github.qilaiwing.eta.ui.layout.MaxChatContentWidth
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
@@ -187,6 +187,7 @@ internal fun AgentChatBody(
     modelPickerState: AgentModelPickerUiState,
     isCompacting: Boolean,
     isBranching: Boolean,
+    focusUserFormRequestId: String? = null,
     input: String,
     isStreaming: Boolean,
     reasoningEffort: ReasoningEffort,
@@ -206,6 +207,8 @@ internal fun AgentChatBody(
     onSteerQueuedMessage: (String) -> Unit = {},
     onRecallQueuedMessage: (String, String) -> Unit = { _, _ -> },
     onRemoveQueuedMessage: (String) -> Unit = {},
+    onUserFormResolved: (UserFormLiveState) -> Unit = {},
+    onUserFormFocusHandled: () -> Unit = {},
     onStop: () -> Unit,
     onAttachImage: (String) -> Unit,
     onRemoveImage: (String) -> Unit,
@@ -232,28 +235,45 @@ internal fun AgentChatBody(
     onHistoryViewportChanged: (Boolean) -> Unit = {},
     isDrawerOpen: Boolean = false,
     topInset: Dp = 0.dp,
-    conversationKey: String? = null,
-    selectedDock: ChatDockDestination = ChatDockDestination.Chat,
-    dockTaskProgress: Float? = null,
-    onOpenDock: (ChatDockDestination) -> Unit = {},
-    onInsertDraft: (String) -> Unit = {},
     emptyContent: (@Composable (Modifier) -> Unit)? = null,
     inputPlaceholderOverride: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val visibleMessages = remember(messages, messageEdit?.targetMessageId, messageEdit?.preserveFollowingMessages) {
+    val showThinkingProcess = LocalAppearanceSettings.current.showThinkingProcess
+    val conversationMessages = remember(
+        messages,
+        messageEdit?.targetMessageId,
+        messageEdit?.preserveFollowingMessages,
+    ) {
         AgentConversationRevisionReducer.visibleMessagesForEdit(
             messages = messages,
             targetMessageId = messageEdit?.takeUnless { it.preserveFollowingMessages }?.targetMessageId,
-        ).filterNot { message ->
-            message is AgentMessageUi && message.content.isBlank()
-        }
+        )
+    }
+    val visibleMessages = remember(conversationMessages, showThinkingProcess) {
+        conversationMessages.filterForChatDisplay(showThinkingProcess)
+    }
+    // 候选表单答案排队时保持隐藏：底层队列继续按顺序投递，输入栏队列条不展示合成“我已回复”消息。
+    val visibleQueuedMessages = remember(queuedMessages) {
+        queuedMessages.filterNot { it.hiddenFromUi }
     }
     val activeTaskSnapshot = remember(visibleMessages, isStreaming) {
         if (!isStreaming) null else extractCurrentTurnTaskListSnapshot(visibleMessages)
     }
+    // 仅当前选中会话、且没有正在运行的 run 时，才把待填写候选表单浮到底部输入栏上方；
+    // 运行中/思考中不打断模型，已提交/取消后立即消失。表单是交互入口，不随思考显示开关隐藏。
+    val userFormMessages = remember(conversationMessages) {
+        conversationMessages.filterNot { it is UserMessageUi && it.hiddenFromUi }
+    }
+    val activeUserFormMessage = rememberActiveUserFormMessage(
+        messages = userFormMessages,
+        isStreaming = isStreaming,
+    )
     val initialScrollIndex = remember {
-        visibleMessages.toTimelineEntries().size + if (hasEarlierMessages) 1 else 0
+        val placeholderCount = if (
+            shouldShowStreamingPlaceholder(visibleMessages, isStreaming, showThinkingProcess)
+        ) 1 else 0
+        visibleMessages.toTimelineEntries().size + placeholderCount + if (hasEarlierMessages) 1 else 0
     }
     val scrollState = rememberLazyListState(initialFirstVisibleItemIndex = initialScrollIndex)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -369,15 +389,6 @@ internal fun AgentChatBody(
         )
     }
 
-    val latestOnInsertDraft by rememberUpdatedState(onInsertDraft)
-    LaunchedEffect(conversationKey) {
-        ChatDockIntents.events.collect { intent ->
-            if (intent is ChatDockIntent.InsertDraft && intent.conversationKey == conversationKey) {
-                latestOnInsertDraft(intent.text)
-            }
-        }
-    }
-
     LaunchedEffect(isStreaming) {
         if (isStreaming && sentFromKeyboard) {
             keyboard?.hide()
@@ -398,7 +409,10 @@ internal fun AgentChatBody(
                 AgentChatScaffold(
                     visibleMessages = visibleMessages,
                     activeTaskSnapshot = activeTaskSnapshot,
+                    activeUserFormMessage = activeUserFormMessage,
+                    focusUserFormRequestId = focusUserFormRequestId,
                     hasMessages = visibleMessages.isNotEmpty() || hasEarlierMessages,
+                    showThinkingProcess = showThinkingProcess,
                     scrollState = scrollState,
                     input = localDraftText ?: input,
                     modelPickerState = modelPickerState,
@@ -406,17 +420,12 @@ internal fun AgentChatBody(
                     isBranching = isBranching,
                     isDrawerOpen = isDrawerOpen,
                     contextUsage = contextUsage,
-                    conversationKey = conversationKey,
-                    selectedDock = selectedDock,
-                    dockTaskProgress = dockTaskProgress,
-                    onOpenDock = onOpenDock,
-                    onInsertDraft = onInsertDraft,
                     isStreaming = isStreaming,
                     reasoningEffort = reasoningEffort,
                     availableReasoningEfforts = availableReasoningEfforts,
                     pendingImages = pendingImages,
                     pendingFileReferences = pendingFileReferences,
-                    queuedMessages = queuedMessages,
+                    queuedMessages = visibleQueuedMessages,
                     inputSyncVersion = inputSyncVersion + localDraftVersion,
                     focusInputOnSync = if (localDraftText != null) true else focusInputOnSync,
                     messageEdit = messageEdit,
@@ -443,6 +452,8 @@ internal fun AgentChatBody(
                     },
                     onRecallQueuedMessage = onRecallQueuedMessage,
                     onRemoveQueuedMessage = onRemoveQueuedMessage,
+                    onUserFormResolved = onUserFormResolved,
+                    onUserFormFocusHandled = onUserFormFocusHandled,
                     onReasoningEffortChange = onReasoningEffortChange,
                     onCompactContext = onCompactContext,
                     canCompactContext = canCompactContext,
@@ -523,7 +534,10 @@ internal fun AgentChatBody(
 private fun AgentChatScaffold(
     visibleMessages: List<AgentChatMessageUi>,
     activeTaskSnapshot: TaskListSnapshot? = null,
+    activeUserFormMessage: ToolActivityMessageUi? = null,
+    focusUserFormRequestId: String? = null,
     hasMessages: Boolean,
+    showThinkingProcess: Boolean,
     scrollState: LazyListState,
     input: String,
     modelPickerState: AgentModelPickerUiState,
@@ -531,11 +545,6 @@ private fun AgentChatScaffold(
     isBranching: Boolean,
     isDrawerOpen: Boolean,
     contextUsage: AgentContextUsageUi,
-    conversationKey: String?,
-    selectedDock: ChatDockDestination,
-    dockTaskProgress: Float?,
-    onOpenDock: (ChatDockDestination) -> Unit,
-    onInsertDraft: (String) -> Unit,
     isStreaming: Boolean,
     reasoningEffort: ReasoningEffort,
     availableReasoningEfforts: List<ReasoningEffort>,
@@ -553,6 +562,8 @@ private fun AgentChatScaffold(
     onSteerQueuedMessage: (String) -> Unit,
     onRecallQueuedMessage: (String, String) -> Unit,
     onRemoveQueuedMessage: (String) -> Unit,
+    onUserFormResolved: (UserFormLiveState) -> Unit = {},
+    onUserFormFocusHandled: () -> Unit = {},
     onReasoningEffortChange: (ReasoningEffort) -> Unit,
     onCompactContext: () -> Unit,
     canCompactContext: Boolean,
@@ -600,7 +611,14 @@ private fun AgentChatScaffold(
             bottom = 0.dp,
         ),
         bottomBar = {
-            val isStreamingReplyText = isStreaming && visibleMessages.lastOrNull() is AgentMessageUi
+            val showStreamingPlaceholder = shouldShowStreamingPlaceholder(
+                visibleMessages = visibleMessages,
+                isStreaming = isStreaming,
+                showThinkingProcess = showThinkingProcess,
+            )
+            val isStreamingReplyText = isStreaming &&
+                !showStreamingPlaceholder &&
+                visibleMessages.lastOrNull() is AgentMessageUi
             AgentChatBottomBar(
                 input = input,
                 imeAvoidanceEnabled = !isDrawerOpen,
@@ -610,6 +628,8 @@ private fun AgentChatScaffold(
                 isStreaming = isStreaming,
                 isStreamingReplyText = isStreamingReplyText,
                 activeTaskSnapshot = activeTaskSnapshot,
+                activeUserFormMessage = activeUserFormMessage,
+                focusUserFormRequestId = focusUserFormRequestId,
                 reasoningEffort = reasoningEffort,
                 availableReasoningEfforts = availableReasoningEfforts,
                 pendingImages = pendingImages,
@@ -624,6 +644,8 @@ private fun AgentChatScaffold(
                 onSteerQueuedMessage = onSteerQueuedMessage,
                 onRecallQueuedMessage = onRecallQueuedMessage,
                 onRemoveQueuedMessage = onRemoveQueuedMessage,
+                onUserFormResolved = onUserFormResolved,
+                onUserFormFocusHandled = onUserFormFocusHandled,
                 onReasoningEffortChange = onReasoningEffortChange,
                 onCompactContext = onCompactContext,
                 canCompactContext = canCompactContext,
@@ -641,9 +663,6 @@ private fun AgentChatScaffold(
                 suppressedByCompanionPane = suppressedByCompanionPane,
                 onOpenBrowser = onOpenBrowser,
                 placeholderOverride = inputPlaceholderOverride,
-                selectedDock = selectedDock,
-                dockTaskProgress = dockTaskProgress,
-                onOpenDock = onOpenDock,
             )
         },
     ) { innerPadding ->
@@ -653,7 +672,12 @@ private fun AgentChatScaffold(
                 .fillMaxSize()
                 .captureGlassBackdrop(chatBackdrop),
         ) {
-            if (!hasMessages) {
+            val hasStreamingPlaceholder = shouldShowStreamingPlaceholder(
+                visibleMessages = visibleMessages,
+                isStreaming = isStreaming,
+                showThinkingProcess = showThinkingProcess,
+            )
+            if (!hasMessages && !hasStreamingPlaceholder) {
                 val emptyModifier = Modifier
                     .fillMaxSize()
                     .padding(top = topInset, bottom = bottomPadding)
@@ -693,9 +717,6 @@ private fun AgentChatScaffold(
                     onLoadEarlierMessages = onLoadEarlierMessages,
                     onHistoryViewportChanged = onHistoryViewportChanged,
                     modifier = Modifier.fillMaxSize(),
-                    conversationKey = conversationKey,
-                    onInsertDraft = onInsertDraft,
-                    dockIntentsEnabled = true,
                 )
             }
         }
@@ -732,15 +753,22 @@ internal fun AgentConversationMessages(
     historyLoadState: ConversationHistoryLoadState = ConversationHistoryLoadState.Idle,
     onLoadEarlierMessages: () -> Unit = {},
     onHistoryViewportChanged: (Boolean) -> Unit = {},
-    conversationKey: String? = null,
-    onInsertDraft: (String) -> Unit = {},
-    dockIntentsEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // 上一版条目只作复用比对，不参与组合观察。
+    val showThinkingProcess = LocalAppearanceSettings.current.showThinkingProcess
+    val displayMessages = remember(visibleMessages, showThinkingProcess) {
+        visibleMessages.filterForChatDisplay(showThinkingProcess)
+    }
+    val showStreamingPlaceholder = shouldShowStreamingPlaceholder(
+        visibleMessages = displayMessages,
+        isStreaming = isStreaming,
+        showThinkingProcess = showThinkingProcess,
+    )
     val timelineCache = remember { TimelineEntriesCache() }
-    val timelineEntries = remember(visibleMessages) {
-        visibleMessages.toTimelineEntries(previous = timelineCache.entries)
+    val timelineEntries = remember(displayMessages, showStreamingPlaceholder) {
+        val base = displayMessages.toTimelineEntries(previous = timelineCache.entries)
+        if (showStreamingPlaceholder) base + AgentTimelineEntry.StreamingPlaceholder else base
     }
     SideEffect { timelineCache.entries = timelineEntries }
     val activeWorkProcessKey = if (isStreaming) {
@@ -750,18 +778,18 @@ internal fun AgentConversationMessages(
     }
     // 复制按钮只出现在每轮对话的最终结果上，中间步骤的过渡文本不提供复制入口。
     // 流式进行中当前这一轮尚未收尾，此时的“最后一条正文”只是中间步骤，不标记。
-    val finalResultMessageIds = remember(visibleMessages, isStreaming) {
-        resolveFinalResultMessageIds(visibleMessages, isStreaming = isStreaming)
+    val finalResultMessageIds = remember(displayMessages, isStreaming) {
+        resolveFinalResultMessageIds(displayMessages, isStreaming = isStreaming)
     }
-    val branchMessageIds = remember(visibleMessages, isStreaming) {
-        ConversationBranchBoundary.eligibleMessageIds(visibleMessages.branchMessageOutline(), running = isStreaming)
+    val branchMessageIds = remember(displayMessages, isStreaming) {
+        ConversationBranchBoundary.eligibleMessageIds(displayMessages.branchMessageOutline(), running = isStreaming)
     }
     // 流式消息的渲染会话按 id 提升到列表层持有：item 滚出视口被 LazyColumn 销毁后，
     // 滑回时复用同一解析会话与打字机进度，避免整段内容重新解析并重放显现动画。
     val streamingMarkdownCache = remember { StreamingMarkdownStateCache() }
     val streamingMarkdownStates = streamingMarkdownCache.states
-    val streamingMessageIds = remember(visibleMessages) {
-        visibleMessages.mapNotNullTo(mutableSetOf()) { message ->
+    val streamingMessageIds = remember(displayMessages) {
+        displayMessages.mapNotNullTo(mutableSetOf()) { message ->
             when (message) {
                 is AgentMessageUi -> message.id.takeIf { message.isStreaming }
                 is ThinkingMessageUi -> message.id.takeIf { message.isStreaming }
@@ -792,52 +820,6 @@ internal fun AgentConversationMessages(
     val coroutineScope = rememberCoroutineScope()
     var expandSuppressVersion by remember { mutableIntStateOf(0) }
     var suppressAutoReanchor by remember { mutableStateOf(false) }
-
-    val dockContext = LocalContext.current
-    val latestDockMessages by rememberUpdatedState(visibleMessages)
-    val latestDockHasEarlier by rememberUpdatedState(hasEarlierMessages)
-    LaunchedEffect(dockIntentsEnabled, conversationKey) {
-        if (!dockIntentsEnabled) return@LaunchedEffect
-        ChatDockIntents.events.collect { intent ->
-            if (intent.conversationKey != conversationKey) return@collect
-            when (intent) {
-                is ChatDockIntent.InsertDraft -> Unit
-                is ChatDockIntent.JumpToMessage -> {
-                    val entries = latestDockMessages.toTimelineEntries()
-                    val targetIndex = entries.indexOfFirst { entry ->
-                        when (entry) {
-                            is AgentTimelineEntry.Message -> entry.message.id == intent.messageId
-                            is AgentTimelineEntry.WorkProcess ->
-                                entry.messages.any { message -> message.id == intent.messageId }
-                        }
-                    }
-                    if (targetIndex >= 0) {
-                        suppressAutoReanchor = true
-                        expandSuppressVersion += 1
-                        onBottomAnchorChanged(false)
-                        val headerOffset = if (latestDockHasEarlier) 1 else 0
-                        coroutineScope.launch {
-                            scrollState.animateScrollToItem(targetIndex + headerOffset)
-                        }
-                    } else {
-                        Toast.makeText(
-                            dockContext,
-                            R.string.dock_jump_not_found,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                }
-                is ChatDockIntent.ScrollToBottom -> {
-                    suppressAutoReanchor = false
-                    onBottomAnchorChanged(true)
-                    val target = latestDockMessages.toTimelineEntries().size +
-                        if (latestDockHasEarlier) 1 else 0
-                    coroutineScope.launch { scrollState.animateScrollToItem(target) }
-                }
-                is ChatDockIntent.CancelJump -> Unit
-            }
-        }
-    }
 
     LaunchedEffect(expandSuppressVersion) {
         if (expandSuppressVersion == 0) return@LaunchedEffect
@@ -874,7 +856,11 @@ internal fun AgentConversationMessages(
         }
     }
 
-    val tailMessage = visibleMessages.lastOrNull() as? AgentMessageUi
+    val tailMessage = if (showStreamingPlaceholder) {
+        null
+    } else {
+        displayMessages.lastOrNull() as? AgentMessageUi
+    }
     val currentTailMessage by rememberUpdatedState(tailMessage)
     // 显现进度属于尾部条目的高频状态；列表作用域只观察离散化后的布尔值。
     val isTailRendering by remember {
@@ -908,7 +894,7 @@ internal fun AgentConversationMessages(
         scrollState = scrollState,
         entries = timelineEntries,
         messageStartIndex = messageStartIndex,
-        messageCount = visibleMessages.size,
+        messageCount = displayMessages.size,
         hasEarlier = hasEarlierMessages,
         loadState = historyLoadState,
         // 流式运行期间允许只读前插不可变历史前缀，仅禁止自动释放旧页，避免打断阅读或竞态改写尾部。
@@ -1156,6 +1142,13 @@ internal fun AgentConversationMessages(
                                 modifier = itemModifier,
                             )
                         }
+
+                        AgentTimelineEntry.StreamingPlaceholder -> {
+                            AssistantStreamingPlaceholder(
+                                assistantOverlay = assistantOverlay,
+                                modifier = itemModifier,
+                            )
+                        }
                     }
                 }
                 item(key = ChatBottomSentinelKey) {
@@ -1287,6 +1280,10 @@ internal sealed interface AgentTimelineEntry {
         override val key: String,
         val messages: List<AgentChatMessageUi>,
     ) : AgentTimelineEntry
+
+    data object StreamingPlaceholder : AgentTimelineEntry {
+        override val key: String = "agent-streaming-placeholder"
+    }
 }
 
 /**
@@ -1332,6 +1329,7 @@ internal fun List<AgentChatMessageUi>.toTimelineEntries(
 private fun AgentTimelineEntry.contentType(): Any = when (this) {
     is AgentTimelineEntry.WorkProcess -> AgentTimelineEntry.WorkProcess::class
     is AgentTimelineEntry.Message -> message::class
+    AgentTimelineEntry.StreamingPlaceholder -> AgentTimelineEntry.StreamingPlaceholder::class
 }
 
 private fun AgentChatMessageUi.isWorkProcessMessage(): Boolean =
@@ -1385,6 +1383,9 @@ internal fun AgentChatBottomBar(
     isStreaming: Boolean,
     isStreamingReplyText: Boolean = false,
     activeTaskSnapshot: TaskListSnapshot? = null,
+    activeUserFormMessage: ToolActivityMessageUi? = null,
+    focusUserFormRequestId: String? = null,
+    userFormBroker: PendingInputBroker = PendingInputBroker.get(),
     reasoningEffort: ReasoningEffort,
     availableReasoningEfforts: List<ReasoningEffort>,
     pendingImages: List<PendingImageUi>,
@@ -1399,6 +1400,8 @@ internal fun AgentChatBottomBar(
     onSteerQueuedMessage: (String) -> Unit,
     onRecallQueuedMessage: (String, String) -> Unit,
     onRemoveQueuedMessage: (String) -> Unit,
+    onUserFormResolved: (UserFormLiveState) -> Unit = {},
+    onUserFormFocusHandled: () -> Unit = {},
     onReasoningEffortChange: (ReasoningEffort) -> Unit,
     onCompactContext: () -> Unit,
     canCompactContext: Boolean,
@@ -1416,15 +1419,31 @@ internal fun AgentChatBottomBar(
     suppressedByCompanionPane: Boolean = false,
     onOpenBrowser: () -> Unit = {},
     placeholderOverride: String? = null,
-    selectedDock: ChatDockDestination = ChatDockDestination.Chat,
-    dockTaskProgress: Float? = null,
-    onOpenDock: (ChatDockDestination) -> Unit = {},
 ) {
     val surface = MiuixTheme.colorScheme.surface
     // 横向安全区统一由内层 horizontalCutoutPadding 按当前窗格归属侧消费，底部 Insets 仅取底边以避免三键横屏重复留白。
     val bottomBarInsets = rememberFloatingBottomBarInsets(
         baseInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
         fixedBottomPadding = 10.dp,
+    )
+    val density = LocalDensity.current
+    val containerHeightPx = LocalWindowInfo.current.containerSize.height.takeIf { it > 0 }
+        ?: with(density) { LocalConfiguration.current.screenHeightDp.dp.roundToPx() }
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+    var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
+    var taskListHeightPx by remember { mutableIntStateOf(0) }
+    val estimatedChromeHeightPx = bottomChromeHeightPx.takeIf { it > 0 }
+        ?: with(density) { 176.dp.roundToPx() }
+    val estimatedTaskListHeightPx = if (activeTaskSnapshot != null) {
+        taskListHeightPx.takeIf { it > 0 } ?: with(density) { 44.dp.roundToPx() }
+    } else {
+        0
+    }
+    val userFormMaxHeight = computeUserFormOverlayMaxHeight(
+        windowHeightPx = containerHeightPx,
+        imeBottomPx = imeBottomPx,
+        bottomChromeHeightPx = estimatedChromeHeightPx + estimatedTaskListHeightPx,
+        density = density.density,
     )
     Column(
         modifier = Modifier
@@ -1502,60 +1521,94 @@ internal fun AgentChatBottomBar(
                         activeTaskSnapshot?.let { snapshot ->
                             LiveTaskProgressBar(
                                 snapshot = snapshot,
+                                glassBackdrop = glassBackdrop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onSizeChanged { taskListHeightPx = it.height }
+                                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    // 候选表单浮在输入栏正上方：与实时任务清单共享底部栏位置与玻璃背景采样，
+                    // 仅在没有运行中的 run 时显示；高度随 IME/可用空间收缩，表单内部滚动；
+                    // 提交/跳过/取消后立即收起并通知上层更新消息载荷。
+                    AnimatedVisibility(
+                        visible = activeUserFormMessage != null && !isStreaming,
+                        enter = fadeIn(tween(160)) + expandVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                            expandFrom = Alignment.Bottom,
+                        ),
+                        exit = fadeOut(tween(120)) + shrinkVertically(
+                            animationSpec = tween(150),
+                            shrinkTowards = Alignment.Bottom,
+                        ),
+                    ) {
+                        activeUserFormMessage?.let { formMessage ->
+                            UserQuestionFormOverlay(
+                                message = formMessage,
+                                broker = userFormBroker,
+                                glassBackdrop = glassBackdrop,
+                                maxHeight = userFormMaxHeight,
+                                focusRequestId = focusUserFormRequestId,
+                                onFocusHandled = onUserFormFocusHandled,
+                                onResolved = onUserFormResolved,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 14.dp, vertical = 2.dp),
                             )
                         }
                     }
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp, start = 14.dp, end = 14.dp),
+                            .onSizeChanged { bottomChromeHeightPx = it.height },
                     ) {
-                        AgentChatInputBar(
-                            input = input,
-                            isCompacting = isCompacting,
-                            contextUsage = contextUsage,
-                            showContextUsage = showContextUsage,
-                            isStreaming = isStreaming,
-                            reasoningEffort = reasoningEffort,
-                            availableReasoningEfforts = availableReasoningEfforts,
-                            pendingImages = pendingImages,
-                            pendingFileReferences = pendingFileReferences,
-                            queuedMessages = queuedMessages,
-                            inputSyncVersion = inputSyncVersion,
-                            focusInputOnSync = focusInputOnSync,
-                            isEditingMessage = messageEdit != null,
-                            editHasLaterTurns = messageEdit?.hasLaterTurns == true,
-                            preserveFollowingMessages = messageEdit?.preserveFollowingMessages == true,
-                            onSubmit = onSubmit,
-                            onInterruptAndSubmit = onInterruptAndSubmit,
-                            onSteerQueuedMessage = onSteerQueuedMessage,
-                            onRecallQueuedMessage = onRecallQueuedMessage,
-                            onRemoveQueuedMessage = onRemoveQueuedMessage,
-                            onReasoningEffortChange = onReasoningEffortChange,
-                            onCompactContext = onCompactContext,
-                            canCompactContext = canCompactContext,
-                            onStop = onStop,
-                            onAttachImage = onAttachImage,
-                            onRemoveImage = onRemoveImage,
-                            onAttachFiles = onAttachFiles,
-                            onAttachFolder = onAttachFolder,
-                            onAttachFilePath = onAttachFilePath,
-                            onRemoveFileReference = onRemoveFileReference,
-                            onCancelMessageEdit = onCancelMessageEdit,
-                            glassBackdrop = glassBackdrop,
-                            placeholderOverride = placeholderOverride,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp, start = 14.dp, end = 14.dp),
+                        ) {
+                            AgentChatInputBar(
+                                input = input,
+                                isCompacting = isCompacting,
+                                contextUsage = contextUsage,
+                                showContextUsage = showContextUsage,
+                                isStreaming = isStreaming,
+                                reasoningEffort = reasoningEffort,
+                                availableReasoningEfforts = availableReasoningEfforts,
+                                pendingImages = pendingImages,
+                                pendingFileReferences = pendingFileReferences,
+                                queuedMessages = queuedMessages,
+                                inputSyncVersion = inputSyncVersion,
+                                focusInputOnSync = focusInputOnSync,
+                                isEditingMessage = messageEdit != null,
+                                editHasLaterTurns = messageEdit?.hasLaterTurns == true,
+                                preserveFollowingMessages = messageEdit?.preserveFollowingMessages == true,
+                                onSubmit = onSubmit,
+                                onInterruptAndSubmit = onInterruptAndSubmit,
+                                onSteerQueuedMessage = onSteerQueuedMessage,
+                                onRecallQueuedMessage = onRecallQueuedMessage,
+                                onRemoveQueuedMessage = onRemoveQueuedMessage,
+                                onReasoningEffortChange = onReasoningEffortChange,
+                                onCompactContext = onCompactContext,
+                                canCompactContext = canCompactContext,
+                                onStop = onStop,
+                                onAttachImage = onAttachImage,
+                                onRemoveImage = onRemoveImage,
+                                onAttachFiles = onAttachFiles,
+                                onAttachFolder = onAttachFolder,
+                                onAttachFilePath = onAttachFilePath,
+                                onRemoveFileReference = onRemoveFileReference,
+                                onCancelMessageEdit = onCancelMessageEdit,
+                                glassBackdrop = glassBackdrop,
+                                placeholderOverride = placeholderOverride,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
-                    ChatDockBar(
-                        selected = selectedDock,
-                        taskProgress = dockTaskProgress,
-                        onSelected = onOpenDock,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }

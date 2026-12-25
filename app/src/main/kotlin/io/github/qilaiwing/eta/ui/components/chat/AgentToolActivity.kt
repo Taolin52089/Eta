@@ -63,7 +63,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -486,11 +485,11 @@ private fun ToolActivityDetail(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .squircleSurface(
-                            color = MiuixTheme.colorScheme.surfaceContainer,
-                            cornerRadius = 10.dp,
-                        )
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .workProcessResultCardSurface()
+                        .padding(
+                            horizontal = WorkProcessCardStyle.ContentHorizontalPadding,
+                            vertical = WorkProcessCardStyle.ContentVerticalPadding,
+                        ),
                 )
             }
         }
@@ -666,20 +665,13 @@ private fun ToolCommandBlock(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.surfaceVariant,
-                cornerRadius = 10.dp,
-            )
-            .squircleBorder(
-                width = 0.5.dp,
-                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.5f),
-                cornerRadius = 10.dp,
-            ),
+            .workProcessCardSurface(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                .heightIn(min = WorkProcessCardStyle.HeaderMinHeight)
+                .padding(start = WorkProcessCardStyle.HeaderStartPadding, end = 2.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -713,13 +705,7 @@ private fun ToolCommandBlock(
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .height(0.5.dp)
-                .background(MiuixTheme.colorScheme.outline.copy(alpha = 0.45f)),
-        )
+        WorkProcessCardDivider()
         SelectionContainer {
             Text(
                 text = command,
@@ -728,7 +714,10 @@ private fun ToolCommandBlock(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(
+                        horizontal = WorkProcessCardStyle.ContentHorizontalPadding,
+                        vertical = WorkProcessCardStyle.ContentVerticalPadding,
+                    ),
             )
         }
     }

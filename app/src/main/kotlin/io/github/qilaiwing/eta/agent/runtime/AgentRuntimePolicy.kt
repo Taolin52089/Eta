@@ -1,6 +1,8 @@
 package io.github.qilaiwing.eta.agent.runtime
 
 import android.content.SharedPreferences
+import io.github.qilaiwing.eta.agent.inspect.AppInspectConfig
+import io.github.qilaiwing.eta.agent.inspect.AppInspectTier
 import io.github.qilaiwing.eta.agent.model.provider.AgentModelClient
 import io.github.qilaiwing.eta.agent.model.provider.CustomBodyFilter
 import io.github.qilaiwing.eta.config.Prefs
@@ -20,10 +22,17 @@ internal object AgentRuntimePolicy {
         val autoCompaction: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED),
         val subagentTools: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_SUBAGENT_ENABLED),
         val virtualDisplay: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED),
+        val appInspectTools: Boolean = false,
+        val appInspectAdvanced: Boolean = false,
     )
 
-    fun permissions(preferences: SharedPreferences?): Permissions =
-        Permissions(
+    fun permissions(
+        preferences: SharedPreferences?,
+        appInspectConfig: AppInspectConfig = AppInspectConfig(),
+    ): Permissions {
+        val appInspectTools = appInspectConfig.enabled
+        val appInspectAdvanced = appInspectTools && appInspectConfig.effectiveTier == AppInspectTier.ADVANCED
+        return Permissions(
             terminalTools = preferences.allowed(Prefs.Keys.AGENT_TERMINAL_TOOLS),
             browserTools = preferences.allowed(Prefs.Keys.AGENT_BROWSER_TOOLS),
             deviceDirectTools = preferences.allowed(Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS),
@@ -34,7 +43,10 @@ internal object AgentRuntimePolicy {
             autoCompaction = preferences.allowed(Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED),
             subagentTools = preferences.allowed(Prefs.Keys.AGENT_SUBAGENT_ENABLED),
             virtualDisplay = preferences.allowed(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED),
+            appInspectTools = appInspectTools,
+            appInspectAdvanced = appInspectAdvanced,
         )
+    }
 
     fun constrain(
         config: AgentModelClient.ModelConfig,
@@ -42,6 +54,9 @@ internal object AgentRuntimePolicy {
     ): AgentModelClient.ModelConfig {
         val effectiveEffort = config.effectiveReasoningEffort
         val thinkingEnabled = effectiveEffort.enablesReasoning
+        val appInspectTools = config.appInspectTools && permissions.appInspectTools
+        val appInspectAdvanced = appInspectTools &&
+            config.appInspectAdvanced && permissions.appInspectAdvanced
         val constrained = config.copy(
             terminalTools = config.terminalTools && permissions.terminalTools,
             browserTools = config.browserTools && permissions.browserTools,
@@ -54,6 +69,8 @@ internal object AgentRuntimePolicy {
             reasoningEffort = effectiveEffort,
             autoCompactionEnabled = config.autoCompactionEnabled && permissions.autoCompaction,
             subagentTools = config.subagentTools && permissions.subagentTools,
+            appInspectTools = appInspectTools,
+            appInspectAdvanced = appInspectAdvanced,
         )
         if (thinkingEnabled) return constrained
         return constrained.copy(

@@ -114,93 +114,29 @@ class AgentOverlayVisibilityPolicyTest {
     }
 
     @Test
-    fun liveUpdateIsPromotedOnlyForActiveNonGuiRunsWithoutVisibleOverlays() {
+    fun liveUpdateIsSuppressedOnlyByActuallyVisibleOverlays() {
         assertFalse(
             AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
                 capsuleVisible = false,
                 resultCardVisible = false,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = false,
             ),
         )
         assertTrue(
             AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
                 capsuleVisible = true,
                 resultCardVisible = false,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = false,
             ),
         )
         assertTrue(
             AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
                 capsuleVisible = false,
                 resultCardVisible = true,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = false,
             ),
         )
         assertTrue(
             AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
-                capsuleVisible = false,
-                resultCardVisible = false,
-                virtualDisplayActive = true,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = false,
-            ),
-        )
-        assertTrue(
-            AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
-                capsuleVisible = false,
-                resultCardVisible = false,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = true,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = false,
-            ),
-        )
-        assertTrue(
-            AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
-                capsuleVisible = false,
-                resultCardVisible = false,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = true,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = false,
-            ),
-        )
-        assertTrue(
-            AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
-                capsuleVisible = false,
-                resultCardVisible = false,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = true,
-                targetRunFinalizing = false,
-            ),
-        )
-        assertTrue(
-            AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
-                capsuleVisible = false,
-                resultCardVisible = false,
-                virtualDisplayActive = false,
-                hasActiveGuiOwner = false,
-                allActiveRunsSilent = false,
-                targetRunUsedGuiOverlay = false,
-                targetRunFinalizing = true,
+                capsuleVisible = true,
+                resultCardVisible = true,
             ),
         )
     }

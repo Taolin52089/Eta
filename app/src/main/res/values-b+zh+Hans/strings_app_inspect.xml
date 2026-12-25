@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用透视（移植/改编自 eta-flat，GPL-3.0） -->
+    <string name="tool_app_inspect">应用透视</string>
+    <string name="tool_app_inspect_description">需要 Root。无障碍读不到页面时，直接读取放行名单内其他应用当前显示的内容，一次提取已加载列表，也可以查看应用内部数据。密码框始终隐藏；安全窗口遵循你设置的隐私选项。</string>
+    <string name="trace_arg_app_inspect_view_tree">读取当前页面</string>
+    <string name="trace_arg_app_inspect_extract_list">提取列表内容</string>
+    <string name="trace_arg_app_inspect_object">查看运行时对象</string>
+    <string name="trace_arg_app_inspect_find">搜索应用内存</string>
+    <string name="trace_res_app_inspect_list">已提取 %1$d 条列表内容</string>
+    <string name="trace_res_app_inspect_tree">已读取 %1$d 个页面元素</string>
+    <string name="trace_res_app_inspect_instances">已找到 %1$d 个匹配项</string>
+    <string name="trace_res_app_inspect_object">已查看运行时对象</string>
+
+    <string name="app_inspect_settings_title">应用透视</string>
+    <string name="app_inspect_status_disabled">已关闭</string>
+    <string name="app_inspect_status_enabled_standard">已开启 · 标准模式</string>
+    <string name="app_inspect_status_enabled_advanced">已开启 · 高级模式</string>
+    <string name="app_inspect_status_root_required">需要 Root</string>
+    <string name="app_inspect_group_general">功能状态</string>
+    <string name="app_inspect_enable_title">启用应用透视</string>
+    <string name="app_inspect_enable_summary">让助手在无障碍读不到页面时，读取放行名单内其他应用当前显示的内容。需要 Root。</string>
+    <string name="app_inspect_root_required_toast">应用透视需要 Root 权限</string>
+    <string name="app_inspect_root_missing_notice">尚未授予 Root 权限，应用透视需要 Root 才能读取其他应用的页面。</string>
+    <string name="app_inspect_root_ready_notice">Root 已就绪 · %1$s</string>
+    <string name="app_inspect_engine_ready">读取组件已就绪</string>
+    <string name="app_inspect_engine_missing">读取组件缺失</string>
+    <string name="app_inspect_group_tier">模式选择</string>
+    <string name="app_inspect_tier_standard_title">标准模式</string>
+    <string name="app_inspect_tier_standard_summary">读取放行名单内应用的当前页面和已加载的列表内容。密码框始终隐藏，安全窗口始终拦截。</string>
+    <string name="app_inspect_tier_advanced_title">高级模式</string>
+    <string name="app_inspect_tier_advanced_summary">还可以查看放行名单内应用的内部对象并搜索内存数据，可能看到更多隐私内容，需要先确认风险。</string>
+    <string name="app_inspect_advanced_risk_hint">高级模式需要先确认风险才能使用。</string>
+    <string name="app_inspect_advanced_active_notice">高级模式已开启，请核对下方隐私选项。</string>
+    <string name="app_inspect_group_privacy">隐私与安全</string>
+    <string name="app_inspect_redact_sensitive_title">隐藏敏感字段</string>
+    <string name="app_inspect_redact_sensitive_summary_std">标准模式下锁定开启：自动隐藏令牌、Cookie 和密码。</string>
+    <string name="app_inspect_redact_sensitive_summary_adv">隐藏令牌、Cookie、密钥等敏感字段；密码框始终隐藏。</string>
+    <string name="app_inspect_allow_secure_title">允许读取安全窗口</string>
+    <string name="app_inspect_allow_secure_summary_std">标准模式下始终拦截。安全窗口是系统禁止截图和录屏的窗口（FLAG_SECURE）。</string>
+    <string name="app_inspect_allow_secure_summary_adv">允许读取系统禁止截图和录屏的安全窗口（FLAG_SECURE），请谨慎使用。</string>
+    <string name="app_inspect_allowlist_label">放行名单（允许透视的应用）</string>
+    <string name="app_inspect_packages_saved">放行名单已保存</string>
+    <string name="app_inspect_privacy_footer">两种模式下密码框都始终隐藏；标准模式还会拦截安全窗口并隐藏敏感字段。</string>
+    <string name="app_inspect_privacy_footer_advanced">密码框始终隐藏；安全窗口、敏感字段过滤和放行名单按上方选项生效。</string>
+    <string name="app_inspect_group_calibration">兼容性检查</string>
+    <string name="app_inspect_calibration_cached">兼容性检查已就绪</string>
+    <string name="app_inspect_calibration_not_run">尚未检查，首次使用时会自动准备，无需手动操作。</string>
+    <string name="app_inspect_calibrating">正在检查…</string>
+    <string name="app_inspect_run_calibration">运行兼容性检查</string>
+    <string name="app_inspect_calibration_success">检查通过，可以正常使用</string>
+    <string name="app_inspect_calibration_failed">检查未通过：%1$s</string>
+    <string name="app_inspect_risk_dialog_title">开启高级模式？</string>
+    <string name="app_inspect_risk_dialog_summary">高级模式能读取运行中应用的更多隐私内容，请先了解：</string>
+    <string name="app_inspect_risk_dialog_bullets">• 可以查看应用内部对象和内存数据，不只是屏幕上显示的内容。\n• 如果放宽下方选项，可能看到令牌、Cookie、账号信息或安全窗口中的内容。\n• 读取到的内容会发送给你配置的 AI 模型服务商。\n• 密码框始终隐藏，但你仍需对选择透视和分享的内容负责。</string>
+    <string name="app_inspect_risk_dialog_confirm">同意</string>
+
+    <!-- 放行名单选择器 -->
+    <string name="app_inspect_allowlist_summary">默认禁止所有应用，只有加入放行名单的应用才可以透视。</string>
+    <string name="app_inspect_allowlist_empty_warning">放行名单为空，当前不会透视任何应用。</string>
+    <string name="app_inspect_list_choose">选择应用</string>
+    <string name="app_inspect_list_clear">清空</string>
+    <string name="app_inspect_picker_title">选择放行应用</string>
+    <string name="app_inspect_picker_desc">勾选允许透视的应用（默认全部禁止）</string>
+    <string name="app_inspect_picker_search_hint">搜索应用名或包名</string>
+    <string name="app_inspect_picker_clear_search">清除搜索</string>
+    <string name="app_inspect_picker_filter_all">全部</string>
+    <string name="app_inspect_picker_filter_user">用户应用</string>
+    <string name="app_inspect_picker_filter_system">系统应用</string>
+    <string name="app_inspect_picker_filter_selected">已选</string>
+    <string name="app_inspect_picker_actions_button">更多操作</string>
+    <string name="app_inspect_picker_select_all_visible">全选当前</string>
+    <string name="app_inspect_picker_invert_visible">反选当前</string>
+    <string name="app_inspect_picker_clear_selection">清空</string>
+    <string name="app_inspect_picker_selected_count">已选 %1$d 个 · 当前显示 %2$d 个</string>
+    <string name="app_inspect_picker_scope_hint">批量操作仅作用于当前搜索结果。</string>
+    <string name="app_inspect_picker_loading">正在加载已安装应用…</string>
+    <string name="app_inspect_picker_empty">没有匹配的应用</string>
+    <string name="app_inspect_picker_empty_all">未找到已安装应用</string>
+    <string name="app_inspect_picker_load_failed">无法加载已安装应用</string>
+    <string name="app_inspect_picker_retry">重试</string>
+    <string name="app_inspect_picker_confirm_count">确认（%1$d）</string>
+    <string name="app_inspect_picker_cancel">取消</string>
+</resources>

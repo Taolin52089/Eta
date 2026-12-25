@@ -45,6 +45,28 @@ class AgentWorkStepsTest {
     }
 
     @Test
+    fun askUserQuestionStaysIndividualTimelineRowInsideWorkProcess() {
+        val steps = listOf(
+            tool("a1", "ask_user_question"),
+            tool("t1", "read_file"),
+            tool("a2", "ask_user_question"),
+        ).toWorkSteps()
+
+        assertEquals(listOf("a1", "t1", "a2"), steps.map { it.key })
+        assertTrue((steps[0] as AgentWorkStep.Single).message is ToolActivityMessageUi)
+    }
+
+    @Test
+    fun workSummaryCountsTerminalAskUserQuestionAsTool() {
+        val summary = listOf(
+            ThinkingMessageUi(id = "k1", content = "想", isStreaming = false),
+            tool("a1", "ask_user_question"),
+        ).workSummary()
+        assertEquals(1, summary.thinkingCount)
+        assertEquals(1, summary.toolCount)
+    }
+
+    @Test
     fun onlyLastTaskListUpdateStaysInTimelineAndStaysIndividual() {
         val steps = listOf(
             tool("u1", "update_task_list"),

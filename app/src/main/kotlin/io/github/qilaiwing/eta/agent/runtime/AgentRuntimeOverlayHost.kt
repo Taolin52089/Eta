@@ -77,6 +77,7 @@ internal class AgentRuntimeOverlayHost(
     private val onSupplement: (String?, String) -> Unit,
     private val onDismissResult: (RuntimeRunRegistry.Run?) -> Unit,
     private val onOpenEtaFromResult: (RuntimeRunRegistry.Run?) -> Unit,
+    private val onFluidCloudStageClosed: () -> Unit = {},
 ) {
 
     private var windowManager: WindowManager? = null
@@ -101,6 +102,8 @@ internal class AgentRuntimeOverlayHost(
     private val virtualDisplayState = mutableStateOf(VirtualDisplaySnapshot.Inactive)
     private val capsuleExpanded = mutableStateOf(false)
     private val capsuleSupplementFocusable = mutableStateOf(false)
+    /** 仅通过流体云通知入口临时展开的悬浮窗舞台；收起/关闭后完全移除浮窗并恢复流体云。 */
+    private val fluidCloudStageOpen = mutableStateOf(false)
     /** Agent 手势穿过浮窗时为 true：临时放行触摸并淡出让路。 */
     private val capsuleYielded = mutableStateOf(false)
     private val restoreCapsule = Runnable { setCapsuleYielded(false) }
@@ -188,11 +191,20 @@ internal class AgentRuntimeOverlayHost(
     val virtualDisplayActive: Boolean
         get() = virtualDisplayState.value.active
 
+    val virtualDisplaySnapshot: VirtualDisplaySnapshot
+        get() = virtualDisplayState.value
+
     val isCapsuleVisible: Boolean
         get() = capsuleView != null
 
     val isResultCardVisible: Boolean
         get() = resultCardView != null
+
+    val isFluidCloudStageOpen: Boolean
+        get() = fluidCloudStageOpen.value
+
+    fun canShowOverlay(): Boolean =
+        AgentAccessibilityService.current() != null || Settings.canDrawOverlays(serviceContext)
 
     fun attach() {
         AgentOverlayClearance.attach(clearanceHost)
@@ -225,8 +237,11 @@ internal class AgentRuntimeOverlayHost(
     }
 
     fun updateVirtualDisplay(snapshot: VirtualDisplaySnapshot): Boolean {
-        val wasActive = virtualDisplayState.value.active
+        val previous = virtualDisplayState.value
+        val wasActive = previous.active
+        val aspectChanged = wasActive && snapshot.active && previous.aspectRatio != snapshot.aspectRatio
         virtualDisplayState.value = snapshot
+        spatialState.virtualDisplayAspectRatio = if (snapshot.active) snapshot.aspectRatio else 1f
         if (wasActive != snapshot.active) {
             if (!snapshot.active) {
                 VirtualDisplayController.setStageExpanded(false)
@@ -239,6 +254,7 @@ internal class AgentRuntimeOverlayHost(
                         viewport = spatialState.viewport,
                         metrics = spatialState.metrics,
                         virtualDisplayActive = snapshot.active,
+                        aspectRatio = spatialState.virtualDisplayAspectRatio,
                     )
                     spatialState.collapsedRect = updatedRect
                     spatialState.compactBounds = AgentOverlayDockGeometry.resolveCompactWindowBounds(
@@ -260,6 +276,33 @@ internal class AgentRuntimeOverlayHost(
             }
             return true
         }
+        if (aspectChanged) {
+            // 旋转后折叠态微缩挂件尺寸变化：同步折叠矩形与触控热区，展开舞台由 Compose 按新比例重排。
+            if (capsuleView != null && !gestureEngine.isDragging) {
+                if (capsuleExpanded.value || isCollapsingStage) {
+                    val updatedRect = AgentOverlayDockGeometry.resolveAnchorRect(
+                        anchor = spatialState.anchor,
+                        viewport = spatialState.viewport,
+                        metrics = spatialState.metrics,
+                        virtualDisplayActive = true,
+                        aspectRatio = spatialState.virtualDisplayAspectRatio,
+                    )
+                    spatialState.collapsedRect = updatedRect
+                    spatialState.compactBounds = AgentOverlayDockGeometry.resolveCompactWindowBounds(
+                        cardRect = updatedRect,
+                        anchor = spatialState.anchor,
+                        viewport = spatialState.viewport,
+                        metrics = spatialState.metrics,
+                    )
+                    syncOverlayWindowFlagsAndProxy()
+                } else {
+                    spatialState.snapToAnchor(spatialState.anchor, true)
+                    syncOverlayWindowFlagsAndProxy()
+                }
+            } else {
+                spatialState.snapToAnchor(spatialState.anchor, true)
+            }
+        }
         return false
     }
 
@@ -273,11 +316,11 @@ internal class AgentRuntimeOverlayHost(
         capsuleView?.keepScreenOn = enabled
     }
 
-    fun showAmbient() {
-        if (capsuleView != null) return
+    fun showAmbient(): Boolean {
+        if (capsuleView != null) return true
         // TYPE_ACCESSIBILITY_OVERLAY 免 SYSTEM_ALERT_WINDOW 权限；仅回退态（无障碍未启用）才需检查
-        if (AgentAccessibilityService.current() == null && !Settings.canDrawOverlays(serviceContext)) return
-        val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+        if (!canShowOverlay()) return false
+        val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
         windowManager = wm
 
         val loaded = dockStore.load()
@@ -285,9 +328,18 @@ internal class AgentRuntimeOverlayHost(
         val initialVp = queryOverlayViewport()
         spatialState.viewport = initialVp
         spatialState.metrics = OverlayCardMetrics.fromDensity(initialVp.density)
-        val startAnchor = when (val current = if (hasUserCustomizedDock) loaded.anchor else spatialState.anchor) {
-            is OverlayAnchor.EdgePeek -> OverlayAnchor.SideMini(current.edge, current.verticalFraction)
-            else -> current
+        spatialState.virtualDisplayAspectRatio = if (virtualDisplayState.value.active) {
+            virtualDisplayState.value.aspectRatio
+        } else {
+            1f
+        }
+        val startAnchor = if (fluidCloudStageOpen.value) {
+            OverlayAnchor.TopCenter
+        } else {
+            when (val current = if (hasUserCustomizedDock) loaded.anchor else spatialState.anchor) {
+                is OverlayAnchor.EdgePeek -> OverlayAnchor.SideMini(current.edge, current.verticalFraction)
+                else -> current
+            }
         }
         spatialState.snapToAnchor(startAnchor, virtualDisplayState.value.active)
 
@@ -338,17 +390,21 @@ internal class AgentRuntimeOverlayHost(
                     onSwipeVirtualCanvas = { sx, sy, ex, ey, durationMs ->
                         VirtualDisplayController.dispatchUserSwipeOnCanvas(sx, sy, ex, ey, durationMs)
                     },
+                    fluidCloudStage = fluidCloudStageOpen.value,
                 )
             }
         }
         installGlobalInsetsMonitor(stage)
         val stageLp = buildFullscreenStageLayoutParams()
         stage.keepScreenOn = isKeepScreenOn()
-        runCatching { wm.addView(stage, stageLp) }.onFailure { throwable ->
+        val added = runCatching { wm.addView(stage, stageLp) }.onFailure { throwable ->
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
                 "Agent runtime fullscreen stage addView failed: type=${throwable.safeLogType()}"
             }
-            return
+        }.isSuccess
+        if (!added) {
+            windowManager = null
+            return false
         }
         capsuleView = stage
         stageParams = stageLp
@@ -366,9 +422,51 @@ internal class AgentRuntimeOverlayHost(
         touchProxyParams = proxyLp
         updateTouchProxyGestureExclusion(proxy)
 
-        if (virtualDisplayState.value.active) {
+        if (virtualDisplayState.value.active && !fluidCloudStageOpen.value) {
             scheduleAutoSideParkIfEligible()
         }
+        return true
+    }
+
+    /**
+     * 流体云入口点击后临时展开现有画廊舞台（深色样式）；窗口/权限不可用或 addView 失败时返回 false，
+     * 由调用方回退打开会话并提示权限。展开后不被逐帧/状态刷新自动移除，直到用户收起/关闭。
+     */
+    fun openFluidCloudStage(): Boolean {
+        if (!virtualDisplayState.value.active) return false
+        if (!canShowOverlay()) return false
+        fluidCloudStageOpen.value = true
+        if (!showAmbient()) {
+            fluidCloudStageOpen.value = false
+            return false
+        }
+        cancelAutoSidePark()
+        gestureEngine.cancelActiveMotion()
+        isCollapsingStage = false
+        spatialState.stageOriginAnchor = OverlayAnchor.TopCenter
+        spatialState.snapToAnchor(OverlayAnchor.TopCenter, virtualDisplayState.value.active)
+        VirtualDisplayController.setStageExpanded(true)
+        capsuleExpanded.value = true
+        syncOverlayWindowFlagsAndProxy()
+        capsuleView?.let(::registerCapsuleBack)
+        return true
+    }
+
+    /** 流体云入口舞台收起/关闭：直接移除全部 ambient 浮窗并通知 Runtime 恢复流体云提升。 */
+    fun closeFluidCloudStage() {
+        val wasOpen = fluidCloudStageOpen.value
+        fluidCloudStageOpen.value = false
+        removeAmbientWindows()
+        VirtualDisplayController.setStageExpanded(false)
+        if (wasOpen) onFluidCloudStageClosed()
+    }
+
+    /** 策略切换/run 结束/移交主屏/虚拟屏结束时静默清理临时流体云舞台，不触发用户关闭回调。 */
+    fun dismissFluidCloudStage() {
+        if (!fluidCloudStageOpen.value && capsuleView == null) return
+        fluidCloudStageOpen.value = false
+        removeAmbientWindows()
+        VirtualDisplayController.setStageExpanded(false)
     }
 
     fun showResultCard(): Boolean {
@@ -425,6 +523,9 @@ internal class AgentRuntimeOverlayHost(
         cancelAutoSidePark()
         gestureEngine.cancelActiveMotion()
         isCollapsingStage = false
+        fluidCloudStageOpen.value = false
+        capsuleExpanded.value = false
+        capsuleSupplementFocusable.value = false
         mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = false
         unregisterCapsuleBack()
@@ -453,6 +554,10 @@ internal class AgentRuntimeOverlayHost(
     }
 
     private fun toggleCapsule() {
+        if (fluidCloudStageOpen.value) {
+            closeFluidCloudStage()
+            return
+        }
         if (capsuleExpanded.value) collapseCapsule() else expandCapsule()
     }
 
@@ -476,6 +581,10 @@ internal class AgentRuntimeOverlayHost(
     }
 
     private fun collapseCapsule() {
+        if (fluidCloudStageOpen.value) {
+            closeFluidCloudStage()
+            return
+        }
         if (!capsuleExpanded.value) return
         isCollapsingStage = true
         if (capsuleSupplementFocusable.value) {
@@ -487,6 +596,10 @@ internal class AgentRuntimeOverlayHost(
 
     /** 展开态点击"贴边收起"：舞台沿弹簧轨迹直接缩小飞入屏幕边缘化为光刃耳标。 */
     private fun tuckExpandedStageToEdge() {
+        if (fluidCloudStageOpen.value) {
+            closeFluidCloudStage()
+            return
+        }
         cancelAutoSidePark()
         val targetPeek = when (val current = spatialState.anchor) {
             OverlayAnchor.TopCenter -> OverlayAnchor.EdgePeek(
@@ -511,6 +624,10 @@ internal class AgentRuntimeOverlayHost(
 
     /** 侧边缩小态展开面板点击"恢复顶部胶囊"：舞台沿弹簧轨迹飞回顶部中央舒展为原文字胶囊。 */
     private fun restoreExpandedStageToTopCapsule() {
+        if (fluidCloudStageOpen.value) {
+            closeFluidCloudStage()
+            return
+        }
         cancelAutoSidePark()
         hasUserCustomizedDock = true
         dockStore.saveUserAnchor(OverlayAnchor.TopCenter)
@@ -580,6 +697,7 @@ internal class AgentRuntimeOverlayHost(
                 viewport = nextVp,
                 metrics = spatialState.metrics,
                 virtualDisplayActive = virtualDisplayState.value.active,
+                aspectRatio = spatialState.virtualDisplayAspectRatio,
             )
             spatialState.collapsedRect = updatedCollapsed
             spatialState.compactBounds = AgentOverlayDockGeometry.resolveCompactWindowBounds(
@@ -596,6 +714,7 @@ internal class AgentRuntimeOverlayHost(
             viewport = nextVp,
             metrics = spatialState.metrics,
             virtualDisplayActive = virtualDisplayState.value.active,
+            aspectRatio = spatialState.virtualDisplayAspectRatio,
         )
         if (animateShift && capsuleView != null &&
             hypot(targetRect.left - spatialState.collapsedRect.left, targetRect.top - spatialState.collapsedRect.top) > 2f
@@ -722,6 +841,9 @@ internal class AgentRuntimeOverlayHost(
     }
 
     private fun requestFullscreenVirtualDisplay() {
+        if (fluidCloudStageOpen.value) {
+            closeFluidCloudStage()
+        }
         isCollapsingStage = false
         capsuleExpanded.value = false
         setCapsuleInputMode(focusable = false)

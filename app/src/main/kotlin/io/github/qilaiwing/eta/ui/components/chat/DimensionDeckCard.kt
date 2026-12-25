@@ -87,6 +87,7 @@ internal fun DimensionDeckCard(
     batchIndex: Int,
     hasMore: Boolean,
     totalCount: Int,
+    batchSize: Int = DECK_DEFAULT_PAGE_SIZE,
     assistantOverlay: Boolean,
     module: DimensionCardModule,
     batchLoading: Boolean = false,
@@ -194,6 +195,7 @@ internal fun DimensionDeckCard(
                         batchIndex = batchIndex,
                         hasMore = hasMore,
                         totalCount = totalCount,
+                        batchSize = batchSize,
                         batchLoading = batchLoading,
                         batchError = batchError,
                         onPrevBatch = onPrevBatch,
@@ -212,6 +214,7 @@ internal fun DimensionDeckCard(
                     batchIndex = batchIndex,
                     hasMore = hasMore,
                     totalCount = totalCount,
+                    batchSize = batchSize,
                     batchLoading = batchLoading,
                     batchError = batchError,
                     loadingItemId = loadingItemId,
@@ -245,6 +248,7 @@ private fun CollapsedStackSection(
     batchIndex: Int,
     hasMore: Boolean,
     totalCount: Int,
+    batchSize: Int,
     batchLoading: Boolean,
     batchError: String?,
     loadingItemId: String?,
@@ -450,6 +454,7 @@ private fun CollapsedStackSection(
                 batchIndex = batchIndex,
                 hasMore = hasMore,
                 totalCount = totalCount,
+                batchSize = batchSize,
                 batchLoading = batchLoading,
                 batchError = batchError,
                 onPrevBatch = onPrevBatch,
@@ -607,16 +612,21 @@ private fun DeckBatchControls(
     batchIndex: Int,
     hasMore: Boolean,
     totalCount: Int,
+    batchSize: Int,
     batchLoading: Boolean,
     batchError: String?,
     onPrevBatch: () -> Unit,
     onNextBatch: () -> Unit,
     onRetryBatch: () -> Unit,
 ) {
-    val accent = MiuixTheme.colorScheme.primary
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.20f)
-    val prevEnabled = batchIndex > 1 && !batchLoading
+    val currentPage = batchIndex.coerceAtLeast(1)
+    val totalPages = calculateDeckTotalPages(
+        batchIndex = currentPage,
+        batchSize = batchSize,
+        totalCount = totalCount,
+        hasMore = hasMore,
+    )
+    val prevEnabled = currentPage > 1 && !batchLoading
     val nextEnabled = hasMore && !batchLoading
 
     Column(
@@ -624,68 +634,14 @@ private fun DeckBatchControls(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (prevEnabled) accent.copy(alpha = 0.12f) else outline.copy(alpha = 0.25f))
-                    .clickable(enabled = prevEnabled, onClick = onPrevBatch)
-                    .padding(horizontal = 11.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.dimension_deck_prev_batch),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (prevEnabled) accent else summaryColor.copy(alpha = 0.45f),
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                if (batchLoading) {
-                    CircularProgressIndicator(size = 13.dp)
-                    Text(
-                        text = stringResource(R.string.dimension_deck_loading),
-                        fontSize = 11.sp,
-                        color = summaryColor,
-                    )
-                } else {
-                    val label = if (totalCount > 0) {
-                        stringResource(R.string.dimension_deck_batch_total, batchIndex, totalCount)
-                    } else {
-                        stringResource(R.string.dimension_deck_batch_label, batchIndex)
-                    }
-                    Text(
-                        text = label,
-                        fontSize = 11.sp,
-                        color = summaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (nextEnabled) accent.copy(alpha = 0.12f) else outline.copy(alpha = 0.25f))
-                    .clickable(enabled = nextEnabled, onClick = onNextBatch)
-                    .padding(horizontal = 11.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.dimension_deck_next_batch),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (nextEnabled) accent else summaryColor.copy(alpha = 0.45f),
-                )
-            }
-        }
+        DeckPageControls(
+            currentPage = currentPage,
+            totalPages = totalPages,
+            prevEnabled = prevEnabled,
+            nextEnabled = nextEnabled,
+            onPrevPage = onPrevBatch,
+            onNextPage = onNextBatch,
+        )
 
         if (!batchError.isNullOrBlank()) {
             DeckBatchErrorRow(

@@ -34,6 +34,8 @@ internal object CanvasRoutingPolicy {
     const val DISPLAY_FLAG_TRUSTED = 1 shl 7
     const val DISPLAY_FLAG_OWN_FOCUS = 1 shl 11
     const val DISPLAY_FLAG_STEAL_TOP_FOCUS_DISABLED = 1 shl 12
+    /** Display.getFlags() 的 FLAG_ROTATES_WITH_CONTENT（与 VirtualDisplayConfig flags 的 1 shl 7 不同命名空间）。 */
+    const val DISPLAY_FLAG_ROTATES_WITH_CONTENT = 1 shl 14
 
     /** WindowManager IME 显示策略：禁止虚拟屏在主屏回退弹出或抢占软键盘。 */
     const val DISPLAY_IME_POLICY_LOCAL = 0
@@ -43,7 +45,9 @@ internal object CanvasRoutingPolicy {
     /**
      * 受信任后台交互画布所需的完整标志组合：
      * - OWN_FOCUS 是 STEAL_TOP_FOCUS_DISABLED 的前置条件；IME 另由 DISPLAY_IME_POLICY_HIDE 隔离；
-     * - 不启用 FLAG_ROTATES_WITH_CONTENT，锁定与物理主屏一致的固定画幅，避免跨应用跳转旋转时重建 Surface；
+     * - 启用 FLAG_ROTATES_WITH_CONTENT，允许目标应用按 Activity 声明方向旋转虚拟屏逻辑画幅，
+     *   让横屏应用按正确方向与比例渲染（这里使用 VirtualDisplayConfig 的 flags 位 1 shl 7，
+     *   与 Display.getFlags() 的 DISPLAY_FLAG_TRUSTED 同为 1 shl 7 但属于不同标志空间）；
      * - 启用 FLAG_DESTROY_CONTENT_ON_REMOVAL，避免未显式移交主屏的任务在虚拟屏释放时被系统
      *   自动 reparent 到物理主屏最顶层打断当前前台；显式移交（present_to_user / 全屏）会先迁走目标
      *   RootTask 再释放虚拟屏，不受影响。
@@ -52,6 +56,7 @@ internal object CanvasRoutingPolicy {
         FLAG_PUBLIC or
             FLAG_OWN_CONTENT_ONLY or
             FLAG_SUPPORTS_TOUCH or
+            FLAG_ROTATES_WITH_CONTENT or
             FLAG_DESTROY_CONTENT_ON_REMOVAL or
             FLAG_TRUSTED or
             FLAG_OWN_DISPLAY_GROUP or

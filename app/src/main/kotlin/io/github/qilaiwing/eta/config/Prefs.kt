@@ -8,6 +8,7 @@ import io.github.qilaiwing.eta.agent.model.catalog.AgentFileToolCatalog
 import io.github.qilaiwing.eta.agent.model.catalog.AgentPhoneToolCatalog
 import io.github.qilaiwing.eta.agent.model.catalog.AgentTerminalToolCatalog
 import io.github.qilaiwing.eta.agent.tool.AgentConsolidatedTools
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayPresentationMode
 import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import org.json.JSONArray
 
@@ -48,6 +49,7 @@ internal object Prefs {
         const val AGENT_AUTO_COMPACTION_ENABLED = "agent_auto_compaction_enabled"
         const val AGENT_SUBAGENT_ENABLED = "agent_subagent_enabled"
         const val AGENT_VIRTUAL_DISPLAY_ENABLED = "agent_virtual_display_enabled"
+        const val AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE = "agent_virtual_display_presentation_mode"
         const val AGENT_KEEP_SCREEN_ON_ENABLED = "agent_keep_screen_on_enabled"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_DISABLED_TOOLS_JSON = "agent_disabled_tools_json"
@@ -140,6 +142,15 @@ internal object Prefs {
             preferences?.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, null)
         }.getOrNull()
         return ReasoningEffort.fromWireValue(raw) ?: ReasoningEffort.DEFAULT
+    }
+
+    fun virtualDisplayPresentationMode(
+        preferences: SharedPreferences? = localAgent ?: remote,
+    ): VirtualDisplayPresentationMode {
+        val raw = runCatching {
+            preferences?.getString(Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE, null)
+        }.getOrNull()
+        return VirtualDisplayPresentationMode.fromWireValue(raw)
     }
 
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)
@@ -260,6 +271,32 @@ internal object Prefs {
                 localEditor.putString(
                     Keys.AGENT_DISABLED_TOOLS_JSON,
                     remotePreferences.getString(Keys.AGENT_DISABLED_TOOLS_JSON, "[]"),
+                )
+                updateLocal = true
+            }
+        }
+        when {
+            local.contains(Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE) -> {
+                remoteEditor.putString(
+                    Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE,
+                    VirtualDisplayPresentationMode.fromWireValue(
+                        local.getString(
+                            Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE,
+                            VirtualDisplayPresentationMode.DEFAULT.wireValue,
+                        ),
+                    ).wireValue,
+                )
+                updateRemote = true
+            }
+            remotePreferences.contains(Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE) -> {
+                localEditor.putString(
+                    Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE,
+                    VirtualDisplayPresentationMode.fromWireValue(
+                        remotePreferences.getString(
+                            Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE,
+                            VirtualDisplayPresentationMode.DEFAULT.wireValue,
+                        ),
+                    ).wireValue,
                 )
                 updateLocal = true
             }

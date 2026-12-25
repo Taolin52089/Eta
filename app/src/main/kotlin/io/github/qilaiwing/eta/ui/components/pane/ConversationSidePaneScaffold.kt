@@ -56,6 +56,7 @@ import io.github.qilaiwing.eta.ui.components.TopLayerState
 import io.github.qilaiwing.eta.ui.layout.DockedConversationPaneMinWidth
 import io.github.qilaiwing.eta.ui.model.ConversationPaneUiState
 import io.github.qilaiwing.eta.ui.model.ConversationSummaryUi
+import java.util.TimeZone
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -103,6 +104,8 @@ fun ConversationSidePaneScaffold(
     hasPermissionAttention: Boolean = false,
     dockedExpanded: Boolean = true,
     onToggleDocked: (() -> Unit)? = null,
+    nowMillis: Long = System.currentTimeMillis(),
+    timeZone: TimeZone = TimeZone.getDefault(),
     content: @Composable () -> Unit,
 ) {
     // 直接观察当前场景生命周期状态本身，需在进入 CREATED/STOPPED 时仍能收到变更，故不使用 collectAsStateWithLifecycle。
@@ -253,6 +256,8 @@ fun ConversationSidePaneScaffold(
                             onOpenScheduledTasks = onOpenScheduledTasks,
                             onOpenPermissions = onOpenPermissions,
                             showEdgeBorder = !isDocked,
+                            nowMillis = nowMillis,
+                            timeZone = timeZone,
                             modifier = Modifier
                                 .focusProperties { onEnter = { if (!isPanelRevealed) cancelFocusChange() } }
                                 .focusGroup()

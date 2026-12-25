@@ -10,9 +10,12 @@ import android.util.Base64
 import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -28,6 +31,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -78,6 +82,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -93,8 +98,10 @@ import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.qilaiwing.eta.agent.manga.MangaToolCatalog
 import io.github.qilaiwing.eta.agent.pixiv.PixivToolCatalog
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
 import io.github.qilaiwing.eta.agent.model.AgentFileReferencePromptCodec
 import io.github.qilaiwing.eta.agent.overlay.toolDisplayName
+import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
 import io.github.qilaiwing.eta.ui.markdown.EditorialLineHeightStyle
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
@@ -379,29 +386,42 @@ private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBit
  * 等待首个文本片段时的轻量反馈。
  */
 @Composable
-fun AITypingIndicator(modifier: Modifier = Modifier) {
-    val infiniteTransition = rememberInfiniteTransition(label = "dots")
+fun AITypingIndicator(
+    modifier: Modifier = Modifier,
+    color: Color? = null,
+) {
+    val dotColor = color ?: MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val infiniteTransition = rememberInfiniteTransition(label = "typing_dots")
     Row(
-        modifier = modifier,
+        modifier = modifier.testTag(AITypingIndicatorTestTag),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(3) { index ->
-            val delay = index * 150
-            val alpha by infiniteTransition.animateFloat(
-                initialValue = 0.3f,
+            val bounce by infiniteTransition.animateFloat(
+                initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(600, delayMillis = delay, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
+                    animation = keyframes {
+                        durationMillis = 900
+                        0f at 0 using LinearEasing
+                        1f at 180 using FastOutSlowInEasing
+                        0f at 360 using FastOutSlowInEasing
+                        0f at 900 using LinearEasing
+                    },
+                    repeatMode = RepeatMode.Restart,
+                    initialStartOffset = StartOffset(index * 140),
                 ),
-                label = "alpha"
+                label = "typing_dot_bounce_$index",
             )
             Box(
                 modifier = Modifier
+                    .testTag(AITypingDotTestTagPrefix + index)
                     .size(6.dp)
-                    .graphicsLayer(alpha = alpha)
-                    .background(MiuixTheme.colorScheme.onSurfaceVariantSummary, CircleShape)
+                    .graphicsLayer {
+                        translationY = -4.dp.toPx() * bounce
+                    }
+                    .background(dotColor, CircleShape),
             )
         }
     }
@@ -514,6 +534,7 @@ internal fun ChatMessageItem(
                 messageActionsEnabled = messageActionsEnabled,
                 onDelete = { onDeleteMessage(message.id) },
                 onRegenerate = { onRegenerateMessage(message.id) },
+                isSystemNotice = true,
                 modifier = modifier,
             )
         }
@@ -539,6 +560,10 @@ internal fun ChatMessageItem(
             PixivToolCatalog.TOOL_NAME -> PixivResultCard(
                 message = message,
                 assistantOverlay = assistantOverlay,
+                modifier = modifier,
+            )
+            AskUserQuestionToolCatalog.TOOL_NAME -> UserQuestionMessageItem(
+                message = message,
                 modifier = modifier,
             )
             else -> ToolActivityInline(
@@ -584,8 +609,8 @@ private fun UserMessageBubble(
     val visiblePrompt = remember(message.content) {
         AgentFileReferencePromptCodec.parse(message.content)
     }
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    val overlayBubbleColor = if (isDark) Color(0xFF37393D) else Color(0xFFE5E7EA)
+    val colors = MiuixTheme.colorScheme
+    val bubblePalette = userBubblePalette(colors)
     val imagePreviewer = LocalChatImagePreviewer.current
     val hasTextBubble = visiblePrompt.references.isNotEmpty() || visiblePrompt.request.isNotBlank()
     val canCopy = message.content.isNotBlank()
@@ -593,6 +618,7 @@ private fun UserMessageBubble(
         if (visiblePrompt.references.isNotEmpty()) {
             SentFileReferenceFlow(
                 references = visiblePrompt.references,
+                onPrimary = true,
                 modifier = Modifier.padding(
                     bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp,
                 ),
@@ -606,7 +632,7 @@ private fun UserMessageBubble(
                         lineHeight = 23.sp,
                         lineHeightStyle = EditorialLineHeightStyle,
                     ),
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = bubblePalette.content,
                 )
             }
         }
@@ -614,7 +640,7 @@ private fun UserMessageBubble(
             Text(
                 text = stringResource(R.string.ui_edited_c36776),
                 style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = bubblePalette.content.copy(alpha = 0.78f),
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -688,25 +714,25 @@ private fun UserMessageBubble(
                     )
                 }
                 if (hasTextBubble) {
-                    val bubbleShape = if (assistantOverlay) OverlayUserBubbleShape else UserBubbleShape
-                    val maxBubbleWidth = if (assistantOverlay) 248.dp else if (rememberIsWideScreen()) 520.dp else 316.dp
+                    val bubbleShape = userBubbleShape(assistantOverlay)
+                    val maxBubbleWidth = chatBubbleTokenMaxWidth(
+                        assistantOverlay = assistantOverlay,
+                        wideScreen = rememberIsWideScreen(),
+                    )
                     Column(
                         modifier = Modifier
+                            .testTag(UserBubbleTestTag)
                             .widthIn(max = maxBubbleWidth)
                             .clip(bubbleShape)
                             .background(
-                                color = if (assistantOverlay) {
-                                    overlayBubbleColor
-                                } else {
-                                    MiuixTheme.colorScheme.surfaceContainerHigh
-                                },
+                                color = bubblePalette.container,
                                 shape = bubbleShape,
                             )
                             .then(
                                 if (isEditing) {
                                     Modifier.border(
                                         width = 1.dp,
-                                        color = MiuixTheme.colorScheme.primary,
+                                        color = bubblePalette.content.copy(alpha = 0.85f),
                                         shape = bubbleShape,
                                     )
                                 } else {
@@ -714,8 +740,8 @@ private fun UserMessageBubble(
                                 },
                             )
                             .padding(
-                                horizontal = if (assistantOverlay) 14.dp else 16.dp,
-                                vertical = if (assistantOverlay) 9.dp else 10.5.dp,
+                                horizontal = chatBubbleHorizontalPadding(assistantOverlay),
+                                vertical = chatBubbleVerticalPadding(assistantOverlay),
                             ),
                     ) {
                         bubbleContent()
@@ -731,21 +757,6 @@ private fun UserMessageBubble(
         }
     }
 }
-
-/** 单行时左侧呈完整半胶囊弧度，右下角保留利落的 4dp 对话收角。 */
-private val UserBubbleShape = RoundedCornerShape(
-    topStart = 22.dp,
-    topEnd = 22.dp,
-    bottomEnd = 4.dp,
-    bottomStart = 22.dp,
-)
-
-private val OverlayUserBubbleShape = RoundedCornerShape(
-    topStart = 14.dp,
-    topEnd = 14.dp,
-    bottomEnd = 4.dp,
-    bottomStart = 14.dp,
-)
 
 /**
  * 用户消息的图片附件独立于文字气泡右对齐排布，避免单张缩略图撑在宽文字气泡左上角留出大片空白。
@@ -970,11 +981,20 @@ private fun AgentMessageBlock(
     onRegenerate: () -> Unit,
     onEdit: () -> Unit = {},
     onSelectCandidate: (Int) -> Unit = {},
+    isSystemNotice: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
+    val showBubble = LocalAppearanceSettings.current.showAssistantBubble
+    val colors = MiuixTheme.colorScheme
+    val bubblePalette = assistantBubblePalette(isSystemNotice)
+    val contentColor = when {
+        showBubble -> bubblePalette.content
+        isSystemNotice -> colors.onSurfaceVariantSummary
+        else -> colors.onSurface
+    }
     var copied by remember(message.id) { mutableStateOf(false) }
     val keepStreamingMarkdown = remember(message.id) { message.isStreaming }
     DisposableEffect(retainedStreamingState) {
@@ -1005,20 +1025,12 @@ private fun AgentMessageBlock(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = if (assistantOverlay) 16.dp else 20.dp,
-                end = if (assistantOverlay) 16.dp else 20.dp,
-                top = 4.dp,
-                bottom = 6.dp,
-            ),
-    ) {
+    val contentBlock: @Composable () -> Unit = {
         when {
             message.content.isBlank() && message.isStreaming -> {
-                AITypingIndicator(
-                    modifier = Modifier.padding(top = 4.dp)
+                AssistantPlaceholderLineContent(
+                    modifier = if (showBubble) Modifier else Modifier.fillMaxWidth(),
+                    dotColor = if (showBubble) AssistantBubbleDots else null,
                 )
             }
             streamingState != null && !revealComplete -> {
@@ -1029,7 +1041,7 @@ private fun AgentMessageBlock(
                         isStreaming = message.isStreaming,
                         tone = MarkdownTone.Answer,
                         onRevealCompleteChange = { streamingRevealComplete = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = if (showBubble) Modifier else Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -1040,7 +1052,7 @@ private fun AgentMessageBlock(
                             content = message.content,
                             tone = MarkdownTone.Answer,
                             parsed = completedDocument,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = if (showBubble) Modifier else Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -1049,117 +1061,202 @@ private fun AgentMessageBlock(
                 SelectionContainer {
                     Text(
                         text = message.content,
-                        style = MiuixTheme.textStyles.body1.copy(
-                            lineHeight = 25.sp,
-                            lineHeightStyle = EditorialLineHeightStyle,
-                        ),
-                        color = MiuixTheme.colorScheme.onSurface,
+                        style = assistantBubbleBodyStyle(),
+                        color = contentColor,
                     )
                 }
             }
         }
+    }
 
-        AnimatedVisibility(
-            visible = !message.isStreaming &&
-                message.sources.isNotEmpty() &&
-                revealComplete,
-            enter = fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
-            exit = fadeOut(tween(120)) + shrinkVertically(tween(120), shrinkTowards = Alignment.Top),
-        ) {
-            MessageSourcesPill(
-                messageId = message.id,
-                sources = message.sources,
-                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (assistantOverlay) 16.dp else 20.dp,
+                end = if (assistantOverlay) 16.dp else 20.dp,
+                top = 4.dp,
+                bottom = 6.dp,
+            ),
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val maxBubbleWidth = chatBubbleMaxWidth(
+                availableWidth = maxWidth,
+                assistantOverlay = assistantOverlay,
+                wideScreen = rememberIsWideScreen(),
             )
-        }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (showBubble) {
+                    AssistantBubbleSurface(
+                        assistantOverlay = assistantOverlay,
+                        isSystemNotice = isSystemNotice,
+                        modifier = Modifier.widthIn(max = maxBubbleWidth),
+                    ) {
+                        Box(modifier = Modifier.testTag(AssistantBubbleContentTestTag)) {
+                            contentBlock()
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(AssistantBubbleContentTestTag),
+                    ) {
+                        contentBlock()
+                    }
+                }
 
-        // 回答显现完成后才出现操作行；淡入展开避免贴底滚动时整页突然跳动一行高度。
-        AnimatedVisibility(
-            visible = showCopyAction &&
-                !message.isStreaming &&
-                message.content.isNotBlank() &&
-                revealComplete,
-            enter = fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
-            exit = fadeOut(tween(120)) + shrinkVertically(tween(120), shrinkTowards = Alignment.Top),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // 抵消首个按钮的内部水平留白，使图标与上方正文及工作过程图标共用左侧中心线。
-                    .offset(x = -AnswerActionCenterOffset)
-                    .padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                AnswerActionButton(
-                    icon = if (copied) ChatActionIcons.Check else ChatActionIcons.Copy,
-                    contentDescription = stringResource(
-                        if (copied) R.string.copy_copied else R.string.copy_answer,
-                    ),
-                    onClick = {
-                        @Suppress("DEPRECATION")
-                        clipboardManager.setText(AnnotatedString(message.content))
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        copied = true
-                    },
-                    tint = if (copied) MiuixTheme.colorScheme.primary else null,
-                )
-                if (allowSpeech) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions) {
-                    if (message.characterEditable) {
-                        TooltipBox(
-                            text = stringResource(R.string.chat_edit_character_reply),
-                            enabled = messageActionsEnabled,
-                        ) {
-                            AnswerActionButton(
-                                icon = ChatActionIcons.Edit,
-                                contentDescription = stringResource(R.string.chat_edit_character_reply),
-                                onClick = onEdit,
-                                enabled = messageActionsEnabled,
-                            )
+                AnimatedVisibility(
+                    visible = !message.isStreaming &&
+                        message.sources.isNotEmpty() &&
+                        revealComplete,
+                    enter = fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
+                    exit = fadeOut(tween(120)) + shrinkVertically(tween(120), shrinkTowards = Alignment.Top),
+                ) {
+                    MessageSourcesPill(
+                        messageId = message.id,
+                        sources = message.sources,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+                    )
+                }
+
+                // 回答显现完成后才出现操作行；淡入展开避免贴底滚动时整页突然跳动一行高度。
+                AnimatedVisibility(
+                    visible = showCopyAction &&
+                        !message.isStreaming &&
+                        message.content.isNotBlank() &&
+                        revealComplete,
+                    enter = fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
+                    exit = fadeOut(tween(120)) + shrinkVertically(tween(120), shrinkTowards = Alignment.Top),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // 抵消首个按钮的内部水平留白，使图标与上方正文及工作过程图标共用左侧中心线。
+                            .offset(x = -AnswerActionCenterOffset)
+                            .padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        AnswerActionButton(
+                            icon = if (copied) ChatActionIcons.Check else ChatActionIcons.Copy,
+                            contentDescription = stringResource(
+                                if (copied) R.string.copy_copied else R.string.copy_answer,
+                            ),
+                            onClick = {
+                                @Suppress("DEPRECATION")
+                                clipboardManager.setText(AnnotatedString(message.content))
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                copied = true
+                            },
+                            tint = if (copied) MiuixTheme.colorScheme.primary else null,
+                        )
+                        if (allowSpeech) SpeechReadAloudButton(message.id, message.content)
+                        if (showMessageActions) {
+                            if (message.characterEditable) {
+                                TooltipBox(
+                                    text = stringResource(R.string.chat_edit_character_reply),
+                                    enabled = messageActionsEnabled,
+                                ) {
+                                    AnswerActionButton(
+                                        icon = ChatActionIcons.Edit,
+                                        contentDescription = stringResource(R.string.chat_edit_character_reply),
+                                        onClick = onEdit,
+                                        enabled = messageActionsEnabled,
+                                    )
+                                }
+                            }
+                            TooltipBox(text = regenerateTooltip, enabled = messageActionsEnabled) {
+                                AnswerActionButton(
+                                    icon = ChatActionIcons.Refresh,
+                                    contentDescription = regenerateContentDescription,
+                                    onClick = onRegenerate,
+                                    enabled = messageActionsEnabled,
+                                )
+                            }
+                            TooltipBox(text = stringResource(R.string.ui_delete_3755f5), enabled = messageActionsEnabled) {
+                                AnswerActionButton(
+                                    icon = ChatActionIcons.Trash,
+                                    contentDescription = stringResource(R.string.ui_delete_this_conversation_3f351b),
+                                    onClick = onDelete,
+                                    enabled = messageActionsEnabled,
+                                )
+                            }
+                            if (showBranchAction) {
+                                TooltipBox(text = stringResource(R.string.conversation_branch)) {
+                                    AnswerActionButton(
+                                        icon = ChatActionIcons.Branch,
+                                        contentDescription = stringResource(R.string.conversation_branch),
+                                        onClick = onBranch,
+                                        enabled = messageActionsEnabled,
+                                    )
+                                }
+                            }
+                            if (!assistantOverlay && message.usage != null && message.usage.hasPerformanceStats) {
+                                TurnStatsPill(
+                                    usage = message.usage,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                            if (message.characterEditable && message.candidateCount > 1) {
+                                Spacer(Modifier.weight(1f))
+                                CandidateSwitcher(
+                                    selected = message.selectedCandidate,
+                                    count = message.candidateCount,
+                                    enabled = messageActionsEnabled,
+                                    onSelect = onSelectCandidate,
+                                )
+                            }
                         }
                     }
-                    TooltipBox(text = regenerateTooltip, enabled = messageActionsEnabled) {
-                        AnswerActionButton(
-                            icon = ChatActionIcons.Refresh,
-                            contentDescription = regenerateContentDescription,
-                            onClick = onRegenerate,
-                            enabled = messageActionsEnabled,
-                        )
+                }
+            }
+        }
+    }
+}
+
+/** 显式流式占位：按气泡开关决定是否套用助手气泡，仅展示三个弹跳点。 */
+@Composable
+internal fun AssistantStreamingPlaceholder(
+    assistantOverlay: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val showBubble = LocalAppearanceSettings.current.showAssistantBubble
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (assistantOverlay) 16.dp else 20.dp,
+                end = if (assistantOverlay) 16.dp else 20.dp,
+                top = 4.dp,
+                bottom = 6.dp,
+            ),
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val maxBubbleWidth = chatBubbleMaxWidth(
+                availableWidth = maxWidth,
+                assistantOverlay = assistantOverlay,
+                wideScreen = rememberIsWideScreen(),
+            )
+            if (showBubble) {
+                AssistantBubbleSurface(
+                    assistantOverlay = assistantOverlay,
+                    modifier = Modifier.widthIn(max = maxBubbleWidth),
+                ) {
+                    Box(modifier = Modifier.testTag(AssistantBubbleContentTestTag)) {
+                        AssistantPlaceholderLineContent()
                     }
-                    TooltipBox(text = stringResource(R.string.ui_delete_3755f5), enabled = messageActionsEnabled) {
-                        AnswerActionButton(
-                            icon = ChatActionIcons.Trash,
-                            contentDescription = stringResource(R.string.ui_delete_this_conversation_3f351b),
-                            onClick = onDelete,
-                            enabled = messageActionsEnabled,
-                        )
-                    }
-                    if (showBranchAction) {
-                        TooltipBox(text = stringResource(R.string.conversation_branch)) {
-                            AnswerActionButton(
-                                icon = ChatActionIcons.Branch,
-                                contentDescription = stringResource(R.string.conversation_branch),
-                                onClick = onBranch,
-                                enabled = messageActionsEnabled,
-                            )
-                        }
-                    }
-                    if (!assistantOverlay && message.usage != null && message.usage.hasPerformanceStats) {
-                        TurnStatsPill(
-                            usage = message.usage,
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
-                    }
-                    if (message.characterEditable && message.candidateCount > 1) {
-                        Spacer(Modifier.weight(1f))
-                        CandidateSwitcher(
-                            selected = message.selectedCandidate,
-                            count = message.candidateCount,
-                            enabled = messageActionsEnabled,
-                            onSelect = onSelectCandidate,
-                        )
-                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(AssistantBubbleContentTestTag),
+                ) {
+                    AssistantPlaceholderLineContent(
+                        modifier = Modifier.fillMaxWidth(),
+                        dotColor = null,
+                    )
                 }
             }
         }

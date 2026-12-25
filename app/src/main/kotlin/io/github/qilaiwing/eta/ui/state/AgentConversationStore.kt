@@ -9,6 +9,10 @@ import io.github.qilaiwing.eta.agent.model.provider.AgentModelClient
 import io.github.qilaiwing.eta.agent.roleplay.RoleplayBinding
 import io.github.qilaiwing.eta.agent.roleplay.RoleplayMessageState
 import io.github.qilaiwing.eta.agent.runtime.AgentTokenUsage
+import io.github.qilaiwing.eta.agent.runtime.PendingUserFormNotice
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
+import io.github.qilaiwing.eta.agent.userform.UserFormActivityPayload
+import io.github.qilaiwing.eta.agent.userform.pendingUserFormNotice
 import io.github.qilaiwing.eta.agent.subagent.AgentSubagentToolCatalog
 import io.github.qilaiwing.eta.agent.subagent.SubagentActivitySnapshot
 import io.github.qilaiwing.eta.data.db.ChunkedTextDao
@@ -73,6 +77,8 @@ internal object AgentConversationStore {
          * 重启后列表被压紧；增量保存按下标截断后缀，这些会话必须先整段重写一次。
          */
         val unalignedConversationIds: Set<String> = emptySet(),
+        /** 未加载会话中持久化的待填写表单摘要，用于启动后恢复通知（不触发整段会话加载）。 */
+        val pendingUserForms: List<PendingUserFormNotice> = emptyList(),
     )
 
     /** 启动或重载会话快照时的初始选区策略。 */
@@ -278,6 +284,8 @@ internal object AgentConversationStore {
         val unaligned = if (effectiveSelected != null && loaded != null &&
             dao.nextMessageIndex(effectiveSelected) != loaded.messageStartIndex + loaded.messages.size
         ) setOf(effectiveSelected) else emptySet()
+        val pendingUserForms = runCatching { loadPendingUserForms(dao, effectiveSelected) }
+            .getOrDefault(emptyList())
 
         return Snapshot(
             selectedConversationId = effectiveSelected,
@@ -288,7 +296,29 @@ internal object AgentConversationStore {
             projectIds = projectIds,
             projects = projects,
             unalignedConversationIds = unaligned,
+            pendingUserForms = pendingUserForms,
         )
+    }
+
+    private suspend fun loadPendingUserForms(
+        dao: ConversationDao,
+        loadedConversationId: String?,
+    ): List<PendingUserFormNotice> = buildList {
+        dao.latestUserFormMessages(AskUserQuestionToolCatalog.TOOL_NAME).forEach { row ->
+            if (row.conversationId == loadedConversationId) return@forEach
+            if (row.toolStatus != ToolActivityStatusUi.Success.name) return@forEach
+            val command = runCatching {
+                if (row.content.startsWith(ChunkedTextDao.REFERENCE_PREFIX)) {
+                    dao.restoreText("conversation_messages", row.messageId, "content", row.content)
+                } else {
+                    row.content
+                }
+            }.getOrNull() ?: return@forEach
+            val notice = UserFormActivityPayload.decode(command)
+                ?.pendingUserFormNotice(row.conversationId)
+                ?: return@forEach
+            add(notice)
+        }
     }
 
     data class MessagePage(
@@ -367,7 +397,7 @@ internal object AgentConversationStore {
             SessionStatsPrefixState.Empty
         }
         return MessagePage(
-            messages = rows.mapNotNull { it.toMessageOrNull() },
+            messages = rows.mapNotNull { it.toMessageOrNull(includeHiddenUser = true) },
             startIndex = startIndex,
             hasEarlierMessages = hasEarlier,
             earlierStatsPrefix = earlierStatsPrefix,
@@ -489,7 +519,7 @@ internal object AgentConversationStore {
                     var offset = 0
                     while (true) {
                         val page = dao.messagesPage(conversationId, MESSAGE_LOAD_PAGE_SIZE, offset)
-                        page.mapNotNullTo(this) { it.toMessageOrNull() }
+                        page.mapNotNullTo(this) { it.toMessageOrNull(includeHiddenUser = true) }
                         if (page.size < MESSAGE_LOAD_PAGE_SIZE) break
                         offset += page.size
                     }
@@ -504,7 +534,8 @@ internal object AgentConversationStore {
     ): Set<String> = ConversationSearchRepository.search(context, query, matchingNoticeCodes.map { it.wireValue })
 
     fun unloadConversation(state: AgentChatHomeUiState): AgentChatHomeUiState = state.copy(
-        messages = listOfNotNull(state.messages.lastOrNull()?.let { message -> when (message) {
+        // 侧栏预览 / 未加载会话缓存跳过隐藏的合成用户消息，避免暴露表单答案气泡。
+        messages = listOfNotNull(state.messages.lastOrNull { it !is UserMessageUi || !it.hiddenFromUi }?.let { message -> when (message) {
             is UserMessageUi -> message.copy(content = message.content.take(256), images = emptyList())
             is AgentMessageUi -> message.copy(content = message.content.take(256), sources = emptyList())
             is ThinkingMessageUi -> message.copy(content = message.content.take(256))
@@ -513,6 +544,9 @@ internal object AgentConversationStore {
                 command = message.command?.let { raw ->
                     if (FileActivityPayload.isEncoded(raw)) {
                         FileActivityPayload.sanitizeForWire(raw, 512)
+                    } else if (io.github.qilaiwing.eta.agent.userform.UserFormActivityPayload.isEncoded(raw)) {
+                        io.github.qilaiwing.eta.agent.userform.UserFormActivityPayload.sanitizeForWire(raw, 1_024)
+                            ?: raw.take(256)
                     } else {
                         raw.take(256)
                     }
@@ -627,7 +661,8 @@ internal object AgentConversationStore {
                 id = id,
                 conversationId = conversationId,
                 sortIndex = sortIndex,
-                type = TYPE_USER,
+                // 复用既有 type 文本列区分隐藏合成用户消息，无需数据库迁移。
+                type = if (hiddenFromUi) TYPE_SYNTHETIC_USER else TYPE_USER,
                 content = content,
                 imagesJson = images.toJsonArrayString(),
                 isEdited = isEdited,
@@ -741,7 +776,9 @@ internal object AgentConversationStore {
             else -> null
         }
 
-    private fun ConversationMessageEntity.toMessageOrNull(): AgentChatMessageUi? =
+    private fun ConversationMessageEntity.toMessageOrNull(
+        includeHiddenUser: Boolean = false,
+    ): AgentChatMessageUi? =
         when (type) {
             TYPE_USER -> UserMessageUi(
                 id = id,
@@ -749,6 +786,18 @@ internal object AgentConversationStore {
                 images = imagesJson.toStringList(),
                 isEdited = isEdited,
             )
+
+            TYPE_SYNTHETIC_USER -> if (includeHiddenUser) {
+                UserMessageUi(
+                    id = id,
+                    content = content,
+                    images = imagesJson.toStringList(),
+                    isEdited = isEdited,
+                    hiddenFromUi = true,
+                )
+            } else {
+                null
+            }
 
             TYPE_ASSISTANT -> AgentMessageUi(
                 id = id,
@@ -902,7 +951,7 @@ internal object AgentConversationStore {
     private fun List<ConversationMessageEntity>.toLegacyHistory(): List<AgentModelClient.ConversationMessage> =
         mapNotNull { message ->
             when (message.type) {
-                TYPE_USER -> AgentModelClient.ConversationMessage(
+                TYPE_USER, TYPE_SYNTHETIC_USER -> AgentModelClient.ConversationMessage(
                     role = "user",
                     content = message.content,
                 )
@@ -963,6 +1012,8 @@ internal object AgentConversationStore {
 
     private const val COMPACTION_PAYLOAD_SCHEMA_V1 = "eta_compaction_v1"
     private const val TYPE_USER = "user"
+    /** 仅进入模型上下文/轮次对齐、不渲染为聊天气泡的合成用户消息（候选表单答案）。 */
+    private const val TYPE_SYNTHETIC_USER = "synthetic_user"
     private const val TYPE_ASSISTANT = "assistant"
     private const val TYPE_SYSTEM_NOTICE = "system_notice"
     private const val TYPE_THINKING = "thinking"

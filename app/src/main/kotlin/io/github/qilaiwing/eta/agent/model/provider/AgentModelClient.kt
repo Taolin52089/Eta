@@ -3,6 +3,10 @@ package io.github.qilaiwing.eta.agent.model.provider
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.runtime.ipc.AgentEvent
 import io.github.qilaiwing.eta.agent.runtime.AgentRunController
+import io.github.qilaiwing.eta.agent.runtime.AgentAppContext
+import io.github.qilaiwing.eta.agent.inspect.AppInspectConfig
+import io.github.qilaiwing.eta.agent.inspect.AppInspectPreferences
+import io.github.qilaiwing.eta.agent.inspect.AppInspectTier
 import io.github.qilaiwing.eta.agent.device.AgentDeviceProfile
 import io.github.qilaiwing.eta.agent.memory.AgentMemoryContext
 import io.github.qilaiwing.eta.agent.skill.SkillContext
@@ -49,7 +53,13 @@ internal object AgentModelClient {
     }
     private val traceFormatter = AgentTraceFormatter()
 
+    private fun appInspectConfig(): AppInspectConfig =
+        AgentAppContext.resolve()?.let(AppInspectPreferences::config) ?: AppInspectConfig()
+
     fun loadConfig(): ModelConfig {
+        val appInspect = appInspectConfig()
+        val appInspectTools = appInspect.enabled
+        val appInspectAdvanced = appInspect.enabled && appInspect.effectiveTier == AppInspectTier.ADVANCED
         val runtimeJson = Prefs.getString(Prefs.Keys.AGENT_RUNTIME_CONFIG_JSON)
         if (runtimeJson.isNotBlank()) {
             runCatching {
@@ -70,6 +80,8 @@ internal object AgentModelClient {
                         Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS),
                     deviceSensitiveActionTools =
                         Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS),
+                    appInspectTools = appInspectTools,
+                    appInspectAdvanced = appInspectAdvanced,
                     thinkingEnabled = effort.enablesReasoning,
                     reasoningEffort = effort,
                     autoCompactionEnabled = Prefs.isEnabled(Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED),
@@ -101,6 +113,8 @@ internal object AgentModelClient {
                 Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS),
             deviceSensitiveActionTools =
                 Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS),
+            appInspectTools = appInspectTools,
+            appInspectAdvanced = appInspectAdvanced,
             thinkingEnabled = defaultEffort.enablesReasoning,
             reasoningEffort = defaultEffort,
         )
@@ -155,6 +169,8 @@ internal object AgentModelClient {
                 capabilities = capabilities,
                 localWebSearch = !config.usesHostedWebSearch,
                 disabledTools = Prefs.disabledTools(),
+                appInspectTools = config.appInspectTools,
+                appInspectAdvanced = config.appInspectAdvanced && config.appInspectTools,
             )
             for (index in 0 until additionalTools.length()) {
                 tools.put(additionalTools.opt(index))
@@ -262,7 +278,11 @@ internal object AgentModelClient {
                     val args = runCatching { JSONObject(call.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
                     capabilitiesProvider().unavailableCode(call.name, args)
                 }
-                if (unavailable == null) {
+                // ask_user_question 统一交给执行器输出结构化 status=unavailable 与 command 载荷，
+                // 避免被通用能力拦截成不含表单状态的普通错误。
+                if (unavailable == null ||
+                    call.name == io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog.TOOL_NAME
+                ) {
                     toolExecutor.execute(call)
                 } else {
                     ToolResult(
@@ -407,6 +427,8 @@ internal object AgentModelClient {
         val customBody: List<CustomBody> = emptyList(),
         val autoCompactionEnabled: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED),
         val subagentTools: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_SUBAGENT_ENABLED),
+        val appInspectTools: Boolean = false,
+        val appInspectAdvanced: Boolean = false,
         val authMode: String = ProviderAuthModes.API_KEY,
     ) {
         val usesHostedWebSearch: Boolean

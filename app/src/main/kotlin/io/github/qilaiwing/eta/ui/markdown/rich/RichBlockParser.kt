@@ -262,7 +262,6 @@ internal object RichBlockParser {
                     else -> null
                 }
             }
-            .take(10)
         if (items.isEmpty()) return null
         return ImageGridSpec(
             title = title,

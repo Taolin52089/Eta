@@ -1,6 +1,5 @@
 package io.github.qilaiwing.eta.agent.overlay.ui
 
-import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,14 +11,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -53,9 +48,9 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.agent.overlay.VirtualDisplayStageGeometry
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualTouchEffect
-import kotlin.math.hypot
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
@@ -83,10 +78,11 @@ internal fun VirtualDisplayMicroLens(
     val idleBorder = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.14f)
     val activeBorder = accent.copy(alpha = 0.78f)
     val lensShape = RoundedCornerShape(6.dp)
+    val (lensWidthDp, lensHeightDp) = VirtualDisplayStageGeometry.microLensSizeDp(snapshot.aspectRatio)
 
     Box(
         modifier = modifier
-            .size(width = 18.dp, height = 32.dp)
+            .size(width = lensWidthDp.dp, height = lensHeightDp.dp)
             .graphicsLayer {
                 val scale = 1f + 0.06f * pulse.value
                 scaleX = scale
@@ -114,7 +110,7 @@ internal fun VirtualDisplayMicroLens(
             Image(
                 bitmap = frame,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -156,19 +152,25 @@ internal fun VirtualDisplayStageSection(
     snapshot: VirtualDisplaySnapshot,
     accent: Color,
     isPaused: Boolean,
+    stageLayout: VirtualDisplayStageGeometry.Layout,
     onTakeOver: () -> Unit,
     onResumeAuto: () -> Unit,
     onFullscreen: () -> Unit,
     onTapCanvas: (Float, Float, Boolean) -> Unit,
     onSwipeCanvas: (Float, Float, Float, Float, Int) -> Unit,
     modifier: Modifier = Modifier,
+    darkStage: Boolean = false,
 ) {
+    val palette = OverlayStagePalette.resolve(darkStage)
     val frameShape = RoundedCornerShape(StageCanvasCorner)
-    val borderColor = if (snapshot.userControlling || isPaused) {
-        accent.copy(alpha = 0.42f)
-    } else {
-        MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val borderColor = when {
+        snapshot.userControlling || isPaused -> accent.copy(alpha = if (darkStage) 0.58f else 0.42f)
+        palette != null -> OverlayStageNativeChrome.darkCanvasBorder(accent, palette)
+        else -> MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     }
+    val density = LocalDensity.current
+    val canvasWidth = with(density) { stageLayout.canvasWidthPx.toDp() }
+    val canvasHeight = with(density) { stageLayout.canvasHeightPx.toDp() }
 
     Column(
         modifier = modifier
@@ -177,59 +179,27 @@ internal fun VirtualDisplayStageSection(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // ── 画廊留白内衬画布（Concentric 18.dp Corner） ────────────────────
+        // 容器宽高由 VirtualDisplayStageGeometry 按当前逻辑宽高比与可用视口计算，画面与容器同比例且不拉伸。
         Box(
             modifier = Modifier
-                .height(StageCanvasHeight)
-                .aspectRatio(snapshot.aspectRatio, matchHeightConstraintsFirst = true)
+                .size(width = canvasWidth, height = canvasHeight)
                 .clip(frameShape)
-                .background(MiuixTheme.colorScheme.surfaceContainerHigh)
-                .border(width = 0.75.dp, color = borderColor, shape = frameShape)
-                .pointerInput(snapshot.displayId, snapshot.userControlling, isPaused) {
-                    val touchSlopPx = viewConfiguration.touchSlop
-                    val longPressTimeoutMs = viewConfiguration.longPressTimeoutMillis
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        down.consume()
-                        val startPos = down.position
-                        val downAt = SystemClock.uptimeMillis()
-                        var lastPos = startPos
-                        var dragged = false
-
-                        do {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
-                            if (change != null) {
-                                lastPos = change.position
-                                if (hypot(lastPos.x - startPos.x, lastPos.y - startPos.y) > touchSlopPx) {
-                                    dragged = true
-                                }
-                                change.consume()
-                            }
-                        } while (event.changes.any { it.pressed })
-
-                        val w = size.width.toFloat().coerceAtLeast(1f)
-                        val h = size.height.toFloat().coerceAtLeast(1f)
-                        if (!snapshot.userControlling && !isPaused) {
-                            onTakeOver()
-                        }
-                        val elapsed = (SystemClock.uptimeMillis() - downAt).toInt()
-                        if (dragged) {
-                            onSwipeCanvas(
-                                (startPos.x / w).coerceIn(0f, 1f),
-                                (startPos.y / h).coerceIn(0f, 1f),
-                                (lastPos.x / w).coerceIn(0f, 1f),
-                                (lastPos.y / h).coerceIn(0f, 1f),
-                                elapsed.coerceIn(180, 900),
-                            )
-                        } else {
-                            onTapCanvas(
-                                (lastPos.x / w).coerceIn(0f, 1f),
-                                (lastPos.y / h).coerceIn(0f, 1f),
-                                elapsed >= longPressTimeoutMs,
-                            )
-                        }
-                    }
-                },
+                .background(palette?.canvasBackground ?: MiuixTheme.colorScheme.surfaceContainerHigh)
+                .border(
+                    width = OverlayStageNativeChrome.BorderWidthDp.dp,
+                    color = borderColor,
+                    shape = frameShape,
+                )
+                .virtualDisplayCanvasTouch(
+                    displayId = snapshot.displayId,
+                    userControlling = snapshot.userControlling,
+                    isPaused = isPaused,
+                    width = snapshot.width,
+                    height = snapshot.height,
+                    onTakeOver = onTakeOver,
+                    onTapCanvas = onTapCanvas,
+                    onSwipeCanvas = onSwipeCanvas,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             val frame = snapshot.frame
@@ -239,7 +209,8 @@ internal fun VirtualDisplayStageSection(
                     contentDescription = snapshot.appName.ifBlank {
                         stringResource(R.string.overlay_virtual_canvas_auto)
                     },
-                    contentScale = ContentScale.FillBounds,
+                    alignment = Alignment.Center,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -247,7 +218,8 @@ internal fun VirtualDisplayStageSection(
                     text = snapshot.appName.ifBlank {
                         stringResource(R.string.overlay_virtual_canvas_auto)
                     },
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f),
+                    color = palette?.secondaryText?.copy(alpha = 0.65f)
+                        ?: MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f),
                     fontSize = 12.sp,
                 )
             }
@@ -281,7 +253,7 @@ internal fun VirtualDisplayStageSection(
             }
             Text(
                 text = footerTitle,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = palette?.secondaryText ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -299,6 +271,7 @@ internal fun VirtualDisplayStageSection(
                 ),
                 highlighted = snapshot.userControlling || isPaused,
                 accent = accent,
+                darkStage = darkStage,
                 onClick = {
                     if (snapshot.userControlling || isPaused) onResumeAuto() else onTakeOver()
                 },
@@ -308,6 +281,7 @@ internal fun VirtualDisplayStageSection(
                 label = stringResource(R.string.overlay_virtual_fullscreen),
                 highlighted = false,
                 accent = accent,
+                darkStage = darkStage,
                 onClick = onFullscreen,
             )
         }
@@ -319,17 +293,19 @@ private fun StagePillButton(
     label: String,
     highlighted: Boolean,
     accent: Color,
+    darkStage: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = OverlayStagePalette.resolve(darkStage)
     val bg = if (highlighted) {
-        accent.copy(alpha = 0.16f)
+        accent.copy(alpha = if (darkStage) 0.24f else 0.16f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainerHigh
+        palette?.pillBackground ?: MiuixTheme.colorScheme.surfaceContainerHigh
     }
     val textColor = if (highlighted) {
-        accent
+        palette?.controlActive ?: accent
     } else {
-        MiuixTheme.colorScheme.onSurface
+        palette?.pillText ?: MiuixTheme.colorScheme.onSurface
     }
     Box(
         modifier = Modifier
@@ -466,7 +442,7 @@ internal fun VirtualDisplayMaterializeOverlay(
         Image(
             bitmap = frame,
             contentDescription = null,
-            contentScale = ContentScale.FillBounds,
+            contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -482,7 +458,5 @@ internal fun VirtualDisplayMaterializeOverlay(
 private const val VIRTUAL_TOUCH_SCALE = 0.64f
 private val StageMattePadding = 10.dp
 private val StageCanvasCorner = 18.dp
-internal val StageCanvasHeight = 336.dp
-internal val StageCapsuleWidth = 296.dp
 internal val MicroLensCapsuleWidth = 264.dp
 internal val DefaultCapsuleWidth = 248.dp

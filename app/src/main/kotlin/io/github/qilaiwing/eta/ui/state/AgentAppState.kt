@@ -36,6 +36,16 @@ import io.github.qilaiwing.eta.agent.runtime.archive.AgentRunCheckpointStore
 import io.github.qilaiwing.eta.agent.runtime.ipc.AgentRuntimeClient
 import io.github.qilaiwing.eta.agent.runtime.ipc.AgentRuntimeWire
 import io.github.qilaiwing.eta.agent.runtime.ipc.AgentUiHandoffPayload
+import io.github.qilaiwing.eta.agent.runtime.PendingUserFormNotice
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
+import io.github.qilaiwing.eta.agent.userform.PendingInputBroker
+import io.github.qilaiwing.eta.agent.userform.UserFormActivityPayload
+import io.github.qilaiwing.eta.agent.userform.pendingUserFormNotice
+import io.github.qilaiwing.eta.agent.userform.UserFormCodec
+import io.github.qilaiwing.eta.agent.userform.UserFormLiveState
+import io.github.qilaiwing.eta.agent.userform.UserFormState
+import io.github.qilaiwing.eta.agent.userform.UserFormValidationException
+import io.github.qilaiwing.eta.agent.userform.formatUserFormAnswerMessage
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskRunContext
 import io.github.qilaiwing.eta.data.model.ScheduledTaskSessionMode
 import io.github.qilaiwing.eta.config.Prefs
@@ -67,6 +77,8 @@ import io.github.qilaiwing.eta.ui.model.ProjectSummaryUi
 import io.github.qilaiwing.eta.ui.model.QueuedMessageUi
 import io.github.qilaiwing.eta.ui.model.SystemNoticeCode
 import io.github.qilaiwing.eta.ui.model.SystemNoticeMessageUi
+import io.github.qilaiwing.eta.ui.model.ToolActivityMessageUi
+import io.github.qilaiwing.eta.ui.model.ToolActivityStatusUi
 import io.github.qilaiwing.eta.ui.model.UserMessageUi
 import java.io.InputStream
 import java.io.OutputStream
@@ -162,6 +174,10 @@ internal class AgentAppState(
     private var conversationUpdatedAt: Map<String, Long> = initialConversations.updatedAt
     private var conversationPinnedIds: Set<String> = initialConversations.pinnedIds
     private var conversationProjectIds: Map<String, String> = initialConversations.projectIds
+    /** 尚未加载的会话里持久化的待填写表单摘要；对应会话加载后以消息为准。 */
+    private var unloadedPendingUserForms: Map<String, PendingUserFormNotice> =
+        initialConversations.pendingUserForms.associateBy { it.conversationId }
+    private var lastPendingUserFormNotices: List<PendingUserFormNotice> = emptyList()
 
     var projects by mutableStateOf<List<Project>>(initialConversations.projects)
         private set
@@ -171,7 +187,11 @@ internal class AgentAppState(
 
     val currentConversationProject: Project?
         get() {
-            val projectId = selectedConversationId?.let(conversationProjectIds::get) ?: draftProjectId
+            val projectId = if (selectedConversationId != null) {
+                conversationProjectIds[selectedConversationId]
+            } else {
+                draftProjectId
+            }
             return projectId?.let { id -> projects.firstOrNull { it.id == id } }
         }
 
@@ -202,6 +222,7 @@ internal class AgentAppState(
 
     init {
         refreshConversationSummaries()
+        syncPendingUserFormNotification()
         observeRuntimeSelection()
         observeDefaultReasoningPreferences()
         observeCharacterUpdates()
@@ -529,6 +550,8 @@ internal class AgentAppState(
             conversationUpdatedAt = snapshot.updatedAt
             conversationPinnedIds = snapshot.pinnedIds
             conversationProjectIds = snapshot.projectIds
+            unloadedPendingUserForms = snapshot.pendingUserForms.associateBy { it.conversationId }
+            lastPendingUserFormNotices = emptyList()
             projects = snapshot.projects
             draftProjectId = null
             conversationPersistence = AgentConversationPersistence(snapshot)
@@ -543,6 +566,7 @@ internal class AgentAppState(
                 searchQuery = "",
             )
             refreshConversationSummaries()
+            syncPendingUserFormNotification(force = true)
         }
     }
 
@@ -1142,6 +1166,7 @@ internal class AgentAppState(
             selectedConversationId = conversationId,
             activeProjectId = conversationProjectIds[conversationId],
         )
+        if (state.isConversationLoaded) syncPendingUserFormNotification()
         conversationSelectionJob = scope.launch {
             try {
                 if (!ensureConversationLoaded(conversationId)) {
@@ -1209,6 +1234,7 @@ internal class AgentAppState(
                     pendingFileReferences = latest.pendingFileReferences,
                 ), updateTimestamp = false)
                 refreshConversationSummaries()
+                syncPendingUserFormNotification()
                 true
             }
         }
@@ -1398,7 +1424,8 @@ internal class AgentAppState(
                 }
                 if (!state.isConversationLoaded || id == selectedConversationId || id in conversationContentPins ||
                     state.isStreaming || runStore.activeRunId(id) != null ||
-                    state.messageEdit != null || conversationsById[id] !== state) continue
+                    state.messageEdit != null || conversationsById[id] !== state ||
+                    pendingUserFormNoticeFor(id, state) != null) continue
                 conversationPersistence.forgetConversation(id)
                 if (id == selectedConversationId || id in conversationContentPins ||
                     runStore.activeRunId(id) != null || conversationsById[id] !== state) continue
@@ -1428,7 +1455,16 @@ internal class AgentAppState(
             searchQuery = "",
         )
         refreshConversationSummaries()
+        syncPendingUserFormNotification()
         persistConversations()
+    }
+
+    /**
+     * 与首页顶栏新建保持一致的上下文继承：当前会话属于项目，或当前是项目草稿时继承其 projectId；
+     * 角色会话、外部归档会话与普通空白草稿没有项目上下文时回到无项目新建。
+     */
+    fun createConversationInContext() {
+        createConversation(projectId = currentConversationProject?.id)
     }
 
     fun createProject(
@@ -1731,6 +1767,7 @@ internal class AgentAppState(
         }
         conversationPaneState = conversationPaneState.copy(selectedConversationId = selectedConversationId)
         refreshConversationSummaries()
+        syncPendingUserFormNotification()
         persistConversations()
     }
 
@@ -1892,6 +1929,183 @@ internal class AgentAppState(
         if (nextState !== homeState) {
             updateCurrentConversation(nextState, updateTimestamp = false)
         }
+    }
+
+    /**
+     * 用户提交/跳过/取消了输入栏上方的候选表单：
+     * 1. 把原 ask_user_question 工具消息的 command 更新为终态载荷并持久化（复用现有消息/command 通道，无 DB 迁移）；
+     * 2. 提交（answered）时把结构化答案整理为隐藏的合成用户消息（不渲染气泡）启动新一轮 run/排队；
+     * 3. 跳过/取消只收纳为摘要，不自动启动模型运行。
+     */
+    internal fun resolveUserForm(resolved: UserFormLiveState) {
+        val terminalState = resolved.state
+        if (!terminalState.isTerminal) return
+        val target = conversationsById.entries.firstNotNullOfOrNull { (conversationId, conversation) ->
+            val index = conversation.messages.indexOfLast { candidate ->
+                if (candidate !is ToolActivityMessageUi ||
+                    candidate.toolName != AskUserQuestionToolCatalog.TOOL_NAME
+                ) {
+                    false
+                } else {
+                    UserFormActivityPayload.decode(candidate.command)?.requestId == resolved.requestId
+                }
+            }
+            if (index >= 0) Triple(conversationId, conversation, index) else null
+        } ?: run {
+            syncPendingUserFormNotification()
+            return
+        }
+        val conversationId = target.first
+        val state = target.second
+        val messageIndex = target.third
+        val message = state.messages[messageIndex] as? ToolActivityMessageUi ?: return
+        val payload = UserFormActivityPayload.decode(message.command) ?: return
+        if (payload.state != UserFormState.PENDING) return
+        val spec = payload.spec ?: resolved.spec ?: return
+        val answers = if (terminalState == UserFormState.ANSWERED) {
+            try {
+                UserFormCodec.validateAnswers(spec, resolved.answers)
+            } catch (_: UserFormValidationException) {
+                return
+            }
+        } else {
+            emptyList()
+        }
+        val terminalPayload = UserFormActivityPayload.terminal(
+            requestId = payload.requestId,
+            state = terminalState,
+            spec = spec,
+            answers = answers,
+            message = resolved.message,
+            runId = payload.runId.ifBlank { resolved.runId },
+            toolCallId = payload.toolCallId.ifBlank { resolved.toolCallId },
+        ).encodeBounded()
+        val terminalStatus = when (terminalState) {
+            UserFormState.ANSWERED, UserFormState.SKIPPED -> ToolActivityStatusUi.Success
+            else -> ToolActivityStatusUi.Unknown
+        }
+        val terminalMessage = message.copy(
+            status = terminalStatus,
+            command = terminalPayload,
+            resultSummary = appContext.getString(
+                when (terminalState) {
+                    UserFormState.ANSWERED -> R.string.user_form_state_answered
+                    UserFormState.SKIPPED -> R.string.user_form_state_skipped
+                    UserFormState.CANCELLED -> R.string.user_form_state_cancelled
+                    UserFormState.UNAVAILABLE -> R.string.user_form_state_unavailable
+                    UserFormState.PENDING -> R.string.user_form_state_pending
+                },
+            ),
+        )
+        val updatedMessages = state.messages.toMutableList().also { it[messageIndex] = terminalMessage }
+        val updatedState = state.copy(messages = updatedMessages)
+        if (terminalState != UserFormState.ANSWERED) {
+            updateConversation(conversationId, updatedState)
+            refreshConversationSummaries()
+            syncPendingUserFormNotification()
+            persistConversations()
+            return
+        }
+        val answerMessage = formatUserFormAnswerMessage(
+            requestId = payload.requestId,
+            spec = spec,
+            answers = answers,
+        )
+        if (updatedState.isStreaming || updatedState.isCompacting ||
+            runStore.activeRunId(conversationId) != null
+        ) {
+            // 运行中/压缩中或即将切换轮次：沿用现有排队机制，不打断当前 run；
+            // 隐藏标记确保队列条和后续聊天流都不显示合成“我已回复”消息。
+            val queued = QueuedMessageUi(
+                id = "queue-${UUID.randomUUID()}",
+                content = answerMessage,
+                immediateInterrupt = false,
+                hiddenFromUi = true,
+            )
+            updateConversation(
+                conversationId,
+                updatedState.copy(queuedMessages = updatedState.queuedMessages + queued),
+            )
+            refreshConversationSummaries()
+            syncPendingUserFormNotification()
+            persistConversations()
+            return
+        }
+        if (conversationId.isReadOnlyExternalArchiveConversation()) {
+            updateConversation(conversationId, updatedState)
+            refreshConversationSummaries()
+            syncPendingUserFormNotification()
+            persistConversations()
+            return
+        }
+        updateConversation(conversationId, updatedState, updateTimestamp = false)
+        dispatchMessageToConversation(
+            conversationId = conversationId,
+            state = updatedState,
+            prompt = answerMessage,
+            pendingImages = emptyList(),
+            pendingFileReferences = emptyList(),
+            editBoundary = null,
+            preserveCurrentDraft = true,
+            hiddenUserMessage = true,
+        )
+        syncPendingUserFormNotification()
+    }
+
+    /** 应用回前台/权限恢复后主动重新同步等待填写表单通知。 */
+    internal fun refreshPendingUserFormNotification() {
+        syncPendingUserFormNotification(force = true)
+    }
+
+    private fun syncPendingUserFormNotification(force: Boolean = false) {
+        unloadedPendingUserForms = unloadedPendingUserForms.filterKeys { it in conversationsById }
+        val selectedId = selectedConversationId
+        fun noticeFor(conversationId: String, state: AgentChatHomeUiState): PendingUserFormNotice? {
+            if (!state.isConversationLoaded) return unloadedPendingUserForms[conversationId]
+            val current = pendingUserFormNoticeFor(conversationId, state)
+            if (conversationId in unloadedPendingUserForms) {
+                unloadedPendingUserForms = unloadedPendingUserForms - conversationId
+            }
+            return current
+        }
+        val selectedNotice = selectedId?.let { id ->
+            conversationsById[id]?.let { state -> noticeFor(id, state) }
+        }
+        val otherNotices = conversationsById.entries
+            .asSequence()
+            .filter { it.key != selectedId }
+            .sortedByDescending { conversationUpdatedAt[it.key] ?: 0L }
+            .mapNotNull { (id, state) -> noticeFor(id, state) }
+            .toList()
+        val notices = listOfNotNull(selectedNotice) + otherNotices
+        if (!force && notices == lastPendingUserFormNotices) return
+        lastPendingUserFormNotices = notices
+        runCatching { AgentExecutionService.updatePendingUserForms(appContext, notices) }
+            .onFailure {
+                AndroidAgentLogger.warn("Pending form notification sync failed: type=${it.safeLogType()}")
+            }
+    }
+
+    private fun pendingUserFormNoticeFor(
+        conversationId: String,
+        state: AgentChatHomeUiState,
+    ): PendingUserFormNotice? {
+        if (!state.isConversationLoaded) return null
+        val message = state.messages.lastOrNull {
+            it is ToolActivityMessageUi && it.toolName == AskUserQuestionToolCatalog.TOOL_NAME
+        } as? ToolActivityMessageUi ?: return null
+        if (message.status != ToolActivityStatusUi.Success) return null
+        val payload = UserFormActivityPayload.decode(message.command) ?: return null
+        return pendingUserFormNoticeFromPayload(conversationId, payload)
+    }
+
+    private fun pendingUserFormNoticeFromPayload(
+        conversationId: String,
+        payload: UserFormActivityPayload,
+    ): PendingUserFormNotice? {
+        val live = PendingInputBroker.get().states.value[payload.requestId]
+        if (live?.state?.isTerminal == true) return null
+        return payload.pendingUserFormNotice(conversationId)
     }
 
     private fun submitOrQueueCurrentMessage(
@@ -2089,6 +2303,7 @@ internal class AgentAppState(
             pendingFileReferences = item.pendingFileReferences,
             editBoundary = null,
             preserveCurrentDraft = true,
+            hiddenUserMessage = item.hiddenFromUi,
         )
     }
 
@@ -2100,6 +2315,7 @@ internal class AgentAppState(
         pendingFileReferences: List<PendingFileReferenceUi>,
         editBoundary: AgentConversationRevisionReducer.Boundary?,
         preserveCurrentDraft: Boolean = false,
+        hiddenUserMessage: Boolean = false,
     ) {
         val fileReferences = pendingFileReferences.map { it.reference }
         val runtimePrompt = AgentFileReferencePromptCodec.format(prompt, fileReferences)
@@ -2109,8 +2325,10 @@ internal class AgentAppState(
             content = runtimePrompt,
             images = pendingImages.map { it.dataUrl },
             isEdited = editBoundary != null,
+            hiddenFromUi = hiddenUserMessage,
         )
         val history = editBoundary?.historyPrefix ?: state.history
+        // 隐藏合成用户消息仍留在 state.messages 中维持轮次边界/修订对齐，但 UI 与导出过滤不渲染。
         val messages = if (editBoundary == null) {
             state.messages + userMessage
         } else {
@@ -2129,7 +2347,9 @@ internal class AgentAppState(
             ?.content
             ?.defaultConversationTitleFromMessage()
         val nextAutoTitle = defaultConversationTitle(prompt, fileReferences)
-        val hasPriorUserMessages = state.hasEarlierMessages || state.messages.any { it is UserMessageUi }
+        val hasPriorUserMessages = state.hasEarlierMessages || state.messages.any {
+            it is UserMessageUi && !it.hiddenFromUi
+        }
         val isInitialTurn = editBoundary == null &&
             !conversationId.isReadOnlyExternalArchiveConversation() &&
             if (roleplay == null) {
@@ -2472,6 +2692,7 @@ internal class AgentAppState(
                     return@launch
                 }
             }
+            val appInspectConfig = io.github.qilaiwing.eta.agent.inspect.AppInspectPreferences.config(appContext)
             val config = RuntimeConfigRepository.runtimeConfigFor(runModelId)?.copy(
                 terminalTools = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS),
                 browserTools = agentBooleanForUi(Prefs.Keys.AGENT_BROWSER_TOOLS),
@@ -2481,6 +2702,9 @@ internal class AgentAppState(
                 deviceSensitiveActionTools =
                     agentBooleanForUi(Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS),
                 subagentTools = agentBooleanForUi(Prefs.Keys.AGENT_SUBAGENT_ENABLED),
+                appInspectTools = appInspectConfig.enabled,
+                appInspectAdvanced = appInspectConfig.enabled &&
+                    appInspectConfig.effectiveTier == io.github.qilaiwing.eta.agent.inspect.AppInspectTier.ADVANCED,
                 thinkingEnabled = runReasoningEffort.enablesReasoning,
                 reasoningEffort = runReasoningEffort,
             )
@@ -2741,6 +2965,8 @@ internal class AgentAppState(
             updateTimestamp = effectiveTimestamp,
         )
         if (effectiveTimestamp) refreshConversationSummaries()
+        // 工具返回 awaiting_user 时先登记等待通知；run 仍运行时由运行状态通知占优，结束后自然切换为待填表。
+        if (event is AgentEvent.ToolFinished) syncPendingUserFormNotification()
     }
 
     private fun applyRunResult(
@@ -2913,7 +3139,7 @@ internal class AgentAppState(
         val state = conversationsById[conversationId] ?: return
         // 消费首轮待生成标记，避免生成失败或关闭开关时在后续轮次反复触发改写。
         val pendingFallback = pendingAutoTitleFallbacks.remove(conversationId)
-        val users = state.messages.filterIsInstance<UserMessageUi>()
+        val users = state.messages.filterIsInstance<UserMessageUi>().filterNot { it.hiddenFromUi }
         val expectedFallback = pendingFallback ?: run {
             if (state.hasEarlierMessages ||
                 users.size != 1 ||
@@ -3061,12 +3287,20 @@ internal class AgentAppState(
         state: AgentChatHomeUiState,
         updateTimestamp: Boolean = true,
     ) {
+        val previous = conversationsById[conversationId]
         conversationsById = conversationsById + (conversationId to state)
         if (updateTimestamp) {
             conversationUpdatedAt = conversationUpdatedAt + (conversationId to System.currentTimeMillis())
         }
         if (conversationId == selectedConversationId) {
             homeState = state
+        }
+        if (!state.isStreaming && state.isConversationLoaded &&
+            (previous?.messages != state.messages ||
+                previous?.isStreaming != state.isStreaming ||
+                previous?.isConversationLoaded != state.isConversationLoaded)
+        ) {
+            syncPendingUserFormNotification()
         }
     }
 

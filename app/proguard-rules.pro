@@ -70,3 +70,5 @@
 -keep class io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayCommandMain {
     public static void main(java.lang.String[]);
 }
+# 应用透视原生引擎按类名/字段名/哨兵值扫描自身 ART 内存进行自校准，禁止裁剪或重命名。
+-keep class io.github.qilaiwing.eta.agent.inspect.AppInspectCalibrationProbe { *; }

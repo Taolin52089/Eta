@@ -716,7 +716,7 @@ internal class AgentLoop(
                         toolCallId = toolCall.id,
                         name = toolCall.name,
                         argsPreview = traceFormatter.summarizeArguments(toolCall),
-                        command = traceFormatter.displayCommand(toolCall),
+                        command = traceFormatter.displayCommand(toolCall, operationId),
                     ),
                 )
             }
@@ -787,7 +787,7 @@ internal class AgentLoop(
                 toolCallId = roundCall.id,
                 name = roundCall.name,
                 argsPreview = traceFormatter.summarizeArguments(roundCall),
-                command = traceFormatter.displayCommand(roundCall),
+                command = traceFormatter.displayCommand(roundCall, operationId),
             )
         )
 
@@ -826,7 +826,7 @@ internal class AgentLoop(
                 toolCallId = toolCall.id,
                 name = toolCall.name,
                 argsPreview = traceFormatter.summarizeArguments(toolCall),
-                command = traceFormatter.displayCommand(toolCall),
+                command = traceFormatter.displayCommand(toolCall, operationId),
             )
         )
         val result = AgentModelClient.ToolResult(

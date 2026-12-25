@@ -8,6 +8,7 @@ import io.github.qilaiwing.eta.data.provider.BuiltinProviders
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +44,75 @@ class LocaleResourcesTest {
         assertEquals("Loading image...", localizedString("en-US", R.string.rich_image_loading))
         assertEquals("正在加载图片...", localizedString("zh-CN", R.string.rich_image_loading))
         assertEquals("正在載入圖片...", localizedString("zh-TW", R.string.rich_image_loading))
+    }
+
+    @Test
+    fun conversationDisplayStringsFollowLocale() {
+        assertEquals("Conversation Display", localizedString("en-US", R.string.appearance_group_conversation))
+        assertEquals("会话显示", localizedString("zh-CN", R.string.appearance_group_conversation))
+        assertEquals("對話顯示", localizedString("zh-TW", R.string.appearance_group_conversation))
+        assertEquals("Conversation Display", localizedString("fr-FR", R.string.appearance_group_conversation))
+        assertEquals("Reply Bubbles", localizedString("en-US", R.string.appearance_assistant_bubble))
+        assertEquals("回复气泡", localizedString("zh-CN", R.string.appearance_assistant_bubble))
+        assertEquals("回覆氣泡", localizedString("zh-TW", R.string.appearance_assistant_bubble))
+        assertEquals(
+            "Show a bubble background for assistant replies",
+            localizedString("en-US", R.string.appearance_assistant_bubble_summary),
+        )
+        assertEquals(
+            "为助手回复显示气泡背景",
+            localizedString("zh-CN", R.string.appearance_assistant_bubble_summary),
+        )
+        assertEquals(
+            "為助手回覆顯示氣泡背景",
+            localizedString("zh-TW", R.string.appearance_assistant_bubble_summary),
+        )
+        assertEquals("Show Thinking Process", localizedString("en-US", R.string.appearance_thinking_process))
+        assertEquals("显示思考过程", localizedString("zh-CN", R.string.appearance_thinking_process))
+        assertEquals("顯示思考過程", localizedString("zh-TW", R.string.appearance_thinking_process))
+        assertEquals(
+            "Show the model’s thinking in the work process",
+            localizedString("en-US", R.string.appearance_thinking_process_summary),
+        )
+        assertEquals(
+            "在工作过程中显示模型的思考内容",
+            localizedString("zh-CN", R.string.appearance_thinking_process_summary),
+        )
+        assertEquals(
+            "在工作過程中顯示模型的思考內容",
+            localizedString("zh-TW", R.string.appearance_thinking_process_summary),
+        )
+    }
+
+    @Test
+    fun newChatPromptUsesCialloGreetingAcrossLocales() {
+        val expected = "𝑪𝒊𝒂𝒍𝒍𝒐～(∠・ω< )⌒☆"
+        for (locale in listOf("en-US", "zh-CN", "zh-TW", "fr-FR")) {
+            assertEquals(expected, localizedString(locale, R.string.ui_how_can_i_help_you_e75391))
+        }
+    }
+
+    @Test
+    fun conversationTimeSectionStringsFollowLocale() {
+        assertEquals("Today", localizedString("en-US", R.string.conversation_section_today))
+        assertEquals("Yesterday", localizedString("en-US", R.string.conversation_section_yesterday))
+        assertEquals("Last 7 days", localizedString("en-US", R.string.conversation_section_last_7_days))
+        assertEquals("Earlier", localizedString("en-US", R.string.conversation_section_earlier))
+
+        assertEquals("今天", localizedString("zh-CN", R.string.conversation_section_today))
+        assertEquals("昨天", localizedString("zh-CN", R.string.conversation_section_yesterday))
+        assertEquals("近7天", localizedString("zh-CN", R.string.conversation_section_last_7_days))
+        assertEquals("更早", localizedString("zh-CN", R.string.conversation_section_earlier))
+
+        assertEquals("今天", localizedString("zh-TW", R.string.conversation_section_today))
+        assertEquals("昨天", localizedString("zh-TW", R.string.conversation_section_yesterday))
+        assertEquals("近7天", localizedString("zh-TW", R.string.conversation_section_last_7_days))
+        assertEquals("更早", localizedString("zh-TW", R.string.conversation_section_earlier))
+
+        assertEquals("Today", localizedString("fr-FR", R.string.conversation_section_today))
+        assertEquals("Yesterday", localizedString("fr-FR", R.string.conversation_section_yesterday))
+        assertEquals("Last 7 days", localizedString("fr-FR", R.string.conversation_section_last_7_days))
+        assertEquals("Earlier", localizedString("fr-FR", R.string.conversation_section_earlier))
     }
 
     @Test
@@ -220,22 +290,244 @@ class LocaleResourcesTest {
     }
 
     @Test
-    fun dockStringsFollowLocale() {
-        assertEquals("Chat", localizedString("en-US", R.string.dock_chat))
-        assertEquals("对话", localizedString("zh-CN", R.string.dock_chat))
-        assertEquals("對話", localizedString("zh-TW", R.string.dock_chat))
-        assertEquals("Skills", localizedString("en-US", R.string.dock_skills))
-        assertEquals("技能", localizedString("zh-CN", R.string.dock_skills))
-        assertEquals("技能", localizedString("zh-TW", R.string.dock_skills))
-        assertEquals("Tasks", localizedString("en-US", R.string.dock_tasks))
-        assertEquals("任务", localizedString("zh-CN", R.string.dock_tasks))
-        assertEquals("任務", localizedString("zh-TW", R.string.dock_tasks))
-        assertEquals("Memory", localizedString("en-US", R.string.dock_memory))
-        assertEquals("记忆", localizedString("zh-CN", R.string.dock_memory))
-        assertEquals("記憶", localizedString("zh-TW", R.string.dock_memory))
-        assertEquals("Library", localizedString("en-US", R.string.dock_library))
-        assertEquals("资源库", localizedString("zh-CN", R.string.dock_library))
-        assertEquals("資源庫", localizedString("zh-TW", R.string.dock_library))
+    fun userFormStringsFollowLocale() {
+        assertEquals("Your input is needed", localizedString("en-US", R.string.user_form_title_default))
+        assertEquals("需要你的选择", localizedString("zh-CN", R.string.user_form_title_default))
+        assertEquals("需要你的選擇", localizedString("zh-TW", R.string.user_form_title_default))
+
+        assertEquals("Submit", localizedString("en-US", R.string.user_form_submit))
+        assertEquals("提交", localizedString("zh-CN", R.string.user_form_submit))
+        assertEquals("提交", localizedString("zh-TW", R.string.user_form_submit))
+
+        assertEquals("Skip", localizedString("en-US", R.string.user_form_skip))
+        assertEquals("跳过", localizedString("zh-CN", R.string.user_form_skip))
+        assertEquals("略過", localizedString("zh-TW", R.string.user_form_skip))
+
+        assertEquals("Other", localizedString("en-US", R.string.user_form_other))
+        assertEquals("其他", localizedString("zh-CN", R.string.user_form_other))
+        assertEquals("其他", localizedString("zh-TW", R.string.user_form_other))
+
+        assertEquals("Add note", localizedString("en-US", R.string.user_form_note_add))
+        assertEquals("添加备注", localizedString("zh-CN", R.string.user_form_note_add))
+        assertEquals("新增備註", localizedString("zh-TW", R.string.user_form_note_add))
+
+        assertEquals("This question is required", localizedString("en-US", R.string.user_form_required_hint))
+        assertEquals("此题为必填", localizedString("zh-CN", R.string.user_form_required_hint))
+        assertEquals("此題為必填", localizedString("zh-TW", R.string.user_form_required_hint))
+
+        assertEquals("2 selected", localizedFormattedString("en-US", R.string.user_form_selected_count, 2))
+        assertEquals("已选 2 项", localizedFormattedString("zh-CN", R.string.user_form_selected_count, 2))
+        assertEquals("已選 2 項", localizedFormattedString("zh-TW", R.string.user_form_selected_count, 2))
+
+        assertEquals("Submitted", localizedString("en-US", R.string.user_form_state_answered))
+        assertEquals("已提交", localizedString("zh-CN", R.string.user_form_state_answered))
+        assertEquals("已提交", localizedString("zh-TW", R.string.user_form_state_answered))
+
+        assertEquals("Question form waiting", localizedString("en-US", R.string.execution_form_waiting_title))
+        assertEquals("需要填写候选表单", localizedString("zh-CN", R.string.execution_form_waiting_title))
+        assertEquals("需要填寫候選表單", localizedString("zh-TW", R.string.execution_form_waiting_title))
+
+        assertEquals(
+            "Tap to view and fill in the question form",
+            localizedString("en-US", R.string.execution_form_waiting_public_text),
+        )
+        assertEquals("点按查看并填写候选表单", localizedString("zh-CN", R.string.execution_form_waiting_public_text))
+        assertEquals("點按查看並填寫候選表單", localizedString("zh-TW", R.string.execution_form_waiting_public_text))
+
+        assertEquals("Form", localizedString("en-US", R.string.execution_chip_waiting_form))
+        assertEquals("待填表", localizedString("zh-CN", R.string.execution_chip_waiting_form))
+        assertEquals("待填表", localizedString("zh-TW", R.string.execution_chip_waiting_form))
+
+        assertEquals("Ask user", localizedString("en-US", R.string.tool_ask_user_question))
+        assertEquals("向你提问", localizedString("zh-CN", R.string.tool_ask_user_question))
+        assertEquals("向你提問", localizedString("zh-TW", R.string.tool_ask_user_question))
+
+        assertEquals("Waiting for input", localizedString("en-US", R.string.trace_arg_ask_user_question))
+        assertEquals("等待选择", localizedString("zh-CN", R.string.trace_arg_ask_user_question))
+        assertEquals("等待選擇", localizedString("zh-TW", R.string.trace_arg_ask_user_question))
+
+        assertEquals(
+            "2 questions",
+            localizedQuantity("en-US", R.plurals.trace_arg_ask_user_question_questions, 2),
+        )
+        assertEquals(
+            "2 个问题",
+            localizedQuantity("zh-CN", R.plurals.trace_arg_ask_user_question_questions, 2),
+        )
+        assertEquals(
+            "2 個問題",
+            localizedQuantity("zh-TW", R.plurals.trace_arg_ask_user_question_questions, 2),
+        )
+
+        assertEquals("Skipped", localizedString("en-US", R.string.trace_res_user_form_skipped))
+        assertEquals("已跳过", localizedString("zh-CN", R.string.trace_res_user_form_skipped))
+        assertEquals("已跳過", localizedString("zh-TW", R.string.trace_res_user_form_skipped))
+
+        assertEquals("Pending", localizedString("en-US", R.string.user_form_state_pending))
+        assertEquals("待填写", localizedString("zh-CN", R.string.user_form_state_pending))
+        assertEquals("待填寫", localizedString("zh-TW", R.string.user_form_state_pending))
+
+        assertEquals("Drag to resize form", localizedString("en-US", R.string.user_form_resize_handle))
+        assertEquals("拖动调整表单高度", localizedString("zh-CN", R.string.user_form_resize_handle))
+        assertEquals("拖曳調整表單高度", localizedString("zh-TW", R.string.user_form_resize_handle))
+        assertEquals(
+            "Height 320 dp",
+            localizedFormattedString("en-US", R.string.user_form_resize_state, 320),
+        )
+        assertEquals(
+            "高度 320 dp",
+            localizedFormattedString("zh-CN", R.string.user_form_resize_state, 320),
+        )
+        assertEquals(
+            "高度 320 dp",
+            localizedFormattedString("zh-TW", R.string.user_form_resize_state, 320),
+        )
+
+        assertEquals("Expand question form", localizedString("en-US", R.string.user_form_expand))
+        assertEquals("展开候选表单", localizedString("zh-CN", R.string.user_form_expand))
+        assertEquals("展開候選表單", localizedString("zh-TW", R.string.user_form_expand))
+        assertEquals("Collapse question form", localizedString("en-US", R.string.user_form_collapse))
+        assertEquals("收起候选表单", localizedString("zh-CN", R.string.user_form_collapse))
+        assertEquals("收起候選表單", localizedString("zh-TW", R.string.user_form_collapse))
+
+        assertEquals(
+            "Question form · Submitted · 2 questions",
+            localizedFormattedString("en-US", R.string.user_form_archived_summary, "Submitted", "2 questions"),
+        )
+        assertEquals(
+            "候选表单 · 已提交 · 2 个问题",
+            localizedFormattedString("zh-CN", R.string.user_form_archived_summary, "已提交", "2 个问题"),
+        )
+        assertEquals(
+            "候選表單 · 已提交 · 2 個問題",
+            localizedFormattedString("zh-TW", R.string.user_form_archived_summary, "已提交", "2 個問題"),
+        )
+
+        assertEquals("Awaiting user input", localizedString("en-US", R.string.trace_res_user_form_awaiting))
+        assertEquals("等待填写", localizedString("zh-CN", R.string.trace_res_user_form_awaiting))
+        assertEquals("等待填寫", localizedString("zh-TW", R.string.trace_res_user_form_awaiting))
+
+        assertTrue(localizedString("en-US", R.string.user_form_msg_awaiting).contains("next user message"))
+        assertTrue(localizedString("zh-CN", R.string.user_form_msg_awaiting).contains("下一条用户消息"))
+        assertTrue(localizedString("zh-TW", R.string.user_form_msg_awaiting).contains("下一則使用者訊息"))
+
+        assertEquals("Recommended", localizedString("en-US", R.string.user_form_recommended))
+        assertEquals("推荐", localizedString("zh-CN", R.string.user_form_recommended))
+        assertEquals("推薦", localizedString("zh-TW", R.string.user_form_recommended))
+        assertEquals("Why recommended", localizedString("en-US", R.string.user_form_recommendation_reason))
+        assertEquals("推荐理由", localizedString("zh-CN", R.string.user_form_recommendation_reason))
+        assertEquals("推薦理由", localizedString("zh-TW", R.string.user_form_recommendation_reason))
+        assertEquals(
+            "Recommended: B · Option B",
+            localizedFormattedString("en-US", R.string.user_form_recommendation_title, "B · Option B"),
+        )
+        assertEquals(
+            "推荐：B · 方案 B",
+            localizedFormattedString("zh-CN", R.string.user_form_recommendation_title, "B · 方案 B"),
+        )
+        assertEquals(
+            "推薦：B · 方案 B",
+            localizedFormattedString("zh-TW", R.string.user_form_recommendation_title, "B · 方案 B"),
+        )
+        assertEquals(
+            "Why recommended: lower risk",
+            localizedFormattedString(
+                "en-US",
+                R.string.user_form_recommendation_reason_value,
+                "Why recommended",
+                "lower risk",
+            ),
+        )
+        assertEquals(
+            "推荐理由：风险更低",
+            localizedFormattedString(
+                "zh-CN",
+                R.string.user_form_recommendation_reason_value,
+                "推荐理由",
+                "风险更低",
+            ),
+        )
+        assertEquals(
+            "推薦理由：風險更低",
+            localizedFormattedString(
+                "zh-TW",
+                R.string.user_form_recommendation_reason_value,
+                "推薦理由",
+                "風險更低",
+            ),
+        )
+    }
+
+    @Test
+    fun deckPageControlsStringsFollowLocale() {
+        assertEquals("1 / 2 pages", localizedFormattedString("en-US", R.string.dimension_deck_page_of_total, 1, 2))
+        assertEquals("1 / 2 页", localizedFormattedString("zh-CN", R.string.dimension_deck_page_of_total, 1, 2))
+        assertEquals("1 / 2 頁", localizedFormattedString("zh-TW", R.string.dimension_deck_page_of_total, 1, 2))
+
+        assertEquals("Page 3", localizedFormattedString("en-US", R.string.dimension_deck_page_only, 3))
+        assertEquals("3 页", localizedFormattedString("zh-CN", R.string.dimension_deck_page_only, 3))
+        assertEquals("3 頁", localizedFormattedString("zh-TW", R.string.dimension_deck_page_only, 3))
+
+        assertEquals("Previous page", localizedString("en-US", R.string.dimension_deck_prev_page))
+        assertEquals("上一页", localizedString("zh-CN", R.string.dimension_deck_prev_page))
+        assertEquals("上一頁", localizedString("zh-TW", R.string.dimension_deck_prev_page))
+        assertEquals("Next page", localizedString("en-US", R.string.dimension_deck_next_page))
+        assertEquals("下一页", localizedString("zh-CN", R.string.dimension_deck_next_page))
+        assertEquals("下一頁", localizedString("zh-TW", R.string.dimension_deck_next_page))
+    }
+
+    @Test
+    fun virtualDisplayPresentationAndStageStringsFollowLocale() {
+        assertEquals("Virtual display display", localizedString("en-US", R.string.settings_virtual_display_mode_title))
+        assertEquals("虚拟屏显示方式", localizedString("zh-CN", R.string.settings_virtual_display_mode_title))
+        assertEquals("虛擬螢幕顯示方式", localizedString("zh-TW", R.string.settings_virtual_display_mode_title))
+        assertEquals("Fluid cloud (recommended)", localizedString("en-US", R.string.settings_virtual_display_mode_fluid_cloud))
+        assertEquals("流体云（推荐）", localizedString("zh-CN", R.string.settings_virtual_display_mode_fluid_cloud))
+        assertEquals("流體雲（推薦）", localizedString("zh-TW", R.string.settings_virtual_display_mode_fluid_cloud))
+        assertEquals("Floating window", localizedString("en-US", R.string.settings_virtual_display_mode_floating_overlay))
+        assertEquals("悬浮窗", localizedString("zh-CN", R.string.settings_virtual_display_mode_floating_overlay))
+        assertEquals("懸浮視窗", localizedString("zh-TW", R.string.settings_virtual_display_mode_floating_overlay))
+
+        assertEquals("Virtual display running", localizedString("en-US", R.string.execution_virtual_display_title))
+        assertEquals("虚拟屏运行中", localizedString("zh-CN", R.string.execution_virtual_display_title))
+        assertEquals("虛擬螢幕執行中", localizedString("zh-TW", R.string.execution_virtual_display_title))
+        assertEquals("Virtual", localizedString("en-US", R.string.execution_virtual_display_chip))
+        assertEquals("虚拟屏", localizedString("zh-CN", R.string.execution_virtual_display_chip))
+        assertEquals("虛擬螢幕", localizedString("zh-TW", R.string.execution_virtual_display_chip))
+        assertEquals("Manual control", localizedString("en-US", R.string.execution_virtual_display_status_takeover))
+        assertEquals("手动接管中", localizedString("zh-CN", R.string.execution_virtual_display_status_takeover))
+        assertEquals("手動接管中", localizedString("zh-TW", R.string.execution_virtual_display_status_takeover))
+        assertEquals(
+            "LimbusCompany · Running",
+            localizedFormattedString(
+                "en-US",
+                R.string.execution_virtual_display_text,
+                "LimbusCompany",
+                "Running",
+            ),
+        )
+        assertEquals(
+            "LimbusCompany · 运行中",
+            localizedFormattedString(
+                "zh-CN",
+                R.string.execution_virtual_display_text,
+                "LimbusCompany",
+                "运行中",
+            ),
+        )
+
+        assertEquals("Virtual display has ended.", localizedString("en-US", R.string.virtual_display_stage_ended))
+        assertEquals("虚拟屏已结束。", localizedString("zh-CN", R.string.virtual_display_stage_ended))
+        assertEquals("虛擬螢幕已結束。", localizedString("zh-TW", R.string.virtual_display_stage_ended))
+        assertTrue(
+            localizedString("en-US", R.string.virtual_display_stage_permission_required).contains("overlay"),
+        )
+        assertTrue(
+            localizedString("zh-CN", R.string.virtual_display_stage_permission_required).contains("权限"),
+        )
+        assertTrue(
+            localizedString("zh-TW", R.string.virtual_display_stage_permission_required).contains("權限"),
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -250,6 +542,11 @@ class LocaleResourcesTest {
     private fun localizedString(languageTag: String, resourceId: Int): String {
         applyLocale(languageTag)
         return context.resources.getString(resourceId)
+    }
+
+    private fun localizedFormattedString(languageTag: String, resourceId: Int, vararg formatArgs: Any): String {
+        applyLocale(languageTag)
+        return context.resources.getString(resourceId, *formatArgs)
     }
 
     private fun localizedQuantity(languageTag: String, resourceId: Int, quantity: Int): String {

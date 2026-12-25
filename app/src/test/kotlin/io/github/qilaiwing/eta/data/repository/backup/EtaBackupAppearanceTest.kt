@@ -18,11 +18,34 @@ class EtaBackupAppearanceTest {
             appearance = AppearanceSettings(
                 themeMode = AppearanceThemeMode.DARK,
                 monetEnabled = true,
+                showAssistantBubble = false,
+                showThinkingProcess = false,
             ),
         )
         val decoded = json.decodeFromString<EtaBackupDocument>(json.encodeToString(document))
         assertEquals(AppearanceThemeMode.DARK, decoded.appearance?.themeMode)
         assertEquals(true, decoded.appearance?.monetEnabled)
+        assertEquals(false, decoded.appearance?.showAssistantBubble)
+        assertEquals(false, decoded.appearance?.showThinkingProcess)
+    }
+
+    @Test
+    fun legacyAppearanceJsonMissingConversationDisplayFieldsDefaultsToEnabled() {
+        val decoded = json.decodeFromString<EtaBackupDocument>(
+            """
+            {
+              "format":"eta-backup",
+              "schemaVersion":4,
+              "exportedAt":1,
+              "appearance":{
+                "themeMode":"LIGHT",
+                "monetEnabled":false
+              }
+            }
+            """.trimIndent(),
+        )
+        assertEquals(true, decoded.appearance?.showAssistantBubble)
+        assertEquals(true, decoded.appearance?.showThinkingProcess)
     }
 
     @Test
@@ -45,6 +68,8 @@ class EtaBackupAppearanceTest {
         )
         assertEquals(AppearanceThemeMode.DARK, decoded.appearance?.themeMode)
         assertEquals(true, decoded.appearance?.monetEnabled)
+        assertEquals(true, decoded.appearance?.showAssistantBubble)
+        assertEquals(true, decoded.appearance?.showThinkingProcess)
     }
 
     @Test

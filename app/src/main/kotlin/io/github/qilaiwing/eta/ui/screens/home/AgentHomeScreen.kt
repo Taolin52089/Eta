@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.ui.components.chat.AgentChatBody
 import io.github.qilaiwing.eta.ui.components.chat.AgentConversationLoadState
-import io.github.qilaiwing.eta.ui.components.chat.dock.ChatDockDestination
 import io.github.qilaiwing.eta.ui.components.chat.LocalCompactionHistorySummaries
 import io.github.qilaiwing.eta.ui.components.chat.extractCompactionHistoryIndex
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
@@ -33,14 +32,14 @@ internal fun AgentHomeScreen(
     state: AgentChatHomeUiState,
     modelPickerState: AgentModelPickerUiState,
     conversationKey: String?,
-    selectedDock: ChatDockDestination = ChatDockDestination.Chat,
-    dockTaskProgress: Float? = null,
     onAction: (AgentHomeAction) -> Unit,
     isLoadingConversation: Boolean = false,
     conversationLoadFailed: Boolean = false,
     historyLoadState: ConversationHistoryLoadState = ConversationHistoryLoadState.Idle,
     isDrawerOpen: Boolean = false,
     isBranching: Boolean = false,
+    focusUserFormRequestId: String? = null,
+    onUserFormFocusHandled: () -> Unit = {},
     topInset: Dp = 0.dp,
     onBrowserCompanionVisibilityChanged: (Boolean) -> Unit = {},
     emptyContent: (@Composable (Modifier) -> Unit)? = null,
@@ -74,6 +73,7 @@ internal fun AgentHomeScreen(
                     topInset = topInset,
                     isCompacting = state.isCompacting,
                     isBranching = isBranching,
+                    focusUserFormRequestId = focusUserFormRequestId,
                     input = state.input,
                     isStreaming = state.isStreaming,
                     reasoningEffort = state.reasoningEffort,
@@ -93,6 +93,10 @@ internal fun AgentHomeScreen(
                     onSteerQueuedMessage = { id -> onAction(AgentHomeAction.SteerQueuedMessage(id)) },
                     onRecallQueuedMessage = { id, draft -> onAction(AgentHomeAction.RecallQueuedMessage(id, draft)) },
                     onRemoveQueuedMessage = { id -> onAction(AgentHomeAction.RemoveQueuedMessage(id)) },
+                    onUserFormResolved = { resolved ->
+                        onAction(AgentHomeAction.ResolveUserForm(resolved))
+                    },
+                    onUserFormFocusHandled = onUserFormFocusHandled,
                     onStop = { onAction(AgentHomeAction.StopRun) },
                     onAttachImage = { uri -> onAction(AgentHomeAction.ImageAttached(uri)) },
                     onRemoveImage = { id -> onAction(AgentHomeAction.RemoveImage(id)) },
@@ -122,21 +126,6 @@ internal fun AgentHomeScreen(
                     onLoadEarlierMessages = { onAction(AgentHomeAction.LoadEarlierMessages) },
                     onHistoryViewportChanged = { onAction(AgentHomeAction.HistoryViewportChanged(it)) },
                     isDrawerOpen = isDrawerOpen,
-                    conversationKey = conversationKey,
-                    selectedDock = selectedDock,
-                    dockTaskProgress = dockTaskProgress,
-                    onOpenDock = { destination ->
-                        onAction(
-                            when (destination) {
-                                ChatDockDestination.Chat -> AgentHomeAction.ScrollChatToBottom
-                                ChatDockDestination.Skills -> AgentHomeAction.OpenSkillsDock
-                                ChatDockDestination.Tasks -> AgentHomeAction.OpenTasksDock
-                                ChatDockDestination.Memory -> AgentHomeAction.OpenMemoryDock
-                                ChatDockDestination.Library -> AgentHomeAction.OpenLibraryDock
-                            },
-                        )
-                    },
-                    onInsertDraft = { text -> onAction(AgentHomeAction.InsertDraft(text)) },
                     emptyContent = emptyContent,
                     inputPlaceholderOverride = inputPlaceholderOverride,
                     modifier = modifier,

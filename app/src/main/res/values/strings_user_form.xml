@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="execution_form_waiting_title">Question form waiting</string>
+    <string name="execution_form_waiting_public_text">Tap to view and fill in the question form</string>
+    <string name="execution_chip_waiting_form">Form</string>
+    <string name="tool_ask_user_question">Ask user</string>
+    <string name="tool_ask_user_question_description">Register a structured question form in chat and return awaiting_user immediately. The form appears after the current answer finishes; the user\'s answers arrive as the next user message. Available only in the main chat.</string>
+
+    <string name="trace_arg_ask_user_question">Waiting for input</string>
+    <plurals name="trace_arg_ask_user_question_questions">
+        <item quantity="one">%1$d question</item>
+        <item quantity="other">%1$d questions</item>
+    </plurals>
+    <plurals name="trace_res_user_form_answered">
+        <item quantity="one">Selected · %1$d</item>
+        <item quantity="other">Selected · %1$d</item>
+    </plurals>
+    <string name="trace_res_user_form_awaiting">Awaiting user input</string>
+    <string name="trace_res_user_form_answered_empty">Selected</string>
+    <string name="trace_res_user_form_skipped">Skipped</string>
+    <string name="trace_res_user_form_cancelled">Cancelled</string>
+    <string name="trace_res_user_form_unavailable">Unavailable</string>
+
+    <string name="user_form_msg_awaiting">The form has been shown to the user and is awaiting input. The user\'s answers will arrive as the next user message; end the current turn without inventing answers or repeating the form.</string>
+    <string name="user_form_msg_answered">The user answered.</string>
+    <string name="user_form_msg_skipped">The user skipped this question.</string>
+    <string name="user_form_msg_cancelled">The user dismissed this question.</string>
+    <string name="user_form_msg_unavailable">User questions are not available in this context.</string>
+    <string name="user_form_msg_disabled">Tool ask_user_question is disabled in the tool list.</string>
+
+    <string name="user_form_title_default">Your input is needed</string>
+    <string name="user_form_submit">Submit</string>
+    <string name="user_form_skip">Skip</string>
+    <string name="user_form_cancel">Cancel</string>
+    <string name="user_form_cancel_description">Dismiss this question without stopping the task</string>
+    <string name="user_form_other">Other</string>
+    <string name="user_form_other_hint">Type your answer</string>
+    <string name="user_form_note_add">Add note</string>
+    <string name="user_form_note_hide">Hide note</string>
+    <string name="user_form_note_hint">Note (optional)</string>
+    <string name="user_form_required_hint">This question is required</string>
+    <string name="user_form_min_selection_hint">Select at least %1$d</string>
+    <string name="user_form_selected_count">%1$d selected</string>
+    <string name="user_form_selected_count_limited">%1$d/%2$d selected</string>
+    <string name="user_form_option_selected_state">Selected</string>
+    <string name="user_form_option_unselected_state">Not selected</string>
+    <string name="user_form_option_limit_reached_state">Selection limit reached</string>
+    <string name="user_form_recommended">Recommended</string>
+    <string name="user_form_recommendation_reason">Why recommended</string>
+    <string name="user_form_recommendation_title">Recommended: %1$s</string>
+    <string name="user_form_recommendation_reason_value">%1$s: %2$s</string>
+    <string name="user_form_header_summary">%1$s · %2$s</string>
+    <string name="user_form_archived_summary">Question form · %1$s · %2$s</string>
+    <string name="user_form_resize_handle">Drag to resize form</string>
+    <string name="user_form_resize_state">Height %1$d dp</string>
+    <string name="user_form_expand">Expand question form</string>
+    <string name="user_form_collapse">Collapse question form</string>
+    <string name="user_form_state_pending">Pending</string>
+    <string name="user_form_state_answered">Submitted</string>
+    <string name="user_form_state_skipped">Skipped</string>
+    <string name="user_form_state_cancelled">Cancelled</string>
+    <string name="user_form_state_unavailable">Unavailable</string>
+    <string name="user_form_summary_skipped">You skipped this question</string>
+    <string name="user_form_summary_cancelled">You dismissed this question</string>
+    <string name="user_form_summary_unavailable">This question was interrupted or is unavailable here</string>
+    <string name="user_form_submitting">Submitting…</string>
+    <string name="user_form_other_answer_prefix">Other: %1$s</string>
+    <string name="user_form_note_answer_prefix">Note: %1$s</string>
+    <string name="user_form_no_answer">No answer</string>
+    <string name="user_form_submit_rejected">Could not submit. Please try again.</string>
+    <string name="user_form_fallback_title">Unable to display this question</string>
+    <string name="user_form_fallback_message">The question data is missing or invalid.</string>
+</resources>

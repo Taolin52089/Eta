@@ -600,10 +600,12 @@ class MangaToolExecutorTest {
     }
 
     @Test
-    fun searchAndBrowseSlice10ItemsEmitPagingMetaAndSeedBatchPager() = kotlinx.coroutines.runBlocking {
+    fun searchAndBrowseSlice18ItemsEmitPagingMetaAndSeedBatchPager() = kotlinx.coroutines.runBlocking {
         val context = RuntimeEnvironment.getApplication()
         var searchNetworkCalls = 0
         lateinit var pagerRef: MangaBatchPager
+        val pageSize = 36
+        val totalItems = 80
         val pagedSource = object : MangaDataSource {
             override val batchPager: MangaBatchPager get() = pagerRef
 
@@ -614,11 +616,14 @@ class MangaToolExecutorTest {
                 scope: MangaSearchScope,
             ): MangaSearchPage {
                 searchNetworkCalls += 1
-                val items = (1..20).map { i ->
+                val start = (page - 1) * pageSize
+                val count = (totalItems - start).coerceIn(0, pageSize)
+                val items = (1..count).map { offset ->
+                    val index = start + offset
                     MangaSearchItem(
-                        albumId = (600000 + (page - 1) * 20 + i).toString(),
-                        title = "作品_$i https://evil.example/$i.jpg",
-                        author = "作者_$i",
+                        albumId = (600000 + index).toString(),
+                        title = "作品_$index https://evil.example/$index.jpg",
+                        author = "作者_$index",
                         category = "同人",
                         addDate = "2026-12-01",
                     )
@@ -627,7 +632,7 @@ class MangaToolExecutorTest {
                     query = query,
                     order = order.wireValue,
                     page = page,
-                    total = 45,
+                    total = totalItems,
                     items = items,
                     scope = scope.wireValue,
                 )
@@ -668,18 +673,29 @@ class MangaToolExecutorTest {
 
         val payload = MangaActivityPayload.decode(res.command)!!
         assertEquals(MangaPagingMeta.DEFAULT_BATCH_SIZE, payload.items.size)
-        assertEquals(10, payload.items.size)
+        assertEquals(18, payload.items.size)
         val paging = payload.paging!!
         assertNotNull(paging)
-        assertEquals(10, paging.batchSize)
+        assertEquals(18, paging.batchSize)
         assertEquals(1, paging.batchIndex)
         assertTrue(paging.hasMore)
+        assertEquals(80, paging.total)
 
-        // 批内切换到第 2 批必须命中 seedPage 缓存（0 额外网络请求）
+        // 第 2 页（条目 19–36）仍在已 seed 的第 1 个 API 页（36 项）内，必须命中缓存（0 额外网络请求）
         val batch2 = pagerRef.loadBatch(paging, targetBatchIndex = 2)
         assertTrue(batch2.fromCache)
         assertEquals(1, searchNetworkCalls)
-        assertEquals(10, batch2.items.size)
-        assertEquals("600011", batch2.items.first().albumId)
+        assertEquals(18, batch2.items.size)
+        assertEquals("600019", batch2.items.first().albumId)
+        assertEquals("600036", batch2.items.last().albumId)
+        assertTrue(batch2.paging.hasMore)
+
+        // 第 3 页（条目 37–54）跨到第 2 个 API 页，仅新增 1 次网络请求
+        val batch3 = pagerRef.loadBatch(batch2.paging, targetBatchIndex = 3)
+        assertFalse(batch3.fromCache)
+        assertEquals(2, searchNetworkCalls)
+        assertEquals(18, batch3.items.size)
+        assertEquals("600037", batch3.items.first().albumId)
+        assertEquals("600054", batch3.items.last().albumId)
     }
 }

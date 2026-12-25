@@ -68,6 +68,7 @@ internal fun List<AgentChatMessageUi>.toWorkSteps(): List<AgentWorkStep> = build
 private val UNGROUPED_TOOLS = setOf(
     "browser_use",
     AgentTaskListToolCatalog.TOOL_NAME,
+    io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog.TOOL_NAME,
 )
 
 /** 折叠后的工作过程摘要所需计数。 */

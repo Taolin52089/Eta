@@ -27,6 +27,7 @@ data class IncomingShareRequest(
 internal data class MainActivityLaunchRequests(
     val assistantConversationKey: String? = null,
     val conversationId: String? = null,
+    val userFormRequestId: String? = null,
     val archivedConversation: ArchivedConversationRequest? = null,
     val scheduledTaskId: String? = null,
     val sharedContent: IncomingShareRequest? = null,
@@ -38,9 +39,15 @@ internal data class MainActivityLaunchRequests(
         MainActivity.ACTION_OPEN_TERMINAL -> copy(terminal = true)
         MainActivity.ACTION_OPEN_MCP_SERVER_HOST -> copy(mcpServerHost = true)
         ACTION_SPEECH_SETTINGS -> copy(speechSettings = true)
-        MainActivity.ACTION_OPEN_CONVERSATION_ID -> copy(
-            conversationId = intent.nonBlankExtra(MainActivity.EXTRA_CONVERSATION_ID),
-        )
+        MainActivity.ACTION_OPEN_CONVERSATION_ID -> {
+            val conversationId = intent.nonBlankExtra(MainActivity.EXTRA_CONVERSATION_ID)
+            copy(
+                conversationId = conversationId,
+                userFormRequestId = conversationId?.let {
+                    intent.nonBlankExtra(MainActivity.EXTRA_USER_FORM_REQUEST_ID)
+                },
+            )
+        }
         MainActivity.ACTION_OPEN_SCHEDULED_TASK_DETAIL -> copy(
             scheduledTaskId = intent.nonBlankExtra(MainActivity.EXTRA_SCHEDULED_TASK_ID),
         )
@@ -68,6 +75,7 @@ internal data class MainActivityLaunchRequests(
         outState.putBundle(STATE_KEY, Bundle().apply {
             putString("assistant_conversation_key", assistantConversationKey)
             putString("conversation_id", conversationId)
+            putString("user_form_request_id", userFormRequestId)
             putString("archive_source", archivedConversation?.source)
             putString("archive_conversation_key", archivedConversation?.conversationKey)
             putString("scheduled_task_id", scheduledTaskId)
@@ -100,6 +108,7 @@ internal data class MainActivityLaunchRequests(
             return MainActivityLaunchRequests(
                 assistantConversationKey = saved.getString("assistant_conversation_key"),
                 conversationId = saved.getString("conversation_id"),
+                userFormRequestId = saved.getString("user_form_request_id"),
                 archivedConversation = if (source != null && key != null) {
                     ArchivedConversationRequest(source, key)
                 } else null,

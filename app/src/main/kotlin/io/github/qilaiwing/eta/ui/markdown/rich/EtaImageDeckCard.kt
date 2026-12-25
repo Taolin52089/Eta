@@ -59,6 +59,8 @@ import androidx.compose.ui.zIndex
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.ChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
+import io.github.qilaiwing.eta.ui.components.chat.DECK_DEFAULT_PAGE_SIZE
+import io.github.qilaiwing.eta.ui.components.chat.DeckPageControls
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
@@ -106,12 +108,51 @@ internal fun resolveDeckSwipeTarget(
     }
 }
 
+/** 富图集牌堆本地每页最多展示的图片数，与 Manga/Pixiv 共用同一分页大小。 */
+internal const val IMAGE_DECK_PAGE_SIZE = DECK_DEFAULT_PAGE_SIZE
+
+/** 本地图集总页数：ceil(图片数 / 每页大小)，至少 1 页。 */
+internal fun imageDeckPageCount(
+    itemCount: Int,
+    pageSize: Int = IMAGE_DECK_PAGE_SIZE,
+): Int {
+    if (itemCount <= 0) return 1
+    val safePageSize = pageSize.coerceAtLeast(1)
+    return ((itemCount + safePageSize - 1) / safePageSize).coerceAtLeast(1)
+}
+
+/** 取指定页（越界自动钳制）的图片切片，页内最多 pageSize 张。 */
+internal fun <T> imageDeckPageItems(
+    items: List<T>,
+    pageIndex: Int,
+    pageSize: Int = IMAGE_DECK_PAGE_SIZE,
+): List<T> {
+    if (items.isEmpty()) return emptyList()
+    val safePageSize = pageSize.coerceAtLeast(1)
+    val safePage = pageIndex.coerceIn(0, imageDeckPageCount(items.size, safePageSize) - 1)
+    val start = safePage * safePageSize
+    val end = minOf(start + safePageSize, items.size)
+    return items.subList(start, end)
+}
+
+/** 指定页首张图片在完整列表中的全局下标（越界自动钳制）。 */
+internal fun imageDeckPageStart(
+    pageIndex: Int,
+    itemCount: Int,
+    pageSize: Int = IMAGE_DECK_PAGE_SIZE,
+): Int {
+    val safePageSize = pageSize.coerceAtLeast(1)
+    val safePage = pageIndex.coerceIn(0, imageDeckPageCount(itemCount, safePageSize) - 1)
+    return safePage * safePageSize
+}
+
 /**
  * 富格式图集牌堆（eta-gallery 的 Stack / Auto 命中路径）：
- * - 单条：干净纵版单卡，无叠牌阴影/切换控件；
- * - 多条：居中纵版牌堆，前卡展示图片与元信息，下方 1–2 张非对称倾斜背景卡与阴影；
- *   支持水平滑动（awaitHorizontalTouchSlopOrCancellation，不抢聊天纵向滚动），点击卡片沿用全屏预览；
- * - 状态使用 rememberSaveable 按牌堆内容本地保存，不引入全局 store。
+ * - 本地图片按每页最多 [IMAGE_DECK_PAGE_SIZE] 张分页；单页/≤18 张时隐藏底部翻页条；
+ * - 当前页单条：干净纵版单卡；当前页多条：居中纵版牌堆，下方 1–2 张非对称倾斜背景卡与阴影；
+ * - 支持水平滑动（awaitHorizontalTouchSlopOrCancellation，不抢聊天纵向滚动），页内滑动不跨页；
+ * - 翻页时回到该页第 1 张；页码与页内牌位使用 rememberSaveable 按牌堆内容本地保存；
+ * - 回调与全屏预览使用完整列表的全局下标，避免跨页后预览/共享元素错位。
  */
 @Composable
 internal fun EtaImageDeckCard(
@@ -134,9 +175,22 @@ internal fun EtaImageDeckCard(
             }
         }
     }
+    val totalPages = imageDeckPageCount(items.size)
+    var currentPage by rememberSaveable(deckKey) { mutableStateOf(0) }
+    val safePage = currentPage.coerceIn(0, totalPages - 1)
+    val pageStart = imageDeckPageStart(safePage, items.size)
+    val pageItems = remember(items, safePage) { imageDeckPageItems(items, safePage) }
     var currentIndex by rememberSaveable(deckKey) { mutableStateOf(0) }
-    val safeIndex = clampDeckIndex(currentIndex, items.size)
-    val isMulti = items.size > 1
+    val safeIndex = clampDeckIndex(currentIndex, pageItems.size)
+    val isMulti = pageItems.size > 1
+    val pageDeckKey = "$deckKey|page=$safePage"
+    val selectPage: (Int) -> Unit = { target ->
+        val clamped = target.coerceIn(0, totalPages - 1)
+        if (clamped != safePage) {
+            currentPage = clamped
+            currentIndex = 0
+        }
+    }
 
     val containerShape = RoundedCornerShape(20.dp)
     val accent = MiuixTheme.colorScheme.primary
@@ -206,7 +260,7 @@ internal fun EtaImageDeckCard(
             val stackHeight = stackWidth * 1.35f
 
             if (!isMulti) {
-                val single = items.first()
+                val single = pageItems.first()
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -215,7 +269,7 @@ internal fun EtaImageDeckCard(
                 ) {
                     DeckFrontCard(
                         item = single,
-                        index = 0,
+                        index = pageStart,
                         width = stackWidth,
                         height = stackHeight,
                         cornerRadius = 18.dp,
@@ -228,21 +282,34 @@ internal fun EtaImageDeckCard(
                 }
             } else {
                 CollapsedDeckSection(
-                    deckKey = deckKey,
-                    items = items,
+                    deckKey = pageDeckKey,
+                    items = pageItems,
                     currentIndex = safeIndex,
+                    pageStartIndex = pageStart,
                     stackWidth = stackWidth,
                     stackHeight = stackHeight,
                     spec = spec,
                     previewer = previewer,
                     style = style,
                     onSelectIndex = { idx ->
-                        currentIndex = clampDeckIndex(idx, items.size)
+                        currentIndex = clampDeckIndex(idx, pageItems.size)
                     },
                     onBoundsChanged = onBoundsChanged,
                     onCardClick = onCardClick,
                 )
             }
+        }
+
+        if (totalPages > 1) {
+            DeckPageControls(
+                currentPage = safePage + 1,
+                totalPages = totalPages,
+                prevEnabled = safePage > 0,
+                nextEnabled = safePage < totalPages - 1,
+                onPrevPage = { selectPage(safePage - 1) },
+                onNextPage = { selectPage(safePage + 1) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
     }
 }
@@ -252,6 +319,7 @@ private fun CollapsedDeckSection(
     deckKey: String,
     items: List<ImageGridItemSpec>,
     currentIndex: Int,
+    pageStartIndex: Int,
     stackWidth: Dp,
     stackHeight: Dp,
     spec: ImageGridSpec,
@@ -446,7 +514,7 @@ private fun CollapsedDeckSection(
                 key(frontItem.url) {
                     DeckFrontCard(
                         item = frontItem,
-                        index = safeIndex,
+                        index = pageStartIndex + safeIndex,
                         width = stackWidth,
                         height = stackHeight,
                         cornerRadius = 18.dp,

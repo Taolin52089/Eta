@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -76,6 +77,8 @@ import top.yukonga.miuix.kmp.icon.symbol.MemoryFunction
 import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.color
@@ -115,6 +118,7 @@ internal fun AgentWorkProcess(
 
     Column(
         modifier = modifier
+            .testTag(AgentWorkProcessTestTag)
             .fillMaxWidth()
             .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = 2.dp),
     ) {
@@ -270,16 +274,20 @@ private fun AgentWorkStepNode(
         }
 
         is AgentWorkStep.Single -> when (val message = step.message) {
-            is ToolActivityMessageUi -> WorkTimelineNode(
-                icon = iconForTool(message.toolName),
-                tone = message.status.nodeTone(),
-                isLast = isLast,
-            ) {
-                ToolActivityRow(
-                    message = message,
-                    onOpenBrowser = onOpenBrowser,
-                    showBrowserShortcut = message.id == currentBrowserMessageId,
-                )
+            is ToolActivityMessageUi -> if (message.toolName == io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog.TOOL_NAME) {
+                UserQuestionWorkStepNode(message = message, isLast = isLast)
+            } else {
+                WorkTimelineNode(
+                    icon = iconForTool(message.toolName),
+                    tone = message.status.nodeTone(),
+                    isLast = isLast,
+                ) {
+                    ToolActivityRow(
+                        message = message,
+                        onOpenBrowser = onOpenBrowser,
+                        showBrowserShortcut = message.id == currentBrowserMessageId,
+                    )
+                }
             }
 
             is ThinkingMessageUi -> WorkTimelineNode(
@@ -523,9 +531,66 @@ private val WorkNodeHaloSize: Dp = 18.dp
 private val WorkDoneIconSize: Dp = 13.5.dp
 
 /**
+ * 工作过程内联卡片（命令块、结果块与归档任务清单）共用的外观规格。
+ *
+ * 命令卡与归档任务清单用 `surfaceVariant` + 10dp 圆角 + 0.5dp 描边承载「标题栏 / 分隔线 / 内容」，
+ * 工具结果块用 `surfaceContainer` + 同半径圆角与同组内容内边距；两处不引入玻璃材质或外阴影。
+ */
+internal object WorkProcessCardStyle {
+    val CornerRadius: Dp = 10.dp
+    val BorderWidth: Dp = 0.5.dp
+    const val BorderAlpha: Float = 0.5f
+    val DividerThickness: Dp = 0.5.dp
+    const val DividerAlpha: Float = 0.45f
+    val HeaderMinHeight: Dp = 36.dp
+    val HeaderStartPadding: Dp = 12.dp
+    val ContentHorizontalPadding: Dp = 12.dp
+    val ContentVerticalPadding: Dp = 10.dp
+}
+
+/** 命令块与归档任务清单共用的浅底描边卡片容器。 */
+@Composable
+internal fun Modifier.workProcessCardSurface(): Modifier {
+    val colors = MiuixTheme.colorScheme
+    return squircleSurface(
+        color = colors.surfaceVariant,
+        cornerRadius = WorkProcessCardStyle.CornerRadius,
+    ).squircleBorder(
+        width = WorkProcessCardStyle.BorderWidth,
+        color = colors.outline.copy(alpha = WorkProcessCardStyle.BorderAlpha),
+        cornerRadius = WorkProcessCardStyle.CornerRadius,
+    )
+}
+
+/** 工具结果块共用的纯底色卡片容器（无描边）。 */
+@Composable
+internal fun Modifier.workProcessResultCardSurface(): Modifier {
+    val colors = MiuixTheme.colorScheme
+    return squircleSurface(
+        color = colors.surfaceContainer,
+        cornerRadius = WorkProcessCardStyle.CornerRadius,
+    )
+}
+
+/** 工作过程卡片标题栏与正文之间缩进对齐的分隔线。 */
+@Composable
+internal fun WorkProcessCardDivider(modifier: Modifier = Modifier) {
+    val colors = MiuixTheme.colorScheme
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = WorkProcessCardStyle.ContentHorizontalPadding)
+            .height(WorkProcessCardStyle.DividerThickness)
+            .background(colors.outline.copy(alpha = WorkProcessCardStyle.DividerAlpha)),
+    )
+}
+
+/**
  * 用户点击展开列表中的折叠项（工作过程、思考或工具详情）时触发，
  * 让聊天列表立即释放底部自动跟底，避免展开块被拉到底部而向上顶飞。
  */
+internal const val AgentWorkProcessTestTag = "agent-work-process"
+
 internal val LocalOnChatItemExpand = staticCompositionLocalOf<() -> Unit> { {} }
 
 internal val ExpandDownEnter: EnterTransition = fadeIn(tween(160)) + expandVertically(

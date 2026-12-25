@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivActivityPayload
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardArtist
+import io.github.qilaiwing.eta.agent.pixiv.PixivPagingMeta
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -137,6 +138,7 @@ internal fun PixivGridCardBody(
             batchIndex = currentBatch,
             hasMore = hasMore,
             totalCount = totalCount,
+            batchSize = pagingMeta?.batchSize ?: PixivPagingMeta.DEFAULT_BATCH_SIZE,
             assistantOverlay = assistantOverlay,
             module = DimensionCardModule.PIXIV,
             batchLoading = batchLoading,

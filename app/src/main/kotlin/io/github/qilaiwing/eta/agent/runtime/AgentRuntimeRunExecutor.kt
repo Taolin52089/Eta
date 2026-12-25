@@ -15,6 +15,7 @@ import io.github.qilaiwing.eta.agent.model.provider.AgentModelFailure
 import io.github.qilaiwing.eta.agent.model.provider.AgentHttpClient
 import io.github.qilaiwing.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.qilaiwing.eta.agent.imagegen.ImageGenToolExecutor
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolCatalog
 import io.github.qilaiwing.eta.agent.manga.MangaConfigStore
 import io.github.qilaiwing.eta.agent.manga.MangaToolCatalog
 import io.github.qilaiwing.eta.agent.manga.MangaToolExecutor
@@ -47,6 +48,11 @@ import io.github.qilaiwing.eta.agent.tool.AgentToolRequirements
 import io.github.qilaiwing.eta.agent.tool.AgentToolCapabilities
 import io.github.qilaiwing.eta.agent.tool.PendingSkillConflictCapabilityParser
 import io.github.qilaiwing.eta.agent.tool.ToolExecutionDecision
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionResultCodec
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolCatalog
+import io.github.qilaiwing.eta.agent.userform.AskUserQuestionToolExecutor
+import io.github.qilaiwing.eta.agent.userform.PendingInputBroker
+import io.github.qilaiwing.eta.agent.userform.UserQuestionAvailability
 import io.github.qilaiwing.eta.agent.voice.EtaAssistantOverlayService
 import io.github.qilaiwing.eta.config.Prefs
 import io.github.qilaiwing.eta.core.AndroidAgentLogger
@@ -86,6 +92,7 @@ internal class AgentRuntimeRunExecutor(
         AgentRuntimeWire.RunResult,
         List<AgentEvent>,
     ) -> Unit,
+    private val pendingInputBrokerProvider: () -> PendingInputBroker = { PendingInputBroker.get() },
 ) {
     data class Outcome(
         val result: AgentRuntimeWire.RunResult,
@@ -146,6 +153,22 @@ internal class AgentRuntimeRunExecutor(
                 ?.takeIf { it.source == AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE }
                 ?.let { AgentExternalArchivePayload.from(it.payload)?.adapterPayload }
                 ?.let(ScheduledTaskRunContext::fromAdapterPayload)
+            // 主对话 UI（含手动压缩以保持前缀缓存）暴露工具；真正执行仅限 OP_CHAT 主对话。
+            val userInputExposed = UserQuestionAvailability.isExposedInCatalog(
+                handoffSource = request.handoff?.source,
+                scheduledRun = scheduledRunContext != null,
+            )
+            val userInputExecutable = UserQuestionAvailability.isExecutable(
+                operation = request.operation,
+                handoffSource = request.handoff?.source,
+                scheduledRun = scheduledRunContext != null,
+            )
+            // app_inspect 仅主对话 UI（非定时、非子代理、非语音/外部入口）可用。
+            val appInspectAllowed = shouldExposeAppInspect(
+                config = request.config,
+                handoffSource = request.handoff?.source,
+                scheduledRun = scheduledRunContext != null,
+            ) && currentPermissions().appInspectTools
             val conversationId = uiPayload?.conversationId
                 ?.takeIf { it.isNotBlank() }
             memoryConversationId = conversationId
@@ -227,6 +250,7 @@ internal class AgentRuntimeRunExecutor(
                 targetBrowserSession: io.github.qilaiwing.eta.agent.browser.AgentBrowserSession? = null,
                 targetBrowserSessionProvider: (() -> io.github.qilaiwing.eta.agent.browser.AgentBrowserSession)? = null,
                 targetGuiControl: GuiControlCoordinator.RunControl?,
+                allowAppInspect: Boolean = true,
             ): AgentLocalTools = AgentLocalTools(
                 context = appContext,
                 logger = AndroidAgentLogger,
@@ -253,6 +277,9 @@ internal class AgentRuntimeRunExecutor(
                 deviceSensitiveActionToolsEnabled = {
                     request.config.deviceSensitiveActionTools &&
                         currentPermissions().deviceSensitiveActionTools
+                },
+                appInspectToolsEnabled = {
+                    allowAppInspect && appInspectAllowed && currentPermissions().appInspectTools
                 },
                 supportsImageInput = { request.config.supportsImageInput },
                 memoryToolsEnabled = {
@@ -383,21 +410,34 @@ internal class AgentRuntimeRunExecutor(
                 includeMangaTool = mangaEnabled,
                 includePixivTool = pixivEnabled,
             )
-            val scheduledToolFilter: ((JSONArray) -> JSONArray)? =
-                if (scheduledRunContext != null && !scheduledRunContext.capabilities.guiTools) {
+            val scheduledGuiDisabled = scheduledRunContext != null &&
+                !scheduledRunContext.capabilities.guiTools
+            val hideUserQuestion = scheduledRunContext != null || !userInputExposed
+            val hideAppInspect = !appInspectAllowed
+            val runToolFilter: ((JSONArray) -> JSONArray)? =
+                if (hideUserQuestion || hideAppInspect || scheduledGuiDisabled) {
                     { sourceTools ->
                         JSONArray().also { filtered ->
                             for (index in 0 until sourceTools.length()) {
                                 val tool = sourceTools.getJSONObject(index)
                                 val name = tool.optJSONObject("function")?.optString("name").orEmpty()
-                                if (!AgentToolRequirements.requiresGuiControl(name)) {
-                                    filtered.put(tool)
-                                }
+                                if (hideUserQuestion && name == AskUserQuestionToolCatalog.TOOL_NAME) continue
+                                if (hideAppInspect && name == AppInspectToolCatalog.TOOL_NAME) continue
+                                if (scheduledGuiDisabled && AgentToolRequirements.requiresGuiControl(name)) continue
+                                filtered.put(tool)
                             }
                         }
                     }
                 } else {
                     null
+                }
+            // 子代理永远看不到也不执行 ask_user_question 与 app_inspect，同时继承定时任务的 GUI 过滤。
+            val subagentToolFilter: (JSONArray) -> JSONArray =
+                { sourceTools ->
+                    UserQuestionAvailability.withoutTool(
+                        UserQuestionAvailability.subagentToolFilter(runToolFilter)(sourceTools),
+                        AppInspectToolCatalog.TOOL_NAME,
+                    )
                 }
             val deviceProfile = AgentDeviceProfile.current()
             val extraSystemContext = listOfNotNull(
@@ -427,7 +467,9 @@ internal class AgentRuntimeRunExecutor(
                     }
                     AgentRuntimePolicy.constrain(rawSubagentConfig, currentPermissions())
                 },
-                capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
+                capabilitiesProvider = {
+                    AgentToolCapabilities.capture(appContext).copy(userInputAvailable = false)
+                },
                 scopedToolsFactory = { subagentId, childController, resourceScope ->
                     val childGuiRun = if (scheduledRunContext != null && !scheduledRunContext.capabilities.guiTools) {
                         null
@@ -440,6 +482,7 @@ internal class AgentRuntimeRunExecutor(
                         targetBrowserRunId = resourceScope.browserRunId,
                         targetBrowserSessionProvider = resourceScope::acquireIsolatedBrowserSession,
                         targetGuiControl = childGuiRun,
+                        allowAppInspect = false,
                     )
                     val childRouting = RoutingToolExecutor(
                         local = childLocalTools,
@@ -447,7 +490,14 @@ internal class AgentRuntimeRunExecutor(
                     )
                     resourceScope.attachCloseable(childRouting)
                     AgentModelClient.ToolExecutor { subCall ->
-                        if (scheduledRunContext != null &&
+                        if (subCall.name == AskUserQuestionToolCatalog.TOOL_NAME) {
+                            AskUserQuestionToolExecutor.unavailableToolResult(
+                                runId = request.runId,
+                                toolCall = subCall,
+                                code = AskUserQuestionResultCodec.CODE_UNAVAILABLE,
+                                message = AppStrings.get(R.string.user_form_msg_unavailable, "当前环境无法向用户提问"),
+                            )
+                        } else if (scheduledRunContext != null &&
                             !scheduledRunContext.capabilities.guiTools &&
                             AgentToolRequirements.requiresGuiControl(subCall.name)
                         ) {
@@ -482,8 +532,10 @@ internal class AgentRuntimeRunExecutor(
                 roleplayContext = roleplayContext,
                 extraSystemContext = extraSystemContext,
                 deviceProfile = deviceProfile,
-                additionalToolsProvider = { JSONArray(runTools.toString()) },
-                parentToolFilter = scheduledToolFilter,
+                additionalToolsProvider = {
+                    UserQuestionAvailability.withoutUserQuestion(JSONArray(runTools.toString()))
+                },
+                parentToolFilter = subagentToolFilter,
                 forkHistoryProvider = { forkHistoryProviderRef.get().invoke() },
                 executionContext = executor.terminalExecutionContext,
                 onProgress = { progressEvent ->
@@ -496,8 +548,15 @@ internal class AgentRuntimeRunExecutor(
                     )
                 },
             )
+            val askUserQuestionToolExecutor = AskUserQuestionToolExecutor(
+                runId = request.runId,
+                broker = pendingInputBrokerProvider(),
+                isAvailable = { userInputExecutable },
+            )
             val runToolExecutor = AgentModelClient.ToolExecutor { call ->
-                if (call.name in ImageGenToolCatalog.names) {
+                if (call.name == AskUserQuestionToolCatalog.TOOL_NAME) {
+                    askUserQuestionToolExecutor.execute(call)
+                } else if (call.name in ImageGenToolCatalog.names) {
                     if (!Prefs.isToolEnabled(call.name)) {
                         AgentModelClient.ToolResult(
                             JSONObject()
@@ -602,12 +661,14 @@ internal class AgentRuntimeRunExecutor(
                     AgentRunCheckpointStore.saveTranscript(appContext, request.runId, transcript)
                     session.updateTranscript(transcript)
                 },
-                capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
+                capabilitiesProvider = {
+                    AgentToolCapabilities.capture(appContext).copy(userInputAvailable = userInputExposed)
+                },
                 prompt = request.prompt,
                 assistantScreenContext = request.assistantScreenContext,
                 extraSystemContext = extraSystemContext,
                 deviceProfile = deviceProfile,
-                toolFilter = scheduledToolFilter,
+                toolFilter = runToolFilter,
                 subagentsDigestProvider = {
                     SubagentSessionStore.formatCompactionDigest(appContext, browserKey)
                 },
@@ -787,6 +848,13 @@ internal class AgentRuntimeRunExecutor(
     companion object {
         internal fun supportsHistoryTool(operation: String): Boolean =
             operation == AgentRuntimeWire.OP_CHAT || operation == AgentRuntimeWire.OP_COMPACT
+
+        internal fun shouldExposeAppInspect(
+            config: AgentModelClient.ModelConfig,
+            handoffSource: String?,
+            scheduledRun: Boolean,
+        ): Boolean = config.appInspectTools &&
+            UserQuestionAvailability.isExposedInCatalog(handoffSource, scheduledRun)
 
         internal fun buildRunTools(
             mcpTools: JSONArray,

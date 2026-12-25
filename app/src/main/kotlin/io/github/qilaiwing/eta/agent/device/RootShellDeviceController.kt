@@ -6,14 +6,17 @@ import io.github.qilaiwing.eta.agent.model.provider.AgentModelClient
 import io.github.qilaiwing.eta.agent.terminal.ShellProcessSupervisor
 import io.github.qilaiwing.eta.agent.virtualdisplay.CanvasRoutingPolicy
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayController
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayGeometry
 import io.github.qilaiwing.eta.core.AgentLogger
 
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.os.SystemClock
 import android.view.Display
+import android.view.Surface
 import java.io.IOException
 import java.io.StringReader
 import java.util.concurrent.TimeUnit
@@ -227,6 +230,7 @@ internal class RootShellDeviceController(
             .put("tool", "observe_screen")
             .put("canvas", if (isVirtual) CanvasRoutingPolicy.CanvasTarget.VIRTUAL_DISPLAY.wireName else CanvasRoutingPolicy.CanvasTarget.MAIN_DISPLAY.wireName)
             .put("display_id", displayId)
+            .put("display_rotation", displayRotationDegrees(displayId, isVirtual))
             .put("screen", JSONObject().put("width", display.first).put("height", display.second))
             .put(
                 "accessibility",
@@ -902,6 +906,7 @@ internal class RootShellDeviceController(
             val a11yResult = AgentAccessibilityService.current()?.captureDisplayScreenshot(displayId)
             val a11yBitmap = a11yResult?.bitmap
             if (a11yBitmap != null) {
+                // 无障碍 takeScreenshot(displayId) 已返回逻辑正向画面，与虚拟屏主路径保持同一方向，不再二次旋转。
                 val image = try {
                     runCatching {
                         AgentImageCodec.fromScreenBitmap(a11yBitmap, source = "screen")
@@ -1142,6 +1147,7 @@ internal class RootShellDeviceController(
         if (CanvasRoutingPolicy.isVirtualDisplay(displayId)) {
             val vd = VirtualDisplayController.snapshots.value
             if (vd.active && vd.displayId == displayId && vd.width > 0 && vd.height > 0) {
+                // width/height 为按当前 Display 旋转折算后的逻辑正向尺寸，与截图和触控坐标一致。
                 return vd.width to vd.height
             }
         }
@@ -1150,6 +1156,20 @@ internal class RootShellDeviceController(
         val result = runSuText("wm size", timeoutSeconds = 5)
         return AndroidDisplaySizeParser.parse(result.output)
             ?: error("无法读取屏幕尺寸：${result.output.take(160)}")
+    }
+
+    private fun displayRotationDegrees(displayId: Int, isVirtual: Boolean): Int {
+        if (isVirtual) {
+            val vd = VirtualDisplayController.snapshots.value
+            if (vd.active && vd.displayId == displayId) {
+                return VirtualDisplayGeometry.rotationDegrees(vd.displayRotation)
+            }
+        }
+        val context = io.github.qilaiwing.eta.agent.runtime.AgentAppContext.resolve() ?: return 0
+        return runCatching {
+            val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(displayId)
+            VirtualDisplayGeometry.rotationDegrees(display?.rotation ?: Surface.ROTATION_0)
+        }.getOrDefault(0)
     }
 
     private fun screenContentBounds(displayId: Int = Display.DEFAULT_DISPLAY): Rect {

@@ -3,6 +3,7 @@ package io.github.qilaiwing.eta.ui.markdown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
@@ -15,6 +16,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 正文与思考共用同一套渲染器，只在字号、墨色浓度与留白节奏上区分层级。 */
 internal enum class MarkdownTone { Answer, Thinking }
+
+/** 白色助手气泡内强制使用受控浅色 Markdown 配色，避免深色主题下浅字白底。 */
+internal val LocalMarkdownForceLightPalette = staticCompositionLocalOf { false }
+
+internal val MarkdownLightInk = Color(0xFF1B1B1F)
+internal val MarkdownLightLink = Color(0xFF0B57D0)
+internal val MarkdownLightCodeSurface = Color(0xFFF2F3F5)
 
 internal val EditorialLineHeightStyle = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,
@@ -83,11 +91,13 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
     val primary = colors.primary
     val body1 = textStyles.body1
     val body2 = textStyles.body2
-    return remember(tone, surface, onSurface, surfaceContainer, primary, body1, body2) {
+    val forceLightPalette = LocalMarkdownForceLightPalette.current
+    return remember(tone, surface, onSurface, surfaceContainer, primary, body1, body2, forceLightPalette) {
         val answer = tone == MarkdownTone.Answer
-        val isDark = surface.luminance() < 0.5f
+        val isDark = !forceLightPalette && surface.luminance() < 0.5f
         // 统一将 onSurface 归一为纯墨色基色后再按层级分配浓度，确保细线、引用与正文视觉重量稳定。
-        val ink = onSurface.copy(alpha = 1f)
+        val ink = if (forceLightPalette) MarkdownLightInk else onSurface.copy(alpha = 1f)
+        val linkColor = if (forceLightPalette) MarkdownLightLink else primary
         val strongColor = if (answer) {
             ink.copy(alpha = if (isDark) 0.96f else 0.95f)
         } else {
@@ -160,10 +170,10 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
                 ),
             )
         }
-        val codeSurface = if (isDark && surfaceContainer.luminance() < 0.005f) {
-            Color(0xFF16171A)
-        } else {
-            surfaceContainer
+        val codeSurface = when {
+            forceLightPalette -> MarkdownLightCodeSurface
+            isDark && surfaceContainer.luminance() < 0.005f -> Color(0xFF16171A)
+            else -> surfaceContainer
         }
         val inlineCodeColor = if (answer) {
             ink.copy(alpha = if (isDark) 0.93f else 0.90f)
@@ -199,7 +209,7 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
             codeHeaderBackground = ink.copy(alpha = if (isDark) 0.04f else 0.025f),
             tableHeaderBackground = ink.copy(alpha = if (isDark) 0.065f else 0.038f),
             inline = MarkdownInlineStyle(
-                linkColor = primary,
+                linkColor = linkColor,
                 codeBackground = ink.copy(alpha = if (isDark) 0.11f else 0.06f),
                 strongColor = strongColor,
                 codeColor = inlineCodeColor,

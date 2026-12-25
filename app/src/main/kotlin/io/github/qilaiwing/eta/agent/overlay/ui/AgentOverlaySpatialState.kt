@@ -26,6 +26,7 @@ internal class AgentOverlaySpatialState(
 ) {
     var viewport: OverlayViewport by mutableStateOf(initialViewport)
     var metrics: OverlayCardMetrics by mutableStateOf(OverlayCardMetrics.fromDensity(initialViewport.density))
+    var virtualDisplayAspectRatio: Float by mutableFloatStateOf(1f)
     var anchor: OverlayAnchor by mutableStateOf(initialAnchor)
     /** 展开舞台时锁定的起飞锚点，确保从展开态直接触发贴边飞回时舞台起点不发生瞬间跳变。 */
     var stageOriginAnchor: OverlayAnchor by mutableStateOf(initialAnchor)
@@ -63,6 +64,7 @@ internal class AgentOverlaySpatialState(
             viewport = viewport,
             metrics = metrics,
             virtualDisplayActive = virtualDisplayActive,
+            aspectRatio = virtualDisplayAspectRatio,
         )
         collapsedRect = rect
         miniProgress = AgentOverlayDockGeometry.anchorToMiniProgress(targetAnchor)

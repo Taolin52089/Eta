@@ -108,33 +108,22 @@ class RichBlockParserTest {
     }
 
     @Test
-    fun parseImageGridCapsAtTenAndFiltersEmptyUrls() {
-        val grid = RichBlockParser.parseImageGrid(
-            """
-            {
-              "title": "Gallery",
-              "items": [
-                {"url": "   "},
-                {"url": "https://example.com/1.png", "caption": "First"},
-                {"url": "https://example.com/2.png"},
-                {"url": "https://example.com/3.png"},
-                {"url": "https://example.com/4.png"},
-                {"url": "https://example.com/5.png"},
-                {"url": "https://example.com/6.png"},
-                {"url": "https://example.com/7.png"},
-                {"url": "https://example.com/8.png"},
-                {"url": "https://example.com/9.png"},
-                {"url": "https://example.com/10.png"},
-                {"url": "https://example.com/11.png"}
-              ]
+    fun parseImageGridKeepsMoreThanOnePageAndFiltersEmptyUrls() {
+        val itemsJson = buildString {
+            append("""{"url":"   "}""")
+            for (i in 1..20) {
+                if (isNotEmpty()) append(',')
+                append("{\"url\":\"https://example.com/$i.png\"")
+                if (i == 1) append(",\"caption\":\"First\"")
+                append('}')
             }
-            """.trimIndent(),
-        )
+        }
+        val grid = RichBlockParser.parseImageGrid("""{"title":"Gallery","items":[$itemsJson]}""")
         assertNotNull(grid)
         assertEquals("Gallery", grid!!.title)
-        assertEquals(10, grid.items.size)
+        assertEquals(20, grid.items.size)
         assertEquals("https://example.com/1.png", grid.items.first().url)
-        assertEquals("https://example.com/10.png", grid.items.last().url)
+        assertEquals("https://example.com/20.png", grid.items.last().url)
         assertEquals("First", grid.items.first().caption)
 
         assertNull(RichBlockParser.parseImageGrid("not json"))

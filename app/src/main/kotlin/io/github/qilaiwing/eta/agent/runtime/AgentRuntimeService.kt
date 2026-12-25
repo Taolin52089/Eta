@@ -39,6 +39,11 @@ import io.github.qilaiwing.eta.agent.overlay.applyEvent
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskRunContext
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskRunner
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayController
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayFluidCloud
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayFluidCloudFallbackState
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayPresentationMode
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayPresentationPolicy
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import io.github.qilaiwing.eta.config.Prefs
 import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.core.AppStrings
@@ -88,6 +93,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private var displayedRun: RuntimeRunRegistry.Run? = null
     private var screenWakeLock: PowerManager.WakeLock? = null
     private var localPrefsListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var lastVirtualDisplayDiscrete: VirtualDisplayDiscreteState? = null
+    private var lastPresentationSignature: String? = null
+    private var lastFluidCloudPresentationActive: Boolean = false
 
     internal val overlayHost by lazy {
         AgentRuntimeOverlayHost(
@@ -103,6 +111,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             onSupplement = ::requestSupplement,
             onDismissResult = ::dismissResult,
             onOpenEtaFromResult = ::openEtaFromResult,
+            onFluidCloudStageClosed = ::handleFluidCloudStageClosed,
         )
     }
     private val hideToken = Any()
@@ -117,8 +126,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         overlayHost.attach()
         Prefs.localAgentPreferences()?.let { prefs ->
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED) {
-                    mainHandler.post(::updateKeepScreenOn)
+                when (key) {
+                    Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED -> mainHandler.post(::updateKeepScreenOn)
+                    Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE -> {
+                        mainHandler.post(::handleVirtualDisplayPresentationSettingChanged)
+                    }
                 }
             }
             localPrefsListener = listener
@@ -126,13 +138,183 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
         serviceScope.launch { guiControl.state.collect(::applyGuiControlState) }
         serviceScope.launch {
-            VirtualDisplayController.snapshots.collect { snapshot ->
-                if (overlayHost.updateVirtualDisplay(snapshot)) {
-                    displayedRun?.let(::syncActiveRunOverlayVisibility)
-                    publishExecutionState()
+            VirtualDisplayController.snapshots.collect(::handleVirtualDisplaySnapshot)
+        }
+    }
+
+    /**
+     * 虚拟屏快照逐帧到达时只对离散字段变化做通知/浮窗策略更新，
+     * 避免 frame/frameSequence 触发重复 notify 或系统限流。
+     */
+    private fun handleVirtualDisplaySnapshot(snapshot: VirtualDisplaySnapshot) {
+        if (destroyed) return
+        val previous = lastVirtualDisplayDiscrete
+        val discrete = VirtualDisplayDiscreteState.from(snapshot)
+        val discreteChanged = discrete != previous
+        lastVirtualDisplayDiscrete = discrete
+        val activeChanged = overlayHost.updateVirtualDisplay(snapshot)
+        val sessionTransition = previous != null && previous.active != snapshot.active
+        if (sessionTransition) {
+            VirtualDisplayFluidCloudFallbackState.clear()
+        }
+        if (overlayHost.isFluidCloudStageOpen &&
+            (!snapshot.active || snapshot.materializingToMain || !isFluidCloudVirtualDisplayActive(snapshot))
+        ) {
+            overlayHost.dismissFluidCloudStage()
+            lastPresentationSignature = null
+        }
+        if (sessionTransition && previous.active && !snapshot.active) {
+            val endedRun = displayedRun
+            if (endedRun != null && endedRun.session.isTerminal && runs.all().isEmpty()) {
+                // 虚拟屏已结束/移交完成：终态 run 不再保留等待接管状态、临时舞台或残留通知。
+                if (guiControl.state.value.userPaused) guiControl.resumeForUser()
+                dismissAndStop()
+                return
+            }
+        }
+        if (!discreteChanged && !activeChanged) return
+        val presentationChanged = syncVirtualDisplayPresentation(force = activeChanged || sessionTransition)
+        if (activeChanged || presentationChanged) {
+            val fluidCloudActive = isFluidCloudVirtualDisplayActive(snapshot)
+            if (snapshot.active && fluidCloudActive) {
+                if (!overlayHost.isFluidCloudStageOpen) removeOverlayWindows()
+            } else if (snapshot.active) {
+                displayedRun?.let(::syncActiveRunOverlayVisibility)
+                if (displayedRun == null) ensureOverlayVisible()
+            } else {
+                val run = displayedRun
+                if (run == null || run.session.isTerminal) {
+                    removeAmbientWindows()
+                } else {
+                    syncActiveRunOverlayVisibility(run)
                 }
             }
         }
+        if (discreteChanged || presentationChanged) publishExecutionState()
+    }
+
+    private fun handleVirtualDisplayPresentationSettingChanged() {
+        if (destroyed) return
+        // 切换设置时清理临时流体云舞台并恢复对应显示方式策略。
+        overlayHost.dismissFluidCloudStage()
+        VirtualDisplayFluidCloudFallbackState.clear()
+        syncVirtualDisplayPresentation(force = true)
+        val snapshot = overlayHost.virtualDisplaySnapshot
+        if (snapshot.active && isFluidCloudVirtualDisplayActive(snapshot)) {
+            removeOverlayWindows()
+        } else if (snapshot.active) {
+            displayedRun?.let(::syncActiveRunOverlayVisibility)
+            if (displayedRun == null) ensureOverlayVisible()
+        }
+        publishExecutionState()
+    }
+
+    private fun isFluidCloudVirtualDisplayActive(
+        snapshot: VirtualDisplaySnapshot = overlayHost.virtualDisplaySnapshot,
+    ): Boolean {
+        val mode = Prefs.virtualDisplayPresentationMode()
+        val availability = VirtualDisplayFluidCloud.availability(this)
+        val dismissed = VirtualDisplayFluidCloudFallbackState.isDismissed(snapshot)
+        return VirtualDisplayPresentationPolicy.shouldUseFluidCloudForVirtualDisplay(
+            mode = mode,
+            virtualDisplayActive = snapshot.active,
+            availability = availability,
+            dismissedForSession = dismissed,
+        )
+    }
+
+    /**
+     * 应用显示方式/可用性决策：流体云且虚拟屏活动时移除浮窗但不释放虚拟屏；
+     * 回退悬浮窗或切换回悬浮窗时由调用方按既有可见性策略恢复浮窗。
+     */
+    private fun syncVirtualDisplayPresentation(force: Boolean = false): Boolean {
+        val snapshot = overlayHost.virtualDisplaySnapshot
+        val mode = Prefs.virtualDisplayPresentationMode()
+        val availability = VirtualDisplayFluidCloud.availability(this)
+        val dismissed = VirtualDisplayFluidCloudFallbackState.isDismissed(snapshot)
+        val useFluidCloud = VirtualDisplayPresentationPolicy.shouldUseFluidCloudForVirtualDisplay(
+            mode = mode,
+            virtualDisplayActive = snapshot.active,
+            availability = availability,
+            dismissedForSession = dismissed,
+        )
+        var stageOpen = overlayHost.isFluidCloudStageOpen
+        if (stageOpen && (!snapshot.active || !useFluidCloud)) {
+            overlayHost.dismissFluidCloudStage()
+            stageOpen = false
+        }
+        val signature = listOf(
+            mode.wireValue,
+            availability.isAvailable,
+            dismissed,
+            snapshot.active,
+            snapshot.displayId,
+            useFluidCloud,
+            stageOpen,
+        ).joinToString("|")
+        val previous = lastPresentationSignature
+        if (!force && previous == signature) return false
+        val wasFluidCloudActive = lastFluidCloudPresentationActive
+        lastPresentationSignature = signature
+        lastFluidCloudPresentationActive = useFluidCloud
+        if (snapshot.active && useFluidCloud) {
+            // 用户通过流体云临时展开的舞台必须被尊重，不能被逐帧/状态刷新立刻移除。
+            if (!stageOpen) {
+                overlayHost.resetExpansion()
+                removeOverlayWindows()
+                VirtualDisplayController.setStageExpanded(false)
+            }
+        } else if (snapshot.active && !useFluidCloud && wasFluidCloudActive) {
+            // 流体云不可用/被用户移除/切回悬浮窗：立即恢复悬浮窗入口。
+            if (displayedRun != null) {
+                displayedRun?.let(::syncActiveRunOverlayVisibility)
+            } else {
+                ensureOverlayVisible()
+            }
+        }
+        return force || previous != signature
+    }
+
+    private fun handleFluidCloudStageClosed() {
+        if (destroyed) return
+        // 用户已收起/关闭临时舞台：Runtime 重新发布状态，恢复流体云 Live Update 提升。
+        publishExecutionState()
+    }
+
+    /**
+     * 流体云通知点击入口：临时展开现有悬浮窗画廊舞台（深色样式）。
+     * 返回 false 表示虚拟屏不活动/设置不匹配/无悬浮窗权限或窗口添加失败，由入口页回退会话。
+     */
+    private fun openVirtualDisplayStage(): Boolean {
+        if (destroyed) return false
+        val snapshot = overlayHost.virtualDisplaySnapshot
+        if (!snapshot.active) return false
+        if (Prefs.virtualDisplayPresentationMode() != VirtualDisplayPresentationMode.FLUID_CLOUD) return false
+        if (!overlayHost.canShowOverlay()) return false
+        overlayHost.overlayState = displayedRun?.overlayState ?: overlayHost.overlayState
+        val opened = overlayHost.openFluidCloudStage()
+        if (!opened) return false
+        lastPresentationSignature = null
+        publishExecutionState()
+        return true
+    }
+
+    private fun handleVirtualDisplayFluidCloudDismissed() {
+        if (destroyed) return
+        val snapshot = overlayHost.virtualDisplaySnapshot
+        if (!snapshot.active) return
+        if (displayedRun?.session?.isTerminal == true && runs.all().isEmpty()) {
+            dismissAndStop()
+            return
+        }
+        overlayHost.dismissFluidCloudStage()
+        syncVirtualDisplayPresentation(force = true)
+        if (displayedRun != null) {
+            displayedRun?.let(::syncActiveRunOverlayVisibility)
+        } else {
+            ensureOverlayVisible()
+        }
+        publishExecutionState()
     }
 
     override fun onBind(intent: Intent): IBinder? {
@@ -342,7 +524,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 prepared.fold(
                     onSuccess = { request ->
                         val permissions = AgentRuntimePolicy.permissions(
-                            Prefs.localAgentPreferences()
+                            Prefs.localAgentPreferences(),
+                            io.github.qilaiwing.eta.agent.inspect.AppInspectPreferences.config(this@AgentRuntimeService),
                         )
                         run.prepared(
                             request.copy(
@@ -498,6 +681,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 "Agent runtime keep-alive start failed: type=${throwable.safeLogType()}"
             }
         }
+        // 新 run 允许重新尝试流体云；此前用户移除的回退标记只约束本轮虚拟屏会话。
+        VirtualDisplayFluidCloudFallbackState.clear()
+        lastPresentationSignature = null
         publishExecutionState()
         updateKeepScreenOn()
         return run
@@ -621,9 +807,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             if (destroyed) return@post
             run.completedContext = completedContext
             val guiState = guiControl.state.value
-            if (lastGuiOwnerRunId != run.runId || guiState.userPaused ||
+            if (lastGuiOwnerRunId != run.runId ||
                 (guiState.ownerRunId != null && guiState.ownerRunId != run.runId)) return@post
             bindDisplayedRun(run)
+            if (guiControl.state.value.userPaused) {
+                // run 已终态（正常完成或被停止/取消）：结束手动接管等待，由终态清理释放虚拟屏并撤下通知。
+                guiControl.resumeForUser()
+                VirtualDisplayController.setUserControlling(false)
+            }
             updateKeepScreenOn()
             runCatching {
                 if (result.ok) {
@@ -873,6 +1064,15 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun requestStop(runId: String?) {
         if (runId == null || runs.get(runId) == null) {
+            val terminalDisplayed = displayedRun?.runId == runId && displayedRun?.session?.isTerminal == true
+            if (terminalDisplayed && guiControl.state.value.ownerRunId == null) {
+                if (guiControl.state.value.userPaused) {
+                    guiControl.resumeForUser()
+                    VirtualDisplayController.setUserControlling(false)
+                }
+                dismissAndStop()
+                return
+            }
             if (!guiControl.state.value.userPaused && displayedRun?.runId == runId &&
                 guiControl.state.value.ownerRunId == null) dismissAndStop()
             return
@@ -957,6 +1157,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun requestResume() {
         guiControl.resumeForUser()
+        if (displayedRun?.session?.isTerminal == true && runs.all().isEmpty()) {
+            dismissAndStop()
+        }
     }
 
     private fun requestSupplement(runId: String?, text: String) {
@@ -999,10 +1202,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun ensureOverlayVisible() {
+        if (isFluidCloudVirtualDisplayActive() && !overlayHost.isFluidCloudStageOpen) return
         overlayHost.showAmbient()
     }
 
     private fun syncActiveRunOverlayVisibility(run: RuntimeRunRegistry.Run?) {
+        if (isFluidCloudVirtualDisplayActive()) {
+            if (!overlayHost.isFluidCloudStageOpen) {
+                removeOverlayWindows()
+            }
+            return
+        }
         if (AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(
                 handoffSource = run?.request?.handoff?.source,
                 etaUiInForeground = MainActivity.isInForeground,
@@ -1017,6 +1227,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun handleEtaUiVisibilityChanged() {
         if (destroyed) return
+        if (isFluidCloudVirtualDisplayActive()) {
+            if (!overlayHost.isFluidCloudStageOpen) {
+                removeOverlayWindows()
+            }
+            publishExecutionState()
+            return
+        }
         val run = displayedRun ?: return
         val suppress = AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(
             handoffSource = run.request.handoff?.source,
@@ -1096,6 +1313,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun publishExecutionState() {
+        syncVirtualDisplayPresentation()
         val guiState = guiControl.state.value
         val activeRuns = runs.all().filterNot { it.session.isTerminal }
         val visibleRuns = activeRuns.filterNot { isSilentScheduledRun(it.request) }
@@ -1116,15 +1334,32 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val archive = handoff
             ?.takeIf { it.source != AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
             ?.let { item -> AgentExternalArchivePayload.from(item.payload)?.conversationKey?.let { item.source to it } }
-        val suppressLiveUpdate = AgentOverlayVisibilityPolicy.shouldSuppressLiveUpdate(
-            capsuleVisible = overlayHost.isCapsuleVisible,
-            resultCardVisible = overlayHost.isResultCardVisible,
-            virtualDisplayActive = overlayHost.virtualDisplayActive,
-            hasActiveGuiOwner = owner != null && !owner.session.isTerminal,
-            allActiveRunsSilent = allActiveRunsSilent,
-            targetRunUsedGuiOverlay = targetRun?.hasUsedGuiOverlay == true,
-            targetRunFinalizing = targetRun?.isEnding == true,
-        )
+        val snapshot = overlayHost.virtualDisplaySnapshot
+        val mode = Prefs.virtualDisplayPresentationMode()
+        val availability = VirtualDisplayFluidCloud.availability(this)
+        val dismissed = VirtualDisplayFluidCloudFallbackState.isDismissed(snapshot)
+        val stageOpen = overlayHost.isFluidCloudStageOpen
+        val fluidCloudVirtualDisplay = !stageOpen &&
+            VirtualDisplayPresentationPolicy.shouldUseFluidCloudForVirtualDisplay(
+                mode = mode,
+                virtualDisplayActive = snapshot.active,
+                availability = availability,
+                dismissedForSession = dismissed,
+            )
+        val suppressLiveUpdate = if (stageOpen) {
+            // 临时展开舞台期间流体云让位：撤销提升，收起后恢复。
+            true
+        } else {
+            VirtualDisplayPresentationPolicy.shouldSuppressLiveUpdate(
+                mode = mode,
+                virtualDisplayActive = snapshot.active,
+                availability = availability,
+                dismissedForSession = dismissed,
+                capsuleVisible = overlayHost.isCapsuleVisible,
+                resultCardVisible = overlayHost.isResultCardVisible,
+            )
+        }
+        val virtualDisplayNotice = if (fluidCloudVirtualDisplay) VirtualDisplayNotice.from(snapshot) else null
         AgentExecutionService.updateRunStatus(
             this,
             if (allActiveRunsSilent) null else status,
@@ -1134,6 +1369,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             archivedKey = archive?.second.orEmpty(),
             taskTitle = targetRun?.request?.let(::executionTaskTitle).orEmpty(),
             suppressLiveUpdate = suppressLiveUpdate,
+            virtualDisplay = virtualDisplayNotice,
         )
     }
 
@@ -1224,8 +1460,23 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun enterFinalState(finalState: AgentOverlayState) {
         overlayHost.overlayState = finalState
 
+        // 流体云模式下没有结果卡片/悬浮窗承接：run 终态立即释放虚拟屏、清理临时舞台并撤下流体云通知。
+        if (isFluidCloudVirtualDisplayActive()) {
+            overlayHost.dismissFluidCloudStage()
+            overlayHost.resetExpansion()
+            removeOverlayWindows()
+            if (overlayHost.virtualDisplaySnapshot.materializingToMain) {
+                // 移交主屏进行中：保留“正在移交主屏”通知，待 handoff 完成释放虚拟屏后由 snapshot Inactive 收尾。
+                publishExecutionState()
+            } else {
+                dismissAndStop()
+            }
+            return
+        }
+
         val run = displayedRun
-        if (AgentOverlayVisibilityPolicy.shouldShowResultCard(
+        val stopped = finalState.status == AgentOverlayStatus.Stopped
+        if (!stopped && AgentOverlayVisibilityPolicy.shouldShowResultCard(
                 hasExecutedForegroundTool = run?.hasExecutedForegroundTool == true,
                 handoffSource = run?.request?.handoff?.source,
                 etaUiInForeground = MainActivity.isInForeground,
@@ -1251,20 +1502,42 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun dismissAndStop() {
         // stopSelf 不会销毁仍被客户端绑定的服务；窗口关闭后不再保留完整请求与结果历史。
+        val endedRunId = displayedRun?.runId
         displayedRun?.completedContext = null
         displayedRun = null
         removeOverlayWindows()
-        if (runs.all().isEmpty() && !guiControl.state.value.userPaused) {
-            if (!guiOwnedOutsideRuntime()) VirtualDisplayController.release(this)
-            stopSelf()
-        } else {
-            publishExecutionState()
+        val guiState = guiControl.state.value
+        val otherRuntimeOwnsGui = guiState.ownerRunId != null &&
+            guiState.ownerRunId != endedRunId &&
+            runs.get(guiState.ownerRunId) != null
+        if (!guiState.userPaused && !otherRuntimeOwnsGui) {
+            releaseVirtualDisplayIfUnowned(endedRunId)
         }
+        // 即使服务仍被客户端绑定（stopSelf 暂不销毁），也要立即刷新执行状态以撤下残留通知。
+        publishExecutionState()
+        if (runs.all().isEmpty() && !guiState.userPaused) stopSelf()
+    }
+
+    /**
+     * 释放虚拟屏并把 overlayHost 与展示缓存同步为 Inactive，避免控制器异步回收前
+     * 通知刷新仍按“虚拟屏活动”发布；释放本身幂等，重复调用安全。
+     */
+    private fun releaseVirtualDisplayIfUnowned(endedRunId: String? = null) {
+        if (guiOwnedOutsideRuntime(endedRunId)) return
+        val inactive = VirtualDisplaySnapshot.Inactive
+        overlayHost.updateVirtualDisplay(inactive)
+        lastVirtualDisplayDiscrete = VirtualDisplayDiscreteState.from(inactive)
+        lastPresentationSignature = null
+        lastFluidCloudPresentationActive = false
+        VirtualDisplayFluidCloudFallbackState.clear()
+        VirtualDisplayController.release(this)
     }
 
     /** 手机操作权在本服务之外的运行手中（Eta MCP 服务的外部会话）时，虚拟屏归它使用，不能随本服务回收。 */
-    private fun guiOwnedOutsideRuntime(): Boolean =
-        guiControl.state.value.ownerRunId?.let { runs.get(it) == null } == true
+    private fun guiOwnedOutsideRuntime(ignoredOwnerRunId: String? = null): Boolean =
+        guiControl.state.value.ownerRunId
+            ?.takeIf { it != ignoredOwnerRunId }
+            ?.let { runs.get(it) == null } == true
 
     private fun removeOverlayWindows() {
         mainHandler.removeCallbacksAndMessages(hideToken)
@@ -1289,7 +1562,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun currentRuntimePermissions(): AgentRuntimePolicy.Permissions =
         AgentRuntimePolicy.permissions(
-            Prefs.localAgentPreferences()
+            Prefs.localAgentPreferences(),
+            io.github.qilaiwing.eta.agent.inspect.AppInspectPreferences.config(this),
         )
 
     companion object {
@@ -1305,6 +1579,23 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             instance.mainHandler.post { instance.handleEtaUiVisibilityChanged() }
         }
 
+        /** 流体云通知点击入口请求展开现有悬浮窗舞台；结果通过回调返回，失败时由入口页回退会话。 */
+        internal fun requestOpenVirtualDisplayStage(onResult: (Boolean) -> Unit) {
+            val instance = activeInstance
+            if (instance == null) {
+                Handler(Looper.getMainLooper()).post { onResult(false) }
+                return
+            }
+            instance.mainHandler.post {
+                if (instance.destroyed) onResult(false) else onResult(instance.openVirtualDisplayStage())
+            }
+        }
+
+        internal fun onVirtualDisplayFluidCloudDismissed() {
+            val instance = activeInstance ?: return
+            instance.mainHandler.post { instance.handleVirtualDisplayFluidCloudDismissed() }
+        }
+
         private const val ACTION_KEEP_ALIVE = "io.github.qilaiwing.eta.agent.runtime.KEEP_ALIVE"
         private const val WAKE_LOCK_TAG = "Eta:AgentRun"
         private const val LEGACY_STOPPED_ERROR = "已停止"
@@ -1313,6 +1604,27 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         private const val RESULT_REVIEW_DELAY_MS = 120_000L
         private const val RESULT_OPEN_REQUEST_CODE = 1108
         private const val MAX_ARCHIVED_USER_IMAGE_PREVIEWS = 4
+    }
+
+    private data class VirtualDisplayDiscreteState(
+        val active: Boolean,
+        val displayId: Int,
+        val appName: String,
+        val packageName: String,
+        val userControlling: Boolean,
+        val materializingToMain: Boolean,
+    ) {
+        companion object {
+            fun from(snapshot: VirtualDisplaySnapshot): VirtualDisplayDiscreteState =
+                VirtualDisplayDiscreteState(
+                    active = snapshot.active,
+                    displayId = snapshot.displayId,
+                    appName = snapshot.appName,
+                    packageName = snapshot.packageName,
+                    userControlling = snapshot.userControlling,
+                    materializingToMain = snapshot.materializingToMain,
+                )
+        }
     }
 
     private class RuntimeConfigUnavailableException : IllegalStateException()

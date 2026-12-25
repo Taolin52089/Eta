@@ -27,6 +27,11 @@ import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.qilaiwing.eta.agent.accessibility.AgentAccessibilityService
+import io.github.qilaiwing.eta.agent.device.RootAccess
+import io.github.qilaiwing.eta.agent.inspect.AppInspectConfig
+import io.github.qilaiwing.eta.agent.inspect.AppInspectPreferences
+import io.github.qilaiwing.eta.agent.inspect.AppInspectTier
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayPresentationMode
 import io.github.qilaiwing.eta.agent.voice.AssistantRoleHelper
 import io.github.qilaiwing.eta.config.PowerAssistantTarget
 import io.github.qilaiwing.eta.config.Prefs
@@ -198,6 +203,27 @@ private fun SettingsPageContent(
         mutableStateOf(Prefs.cachedRemotePreferencesForUi(EtaApp.serviceInstance))
     }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
+    val rootState by RootAccess.state.collectAsStateWithLifecycle()
+    val appInspectPrefs = remember(context.applicationContext) {
+        AppInspectPreferences.preferences(context)
+    }
+    var appInspectConfig by remember(appInspectPrefs) {
+        mutableStateOf(AppInspectConfig.fromPreferences(appInspectPrefs))
+    }
+    DisposableEffect(appInspectPrefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            appInspectConfig = AppInspectConfig.fromPreferences(appInspectPrefs)
+        }
+        appInspectPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { appInspectPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val appInspectSummary = when {
+        !appInspectConfig.enabled -> stringResource(R.string.app_inspect_status_disabled)
+        !rootState.isGranted -> stringResource(R.string.app_inspect_status_root_required)
+        appInspectConfig.effectiveTier == AppInspectTier.ADVANCED ->
+            stringResource(R.string.app_inspect_status_enabled_advanced)
+        else -> stringResource(R.string.app_inspect_status_enabled_standard)
+    }
     val pickerState = remember(providers, selectedProviderId, selectedModelId) {
         AgentModelPickerProjector.project(providers, selectedProviderId, selectedModelId)
     }
@@ -224,15 +250,49 @@ private fun SettingsPageContent(
     var savedDefaultEffort by remember(agentPrefs) {
         mutableStateOf(Prefs.defaultReasoningEffort(agentPrefs))
     }
+    var virtualDisplayPresentationMode by remember(agentPrefs) {
+        mutableStateOf(Prefs.virtualDisplayPresentationMode(agentPrefs))
+    }
     DisposableEffect(agentPrefs) {
         val targetPrefs = agentPrefs ?: return@DisposableEffect onDispose {}
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { changedPrefs, key ->
-            if (key == Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT) {
-                savedDefaultEffort = Prefs.defaultReasoningEffort(changedPrefs)
+            when (key) {
+                Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT -> {
+                    savedDefaultEffort = Prefs.defaultReasoningEffort(changedPrefs)
+                }
+                Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE -> {
+                    virtualDisplayPresentationMode = Prefs.virtualDisplayPresentationMode(changedPrefs)
+                }
             }
         }
         targetPrefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { targetPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val virtualDisplayPresentationModes = VirtualDisplayPresentationMode.entries
+    val virtualDisplayPresentationItems = listOf(
+        stringResource(R.string.settings_virtual_display_mode_fluid_cloud),
+        stringResource(R.string.settings_virtual_display_mode_floating_overlay),
+    )
+    val onVirtualDisplayPresentationSelect: (Int) -> Unit = { index ->
+        val mode = virtualDisplayPresentationModes.getOrNull(index)
+        val targetPrefs = agentPrefs
+        if (mode != null && targetPrefs != null) {
+            if (putStringSync(
+                    prefs = targetPrefs,
+                    key = Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE,
+                    value = mode.wireValue,
+                )
+            ) {
+                virtualDisplayPresentationMode = mode
+                Prefs.reconcileAgentPreferences(EtaApp.serviceInstance)
+            } else {
+                Toast.makeText(
+                    context.applicationContext,
+                    context.getString(R.string.settings_write_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
     }
     val effectiveSelectedEffort = remember(effectiveCapabilities, savedDefaultEffort) {
         effectiveCapabilities?.normalize(savedDefaultEffort) ?: ReasoningEffort.DEFAULT
@@ -287,6 +347,7 @@ private fun SettingsPageContent(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshSystemStatuses()
+                appInspectConfig = AppInspectConfig.fromPreferences(appInspectPrefs)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -537,6 +598,12 @@ private fun SettingsPageContent(
                     holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.WebToolsSettings),
                 )
                 ArrowPreference(
+                    title = stringResource(R.string.app_inspect_settings_title),
+                    summary = appInspectSummary,
+                    onClick = { onNavigate(AppRoute.AppInspectSettings) },
+                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.AppInspectSettings),
+                )
+                ArrowPreference(
                     title = stringResource(R.string.image_gen_settings_title),
                     onClick = { onNavigate(AppRoute.ImageGenSettings) },
                     holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.ImageGenSettings),
@@ -548,6 +615,16 @@ private fun SettingsPageContent(
                     summary = stringResource(R.string.settings_virtual_display_summary),
                     key = Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED,
                     history = enhancementHistory,
+                )
+                GlassDropdownPreference(
+                    title = stringResource(R.string.settings_virtual_display_mode_title),
+                    items = virtualDisplayPresentationItems,
+                    selectedIndex = virtualDisplayPresentationModes
+                        .indexOf(virtualDisplayPresentationMode)
+                        .coerceAtLeast(0),
+                    backdrop = currentGlassOverlayBackdrop(),
+                    enabled = agentPrefs != null,
+                    onSelectedIndexChange = onVirtualDisplayPresentationSelect,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.ui_linux_tool_environment_314d22),
@@ -855,6 +932,7 @@ private fun AppRoute.settingsMasterEntry(): AppRoute? = when (this) {
 
     AppRoute.Tools -> AppRoute.Tools
     AppRoute.WebToolsSettings -> AppRoute.WebToolsSettings
+    AppRoute.AppInspectSettings -> AppRoute.AppInspectSettings
 
     AppRoute.ImageGenSettings,
     AppRoute.ImageGenGallery,

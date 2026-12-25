@@ -1,25 +1,21 @@
 package io.github.qilaiwing.eta.ui.model
 
+import io.github.qilaiwing.eta.agent.userform.UserFormLiveState
 import io.github.qilaiwing.eta.data.model.ReasoningEffort
 
-sealed interface AgentHomeAction {
+internal sealed interface AgentHomeAction {
     data object LoadEarlierMessages : AgentHomeAction
     data class HistoryViewportChanged(val atLatest: Boolean) : AgentHomeAction
     data object RetryConversationLoad : AgentHomeAction
     data object CompactContext : AgentHomeAction
     data class ReasoningEffortChanged(val effort: ReasoningEffort) : AgentHomeAction
     data class ModelSelected(val modelId: String) : AgentHomeAction
-    data class InsertDraft(val text: String) : AgentHomeAction
-    data object ScrollChatToBottom : AgentHomeAction
-    data object OpenSkillsDock : AgentHomeAction
-    data object OpenTasksDock : AgentHomeAction
-    data object OpenMemoryDock : AgentHomeAction
-    data object OpenLibraryDock : AgentHomeAction
     data class SubmitMessage(val text: String) : AgentHomeAction
     data class InterruptAndSubmitMessage(val text: String) : AgentHomeAction
     data class SteerQueuedMessage(val id: String) : AgentHomeAction
     data class RecallQueuedMessage(val id: String, val currentDraftText: String) : AgentHomeAction
     data class RemoveQueuedMessage(val id: String) : AgentHomeAction
+    data class ResolveUserForm(val resolved: UserFormLiveState) : AgentHomeAction
     data object StopRun : AgentHomeAction
     data class ImageAttached(val uri: String) : AgentHomeAction
     data class RemoveImage(val id: String) : AgentHomeAction

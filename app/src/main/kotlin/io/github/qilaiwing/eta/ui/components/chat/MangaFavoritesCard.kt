@@ -323,6 +323,7 @@ internal fun MangaFavoritesCardHost(
                     batchIndex = currentBatch,
                     hasMore = hasMore,
                     totalCount = totalCount,
+                    batchSize = pagingMeta?.batchSize ?: MangaPagingMeta.DEFAULT_BATCH_SIZE,
                     assistantOverlay = assistantOverlay,
                     module = DimensionCardModule.MANGA,
                     batchLoading = loadingList,

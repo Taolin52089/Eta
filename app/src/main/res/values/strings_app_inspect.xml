@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App Inspector (ported/adapted from eta-flat, GPL-3.0) -->
+    <string name="tool_app_inspect">App Inspector</string>
+    <string name="tool_app_inspect_description">Root required. Reads the current page content of apps on the allowlist when accessibility cannot, extracts loaded lists, and optionally inspects runtime objects. Password fields are always hidden; secure windows follow your privacy options.</string>
+    <string name="trace_arg_app_inspect_view_tree">Read current page</string>
+    <string name="trace_arg_app_inspect_extract_list">Extract list items</string>
+    <string name="trace_arg_app_inspect_object">Inspect runtime object</string>
+    <string name="trace_arg_app_inspect_find">Search app memory</string>
+    <string name="trace_res_app_inspect_list">Extracted %1$d list items</string>
+    <string name="trace_res_app_inspect_tree">Read %1$d page elements</string>
+    <string name="trace_res_app_inspect_instances">Found %1$d matches</string>
+    <string name="trace_res_app_inspect_object">Inspected runtime object</string>
+
+    <string name="app_inspect_settings_title">App Inspector</string>
+    <string name="app_inspect_status_disabled">Off</string>
+    <string name="app_inspect_status_enabled_standard">On · Standard mode</string>
+    <string name="app_inspect_status_enabled_advanced">On · Advanced mode</string>
+    <string name="app_inspect_status_root_required">Root required</string>
+    <string name="app_inspect_group_general">Status</string>
+    <string name="app_inspect_enable_title">Enable App Inspector</string>
+    <string name="app_inspect_enable_summary">Let the assistant read the current page of apps on the allowlist when accessibility cannot. Requires Root.</string>
+    <string name="app_inspect_root_required_toast">App Inspector requires Root access</string>
+    <string name="app_inspect_root_missing_notice">Root access is not granted. App Inspector needs Root to read pages of other apps.</string>
+    <string name="app_inspect_root_ready_notice">Root ready · %1$s</string>
+    <string name="app_inspect_engine_ready">Reader ready</string>
+    <string name="app_inspect_engine_missing">Reader missing</string>
+    <string name="app_inspect_group_tier">Mode</string>
+    <string name="app_inspect_tier_standard_title">Standard mode</string>
+    <string name="app_inspect_tier_standard_summary">Read the current page and loaded lists of apps on the allowlist. Password fields are always hidden and secure windows are blocked.</string>
+    <string name="app_inspect_tier_advanced_title">Advanced mode</string>
+    <string name="app_inspect_tier_advanced_summary">Also inspect app memory objects and search loaded data of apps on the allowlist. Can see more private content; needs confirmation.</string>
+    <string name="app_inspect_advanced_risk_hint">Advanced mode needs risk confirmation before it can be used.</string>
+    <string name="app_inspect_advanced_active_notice">Advanced mode is on. Check the privacy options below.</string>
+    <string name="app_inspect_group_privacy">Privacy &amp; Safety</string>
+    <string name="app_inspect_redact_sensitive_title">Hide sensitive fields</string>
+    <string name="app_inspect_redact_sensitive_summary_std">Locked on in Standard mode: tokens, cookies and passwords are hidden automatically.</string>
+    <string name="app_inspect_redact_sensitive_summary_adv">Hide tokens, cookies, secrets and other sensitive fields. Password fields are always hidden.</string>
+    <string name="app_inspect_allow_secure_title">Allow secure windows</string>
+    <string name="app_inspect_allow_secure_summary_std">Blocked in Standard mode. Secure windows are screens the system blocks from screenshots and screen recording (FLAG_SECURE).</string>
+    <string name="app_inspect_allow_secure_summary_adv">Allow reading windows that the system blocks from screenshots and screen recording (FLAG_SECURE). Use with caution.</string>
+    <string name="app_inspect_allowlist_label">Allowlist (apps allowed to inspect)</string>
+    <string name="app_inspect_packages_saved">Allowlist saved</string>
+    <string name="app_inspect_privacy_footer">Password fields are always hidden in both modes. Standard mode also blocks secure windows and hides sensitive fields.</string>
+    <string name="app_inspect_privacy_footer_advanced">Password fields are always hidden. Secure-window access, sensitive-field hiding and the allowlist follow the options above.</string>
+    <string name="app_inspect_group_calibration">Compatibility Check</string>
+    <string name="app_inspect_calibration_cached">Compatibility check ready</string>
+    <string name="app_inspect_calibration_not_run">Not checked yet. It is prepared automatically on first use.</string>
+    <string name="app_inspect_calibrating">Checking…</string>
+    <string name="app_inspect_run_calibration">Run compatibility check</string>
+    <string name="app_inspect_calibration_success">Check passed. Ready to use.</string>
+    <string name="app_inspect_calibration_failed">Check failed: %1$s</string>
+    <string name="app_inspect_risk_dialog_title">Turn on Advanced mode?</string>
+    <string name="app_inspect_risk_dialog_summary">Advanced mode can read more private data from running apps. Please review:</string>
+    <string name="app_inspect_risk_dialog_bullets">• Can inspect internal app objects and memory, not only what is on screen.\n• If you relax the options below, it may see tokens, cookies, account details or content in secure windows.\n• Extracted data is sent to the AI model provider you configured.\n• Password fields stay hidden, but you are responsible for what you choose to inspect and share.</string>
+    <string name="app_inspect_risk_dialog_confirm">Agree</string>
+
+    <!-- Allowlist picker -->
+    <string name="app_inspect_allowlist_summary">All apps are blocked by default. Only apps on the allowlist can be inspected.</string>
+    <string name="app_inspect_allowlist_empty_warning">Allowlist is empty. No apps will be inspected.</string>
+    <string name="app_inspect_list_choose">Choose apps</string>
+    <string name="app_inspect_list_clear">Clear</string>
+    <string name="app_inspect_picker_title">Choose allowed apps</string>
+    <string name="app_inspect_picker_desc">Select apps allowed to be inspected (all others are blocked by default)</string>
+    <string name="app_inspect_picker_search_hint">Search app name or package</string>
+    <string name="app_inspect_picker_clear_search">Clear search</string>
+    <string name="app_inspect_picker_filter_all">All</string>
+    <string name="app_inspect_picker_filter_user">User apps</string>
+    <string name="app_inspect_picker_filter_system">System apps</string>
+    <string name="app_inspect_picker_filter_selected">Selected</string>
+    <string name="app_inspect_picker_actions_button">More actions</string>
+    <string name="app_inspect_picker_select_all_visible">Select visible</string>
+    <string name="app_inspect_picker_invert_visible">Invert visible</string>
+    <string name="app_inspect_picker_clear_selection">Clear</string>
+    <string name="app_inspect_picker_selected_count">Selected %1$d · Showing %2$d</string>
+    <string name="app_inspect_picker_scope_hint">Bulk actions apply to visible results only.</string>
+    <string name="app_inspect_picker_loading">Loading installed apps…</string>
+    <string name="app_inspect_picker_empty">No matching apps</string>
+    <string name="app_inspect_picker_empty_all">No installed apps found</string>
+    <string name="app_inspect_picker_load_failed">Could not load installed apps</string>
+    <string name="app_inspect_picker_retry">Retry</string>
+    <string name="app_inspect_picker_confirm_count">Confirm (%1$d)</string>
+    <string name="app_inspect_picker_cancel">Cancel</string>
+</resources>

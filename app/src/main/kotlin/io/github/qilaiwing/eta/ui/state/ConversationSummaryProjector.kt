@@ -55,7 +55,7 @@ internal class ConversationSummaryProjector(
                 },
             )
             .map { (id, state) ->
-                val lastMessage = state.messages.lastOrNull()
+                val lastMessage = state.messages.lastOrNull { it !is UserMessageUi || !it.hiddenFromUi }
                 ConversationSummaryUi(
                     id = id,
                     title = titles[id].orEmpty().ifBlank {

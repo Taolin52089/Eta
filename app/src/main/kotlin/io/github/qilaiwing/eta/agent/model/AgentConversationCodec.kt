@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.agent.model
 
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolCatalog
 import io.github.qilaiwing.eta.agent.model.provider.AgentModelClient
 import java.io.InputStream
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -17,6 +18,8 @@ import org.json.JSONTokener
  */
 internal object AgentConversationCodec {
     const val IMAGE_OMITTED_TEXT = "[图片观察已在当前回合使用，未写入持久会话]"
+    const val APP_INSPECT_REDACTED_ARGUMENTS = "{\"redacted\":true}"
+    const val APP_INSPECT_RESULT_OMITTED = "[app_inspect 结果已省略，未写入持久会话]"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -24,7 +27,7 @@ internal object AgentConversationCodec {
     }
 
     fun encodeTranscriptForStorage(messages: List<AgentModelClient.ConversationMessage>): String =
-        json.encodeToString(messages.map(::sanitizeMessage))
+        json.encodeToString(redactSensitiveConversationMessages(messages.map(::sanitizeMessage)))
 
     fun encodeConversationCheckpoint(messages: List<AgentModelClient.ConversationMessage>): String =
         encodeTranscriptForStorage(messages)
@@ -178,9 +181,98 @@ internal object AgentConversationCodec {
         startIndex: Int = 0,
     ): List<AgentModelClient.ConversationMessage> {
         if (startIndex >= messages.size) return emptyList()
+        val appInspectIds = appInspectCallIds(messages)
         return buildList {
             for (index in startIndex until messages.size) {
-                add(durableMessage(messages[index]))
+                add(durableMessage(redactSensitiveAgentMessage(messages[index], appInspectIds)))
+            }
+        }
+    }
+
+    /**
+     * 返回已脱敏的 AgentMessage 副本：app_inspect 工具调用参数替换为 {"redacted":true}，
+     * 对应工具结果替换为省略文本并丢弃图片。当前轮模型上下文仍使用原始消息，仅在
+     * 持久化 / 压缩缓存前缀复用 / 子代理转录前调用。
+     */
+    fun redactSensitiveAgentMessages(messages: List<AgentMessage>): List<AgentMessage> {
+        val appInspectIds = appInspectCallIds(messages)
+        if (appInspectIds.isEmpty() && messages.none { message ->
+                message is AgentMessage.ToolResult && message.toolName == AppInspectToolCatalog.TOOL_NAME
+            }
+        ) {
+            return messages
+        }
+        return messages.map { message -> redactSensitiveAgentMessage(message, appInspectIds) }
+    }
+
+    private fun appInspectCallIds(messages: List<AgentMessage>): Set<String> = buildSet {
+        for (message in messages) {
+            if (message !is AgentMessage.Assistant) continue
+            for (call in message.toolCalls) {
+                if (call.name == AppInspectToolCatalog.TOOL_NAME) add(call.id)
+            }
+        }
+    }
+
+    private fun appInspectCallIdsFromConversation(messages: List<AgentModelClient.ConversationMessage>): Set<String> = buildSet {
+        for (message in messages) {
+            if (message.role != "assistant" || message.toolCallsJson.isBlank()) continue
+            if (!message.toolCallsJson.contains(AppInspectToolCatalog.TOOL_NAME)) continue
+            for (call in parseToolCallsJson(message.toolCallsJson)) {
+                if (call.name == AppInspectToolCatalog.TOOL_NAME) add(call.id)
+            }
+        }
+    }
+
+    private fun redactSensitiveAgentMessage(
+        message: AgentMessage,
+        appInspectIds: Set<String>,
+    ): AgentMessage = when (message) {
+        is AgentMessage.Assistant -> {
+            var changed = false
+            val blocks = message.blocks.map { block ->
+                if (block is AgentAssistantBlock.ToolCall &&
+                    (block.name == AppInspectToolCatalog.TOOL_NAME || block.id in appInspectIds)
+                ) {
+                    changed = true
+                    block.copy(argumentsJson = APP_INSPECT_REDACTED_ARGUMENTS)
+                } else {
+                    block
+                }
+            }
+            if (changed) message.copy(blocks = blocks) else message
+        }
+        is AgentMessage.ToolResult -> {
+            if (message.toolName == AppInspectToolCatalog.TOOL_NAME || message.toolCallId in appInspectIds) {
+                message.copy(
+                    content = APP_INSPECT_RESULT_OMITTED,
+                    images = emptyList(),
+                    isError = false,
+                )
+            } else {
+                message
+            }
+        }
+        is AgentMessage.System,
+        is AgentMessage.User,
+        -> message
+    }
+
+    private fun redactSensitiveConversationMessages(
+        messages: List<AgentModelClient.ConversationMessage>,
+    ): List<AgentModelClient.ConversationMessage> {
+        val appInspectIds = appInspectCallIdsFromConversation(messages)
+        if (appInspectIds.isEmpty()) return messages
+        return messages.map { message ->
+            when {
+                message.role == "assistant" && message.toolCallsJson.isNotBlank() -> message.copy(
+                    toolCallsJson = redactAppInspectToolCallsJson(message.toolCallsJson),
+                )
+                message.role == "tool" && message.toolCallId in appInspectIds -> message.copy(
+                    content = APP_INSPECT_RESULT_OMITTED,
+                    contentJson = "",
+                )
+                else -> message
             }
         }
     }
@@ -308,10 +400,26 @@ internal object AgentConversationCodec {
             toolCallsJson = sanitizeToolCallsJson(message.toolCallsJson),
         )
 
+    /** app_inspect 原始参数不得落入持久 transcript。 */
+    private fun redactAppInspectToolCallsJson(raw: String): String {
+        if (raw.isBlank() || !raw.contains(AppInspectToolCatalog.TOOL_NAME)) return raw
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return raw
+        var modified = false
+        for (index in 0 until array.length()) {
+            val call = array.optJSONObject(index) ?: continue
+            val fn = call.optJSONObject("function") ?: continue
+            if (fn.optString("name") != AppInspectToolCatalog.TOOL_NAME) continue
+            fn.put("arguments", APP_INSPECT_REDACTED_ARGUMENTS)
+            modified = true
+        }
+        return if (modified) array.toString() else raw
+    }
+
     /** 防止生图工具调用误传内联 data URL 或原始本地文件路径落入持久 transcript。 */
     private fun sanitizeToolCallsJson(raw: String): String {
-        if (raw.isBlank() || !raw.contains("generate_image")) return raw
-        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return raw
+        val appInspectRedacted = redactAppInspectToolCallsJson(raw)
+        if (appInspectRedacted.isBlank() || !appInspectRedacted.contains("generate_image")) return appInspectRedacted
+        val array = runCatching { JSONArray(appInspectRedacted) }.getOrNull() ?: return appInspectRedacted
         var modified = false
         for (index in 0 until array.length()) {
             val call = array.optJSONObject(index) ?: continue
@@ -344,7 +452,7 @@ internal object AgentConversationCodec {
                 modified = true
             }
         }
-        return if (modified) array.toString() else raw
+        return if (modified) array.toString() else appInspectRedacted
     }
 
     private fun sanitizeContentJson(raw: String): String {

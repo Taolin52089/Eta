@@ -177,7 +177,7 @@ internal data class PixivPagingMeta(
     )
 
     companion object {
-        const val DEFAULT_BATCH_SIZE = 10
+        const val DEFAULT_BATCH_SIZE = 18
     }
 }
 
@@ -221,14 +221,14 @@ internal data class PixivActivityPayload(
         var current = copy(paging = paging?.normalized())
         if (current.encodedByteSize() <= maxBytes) return current
 
-        // 第 1 步：裁减列表项标签、标题长度与简介
+        // 第 1 步：裁减列表项标签、标题长度与简介（列表牌堆仅展示标题/作者/缩略图/角标，优先保住 18 张牌面）
         current = current.copy(
             items = current.items.map { item ->
                 item.copy(
-                    title = item.title.take(64),
-                    userName = item.userName.take(36),
+                    title = item.title.take(48),
+                    userName = item.userName.take(24),
                     caption = "",
-                    tags = item.tags.take(3).map { it.take(24) },
+                    tags = emptyList(),
                     previewUrl = "",
                 )
             },

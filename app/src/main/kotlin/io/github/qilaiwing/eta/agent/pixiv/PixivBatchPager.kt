@@ -14,7 +14,7 @@ internal data class PixivBatchResult(
 /**
  * Pixiv 客户端两级分页器（零 LLM Token）：
  * - 一级：Pixiv App API 页（每页约 30 项），以仓库级 LRU 缓存最近 [MAX_CACHED_API_PAGES] 页；
- * - 二级：前端卡片每批展示 [PixivPagingMeta.DEFAULT_BATCH_SIZE]（10）项，批内切换 0 网络请求，
+ * - 二级：前端卡片每批展示 [PixivPagingMeta.DEFAULT_BATCH_SIZE]（18）项，批内切换 0 网络请求，
  *   跨页时静默请求下一页（bookmarks 自动沿用 `max_bookmark_id` 游标），并严格执行 `hideR18` 与 `hideAi` 双重过滤。
  */
 internal class PixivBatchPager(

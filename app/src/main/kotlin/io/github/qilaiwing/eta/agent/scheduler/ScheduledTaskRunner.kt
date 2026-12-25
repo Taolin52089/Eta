@@ -572,6 +572,9 @@ internal object ScheduledTaskRunner {
             deviceSensitiveReadTools = globalDeviceSensitiveReadTools && task.capabilities.deviceReadTools,
             deviceSensitiveActionTools = globalDeviceSensitiveActionTools && task.capabilities.deviceActionTools,
             subagentTools = globalSubagentTools,
+            // 应用透视仅限主会话，定时任务一律不暴露。
+            appInspectTools = false,
+            appInspectAdvanced = false,
         )
     }
 

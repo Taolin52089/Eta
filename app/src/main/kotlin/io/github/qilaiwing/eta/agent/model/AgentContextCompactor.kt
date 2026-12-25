@@ -103,7 +103,10 @@ internal class AgentContextCompactor(
                     add(stripScreenContext(item))
                 }
             }
-            messageProjector?.invoke(rawPrefix) ?: rawPrefix
+            // 缓存复用前缀同样先脱敏：app_inspect 原始参数/结果不得进入摘要请求或摘要输出。
+            val redactedPrefix = AgentConversationCodec.redactSensitiveAgentMessages(rawPrefix)
+            val projected = messageProjector?.invoke(redactedPrefix) ?: redactedPrefix
+            AgentConversationCodec.redactSensitiveAgentMessages(projected)
         } else {
             null
         }

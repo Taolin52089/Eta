@@ -15,6 +15,8 @@ class AppearanceSettingsTest {
         assertTrue(settings.progressiveBlurEnabled)
         assertTrue(settings.swipeDismissEnabled)
         assertTrue(settings.predictiveBackEnabled)
+        assertTrue(settings.showAssistantBubble)
+        assertTrue(settings.showThinkingProcess)
     }
 
     @Test

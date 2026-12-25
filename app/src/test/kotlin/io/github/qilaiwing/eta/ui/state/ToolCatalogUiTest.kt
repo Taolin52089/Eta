@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.state
 
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Annotation
 import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
 import top.yukonga.miuix.kmp.icon.symbol.Maintenance
@@ -59,6 +60,14 @@ class ToolCatalogUiTest {
         assertEquals(MiuixIcons.Symbol.Document, iconForTool("fetch_url"))
         assertEquals(MiuixIcons.Symbol.MoreConnections, iconForTool("mcp_server_search_012345"))
         assertEquals(MiuixIcons.Symbol.Maintenance, iconForTool("unknown_tool"))
+    }
+
+    @Test
+    fun askUserQuestionHasDedicatedIconDisplayNameAndToggleCard() {
+        assertEquals(MiuixIcons.Symbol.Annotation, iconForTool("ask_user_question"))
+        assertEquals(R.string.tool_ask_user_question, toolDisplayNameResource("ask_user_question"))
+        val cards = buildToolsState(RuntimeEnvironment.getApplication()).groups.flatMap { it.tools }
+        assertTrue(cards.any { it.id == "ask_user_question" })
     }
 
     @Test

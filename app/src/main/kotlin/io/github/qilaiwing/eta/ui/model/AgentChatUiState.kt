@@ -62,7 +62,13 @@ data class UserMessageUi(
     val content: String,
     val images: List<String> = emptyList(),
     val isEdited: Boolean = false,
+    /** 合成用户消息（如候选表单答案）只进入模型上下文/持久化历史，不在聊天气泡中渲染。 */
+    val hiddenFromUi: Boolean = false,
 ) : AgentChatMessageUi
+
+/** 聊天可见消息过滤：隐藏的合成用户消息仍保留在 state.messages 中用于轮次对齐与模型上下文。 */
+internal fun List<AgentChatMessageUi>.withoutHiddenUserMessages(): List<AgentChatMessageUi> =
+    filterNot { it is UserMessageUi && it.hiddenFromUi }
 
 @Immutable
 data class MessageSourceUi(
@@ -247,6 +253,8 @@ internal data class QueuedMessageUi(
     val pendingImages: List<PendingImageUi> = emptyList(),
     val pendingFileReferences: List<PendingFileReferenceUi> = emptyList(),
     val immediateInterrupt: Boolean = false,
+    /** 候选表单答案排队时不在输入栏队列条中暴露为用户可见消息。 */
+    val hiddenFromUi: Boolean = false,
 )
 
 @Immutable

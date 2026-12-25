@@ -82,6 +82,7 @@ import io.github.qilaiwing.eta.agent.overlay.AgentOverlayState
 import io.github.qilaiwing.eta.agent.overlay.OverlayAnchor
 import io.github.qilaiwing.eta.agent.overlay.OverlayDockEdge
 import io.github.qilaiwing.eta.agent.overlay.OverlayRect
+import io.github.qilaiwing.eta.agent.overlay.VirtualDisplayStageGeometry
 import io.github.qilaiwing.eta.agent.overlay.localizedText
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import kotlin.math.roundToInt
@@ -130,8 +131,10 @@ internal fun AgentOverlayCapsule(
     onFullscreenVirtualDisplay: () -> Unit = {},
     onTapVirtualCanvas: (Float, Float, Boolean) -> Unit = { _, _, _ -> },
     onSwipeVirtualCanvas: (Float, Float, Float, Float, Int) -> Unit = { _, _, _, _, _ -> },
+    fluidCloudStage: Boolean = false,
 ) {
     if (virtualDisplay.materializingToMain) return
+    val stagePalette = OverlayStagePalette.resolve(fluidCloudStage)
 
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
@@ -209,9 +212,24 @@ internal fun AgentOverlayCapsule(
 
     val vdActive = virtualDisplay.active
     val density = LocalDensity.current
-    val stageTargetWidthPx = with(density) {
-        (if (vdActive) StageCapsuleWidth else DefaultCapsuleWidth).roundToPx()
+    val virtualStageLayout = remember(
+        vdActive,
+        spatialState.viewport,
+        spatialState.metrics,
+        virtualDisplay.aspectRatio,
+    ) {
+        if (vdActive) {
+            VirtualDisplayStageGeometry.resolveLayout(
+                viewport = spatialState.viewport,
+                metrics = spatialState.metrics,
+                aspectRatio = virtualDisplay.aspectRatio,
+            )
+        } else {
+            null
+        }
     }
+    val stageTargetWidthPx = virtualStageLayout?.stageWidthPx?.roundToInt()?.coerceAtLeast(1)
+        ?: with(density) { DefaultCapsuleWidth.roundToPx() }
     val showStageContent = expanded || expandProgress > 0.003f
 
     val vesselShape = remember(spatialState, vdActive) {
@@ -222,8 +240,11 @@ internal fun AgentOverlayCapsule(
         )
     }
 
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
-    val borderBase = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+    val surfaceBg = stagePalette?.stageBackground
+        ?: MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
+    val borderBase = stagePalette?.let { palette ->
+        OverlayStageNativeChrome.darkStageBorder(accent, palette)
+    } ?: MiuixTheme.colorScheme.onSurface.copy(alpha = 0.09f)
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 展开态全屏微暗环境遮罩：点击舞台外任意空白区域平滑飞回停靠点。
@@ -232,7 +253,8 @@ internal fun AgentOverlayCapsule(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = 0.13f * expandProgress.coerceIn(0f, 1f) * (1f - clearance)
+                        alpha = OverlayStageNativeChrome.backdropAlpha(fluidCloudStage) *
+                            expandProgress.coerceIn(0f, 1f) * (1f - clearance)
                     }
                     .background(Color.Black)
                     .then(
@@ -282,10 +304,15 @@ internal fun AgentOverlayCapsule(
                         spatialState.anchor is OverlayAnchor.TopCenter && exp < 0.1f -> TransformOrigin(0.5f, 0f)
                         else -> TransformOrigin(0.5f, 0.5f)
                     }
-                    val elevationDp = lerp(10.dp, 3.dp, peek)
+                    val elevationDp = OverlayStageNativeChrome
+                        .shadowElevationDp(peek, fluidCloudStage = stagePalette != null)
+                        .dp
+                    val shadowColor = stagePalette?.let { palette ->
+                        OverlayStageNativeChrome.darkShadowColor(accent, palette.controlForeground)
+                    } ?: accent
                     shadowElevation = elevationDp.toPx()
-                    ambientShadowColor = accent
-                    spotShadowColor = accent
+                    ambientShadowColor = shadowColor
+                    spotShadowColor = shadowColor
                     shape = vesselShape
                     clip = true
                 }
@@ -298,7 +325,7 @@ internal fun AgentOverlayCapsule(
                         drawPath(
                             path = path,
                             color = borderBase,
-                            style = Stroke(width = 0.75.dp.toPx()),
+                            style = Stroke(width = OverlayStageNativeChrome.BorderWidthDp.dp.toPx()),
                         )
                     }
                 }
@@ -322,6 +349,7 @@ internal fun AgentOverlayCapsule(
                     statusText = statusText,
                     accent = accent,
                     virtualDisplay = virtualDisplay,
+                    palette = stagePalette,
                 )
             },
             miniContent = {
@@ -356,6 +384,7 @@ internal fun AgentOverlayCapsule(
                         supplementMode = supplementMode,
                         supplementText = supplementText,
                         virtualDisplay = virtualDisplay,
+                        virtualDisplayStageLayout = virtualStageLayout,
                         onHeaderClick = {
                             if (supplementMode) {
                                 leaveSupplementMode { onToggleExpanded() }
@@ -391,6 +420,7 @@ internal fun AgentOverlayCapsule(
                         onFullscreenVirtualDisplay = onFullscreenVirtualDisplay,
                         onTapVirtualCanvas = onTapVirtualCanvas,
                         onSwipeVirtualCanvas = onSwipeVirtualCanvas,
+                        fluidCloudStage = fluidCloudStage,
                     )
                 }
             } else {
@@ -578,6 +608,7 @@ private fun CollapsedCapsuleRow(
     statusText: String,
     accent: Color,
     virtualDisplay: VirtualDisplaySnapshot,
+    palette: OverlayStagePalette?,
 ) {
     Row(
         modifier = Modifier
@@ -591,8 +622,11 @@ private fun CollapsedCapsuleRow(
         OverlayPhaseIndicator(phase = state.phase, accent = accent)
         Spacer(Modifier.width(9.dp))
         Column(modifier = Modifier.weight(1f)) {
-            StatusTextHeadline(statusText = statusText)
-            ThoughtLine(thought = state.thought.takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
+            StatusTextHeadline(statusText = statusText, palette = palette)
+            ThoughtLine(
+                thought = state.thought.takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty(),
+                palette = palette,
+            )
         }
         if (virtualDisplay.active) {
             Spacer(Modifier.width(8.dp))
@@ -613,6 +647,7 @@ private fun ExpandedStagePanel(
     supplementMode: Boolean,
     supplementText: TextFieldState,
     virtualDisplay: VirtualDisplaySnapshot,
+    virtualDisplayStageLayout: VirtualDisplayStageGeometry.Layout?,
     onHeaderClick: () -> Unit,
     onEnterSupplement: () -> Unit,
     onCancelSupplement: () -> Unit,
@@ -627,7 +662,13 @@ private fun ExpandedStagePanel(
     onFullscreenVirtualDisplay: () -> Unit,
     onTapVirtualCanvas: (Float, Float, Boolean) -> Unit,
     onSwipeVirtualCanvas: (Float, Float, Float, Float, Int) -> Unit,
+    fluidCloudStage: Boolean,
 ) {
+    val palette = OverlayStagePalette.resolve(fluidCloudStage)
+    val actionBackground = palette?.controlBackground ?: MiuixTheme.colorScheme.surfaceContainerHigh
+    val actionTint = palette?.controlForeground ?: MiuixTheme.colorScheme.onSurface
+    val activeTint = palette?.controlActive ?: MiuixTheme.colorScheme.primary
+    val stopTint = palette?.stopForeground ?: MiuixTheme.colorScheme.error
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -643,8 +684,11 @@ private fun ExpandedStagePanel(
             OverlayPhaseIndicator(phase = state.phase, accent = accent)
             Spacer(Modifier.width(9.dp))
             Column(modifier = Modifier.weight(1f)) {
-                StatusTextHeadline(statusText = statusText)
-                ThoughtLine(thought = state.thought.takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
+                StatusTextHeadline(statusText = statusText, palette = palette)
+                ThoughtLine(
+                    thought = state.thought.takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty(),
+                    palette = palette,
+                )
             }
         }
 
@@ -652,23 +696,29 @@ private fun ExpandedStagePanel(
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         ) {
             if (virtualDisplay.active && !supplementMode) {
-                VirtualDisplayStageSection(
-                    snapshot = virtualDisplay,
-                    accent = accent,
-                    isPaused = state.phase == AgentOverlayPhase.PAUSED,
-                    onTakeOver = onTakeOverVirtualDisplay,
-                    onResumeAuto = onResumeVirtualDisplay,
-                    onFullscreen = onFullscreenVirtualDisplay,
-                    onTapCanvas = onTapVirtualCanvas,
-                    onSwipeCanvas = onSwipeVirtualCanvas,
-                )
-                Spacer(Modifier.height(10.dp))
+                val stageLayout = virtualDisplayStageLayout
+                if (stageLayout != null) {
+                    VirtualDisplayStageSection(
+                        snapshot = virtualDisplay,
+                        accent = accent,
+                        isPaused = state.phase == AgentOverlayPhase.PAUSED,
+                        stageLayout = stageLayout,
+                        onTakeOver = onTakeOverVirtualDisplay,
+                        onResumeAuto = onResumeVirtualDisplay,
+                        onFullscreen = onFullscreenVirtualDisplay,
+                        onTapCanvas = onTapVirtualCanvas,
+                        onSwipeCanvas = onSwipeVirtualCanvas,
+                        darkStage = fluidCloudStage,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
             }
             if (supplementMode) {
                 OverlaySupplementInput(
                     state = supplementText,
                     onCancel = onCancelSupplement,
                     onSend = onSendSupplement,
+                    darkStage = fluidCloudStage,
                 )
             } else {
                 Row(
@@ -681,21 +731,24 @@ private fun ExpandedStagePanel(
                     CapsuleAction(
                         icon = MiuixIcons.Symbol.Edit,
                         label = stringResource(R.string.overlay_supplement),
-                        tint = MiuixTheme.colorScheme.onSurface,
+                        tint = actionTint,
+                        backgroundColor = actionBackground,
                         onClick = onEnterSupplement,
                     )
                     if (state.phase == AgentOverlayPhase.RUNNING) {
                         CapsuleAction(
                             icon = MiuixIcons.Symbol.Pause,
                             label = stringResource(R.string.overlay_pause),
-                            tint = MiuixTheme.colorScheme.onSurface,
+                            tint = actionTint,
+                            backgroundColor = actionBackground,
                             onClick = onPause,
                         )
                     } else if (state.phase == AgentOverlayPhase.PAUSED) {
                         CapsuleAction(
                             icon = MiuixIcons.Symbol.Play,
                             label = stringResource(R.string.overlay_resume),
-                            tint = MiuixTheme.colorScheme.primary,
+                            tint = activeTint,
+                            backgroundColor = actionBackground,
                             onClick = onResume,
                         )
                     }
@@ -703,20 +756,25 @@ private fun ExpandedStagePanel(
                         CapsuleAction(
                             icon = MiuixIcons.Symbol.ExpandLess,
                             label = stringResource(R.string.overlay_restore_top_capsule),
-                            tint = MiuixTheme.colorScheme.onSurface,
+                            tint = actionTint,
+                            backgroundColor = actionBackground,
                             onClick = onRestoreTopCapsule,
                         )
                     }
                     CapsuleAction(
                         icon = MiuixIcons.Symbol.Compress,
-                        label = stringResource(R.string.overlay_tuck_edge),
-                        tint = MiuixTheme.colorScheme.onSurface,
+                        label = stringResource(
+                            if (fluidCloudStage) R.string.overlay_virtual_collapse else R.string.overlay_tuck_edge,
+                        ),
+                        tint = actionTint,
+                        backgroundColor = actionBackground,
                         onClick = onTuckToEdge,
                     )
                     CapsuleAction(
                         icon = MiuixIcons.Symbol.Close1,
                         label = stringResource(R.string.action_stop),
-                        tint = MiuixTheme.colorScheme.error,
+                        tint = stopTint,
+                        backgroundColor = actionBackground,
                         onClick = onStop,
                     )
                 }
@@ -726,7 +784,7 @@ private fun ExpandedStagePanel(
 }
 
 @Composable
-private fun StatusTextHeadline(statusText: String) {
+private fun StatusTextHeadline(statusText: String, palette: OverlayStagePalette? = null) {
     AnimatedContent(
         targetState = statusText,
         transitionSpec = {
@@ -738,7 +796,7 @@ private fun StatusTextHeadline(statusText: String) {
     ) { text ->
         Text(
             text = text,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = palette?.headlineText ?: MiuixTheme.colorScheme.onSurface,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -752,14 +810,14 @@ private fun StatusTextHeadline(statusText: String) {
  * 流式增量只改文字，不做逐字动画；行的出现与消失用高度不变的淡入淡出，避免胶囊上下跳动。
  */
 @Composable
-private fun ThoughtLine(thought: String) {
+private fun ThoughtLine(thought: String, palette: OverlayStagePalette? = null) {
     val shown = thought.isNotBlank()
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(220), label = "thought_alpha")
     var lastThought by remember { mutableStateOf("") }
     if (shown) lastThought = thought
     Text(
         text = lastThought,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        color = palette?.secondaryText ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
         fontSize = 11.sp,
         lineHeight = 14.sp,
         maxLines = 1,
@@ -771,10 +829,16 @@ private fun ThoughtLine(thought: String) {
 }
 
 @Composable
-private fun CapsuleAction(icon: VariableSymbol, label: String, tint: Color, onClick: () -> Unit) {
+private fun CapsuleAction(
+    icon: VariableSymbol,
+    label: String,
+    tint: Color,
+    backgroundColor: Color,
+    onClick: () -> Unit,
+) {
     IconButton(
         onClick = onClick,
-        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+        backgroundColor = backgroundColor,
         minWidth = 39.dp,
         minHeight = 34.dp,
         cornerRadius = 17.dp,

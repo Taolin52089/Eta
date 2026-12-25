@@ -90,7 +90,7 @@ internal object ConversationMarkdownExporter {
     }
 
     private fun AgentChatMessageUi.toMarkdownBlock(labels: Labels): String? = when (this) {
-        is UserMessageUi -> buildString {
+        is UserMessageUi -> if (hiddenFromUi) null else buildString {
             append("## ").append(labels.user)
             val prompt = AgentFileReferencePromptCodec.parse(content)
             if (prompt.request.isNotBlank()) {

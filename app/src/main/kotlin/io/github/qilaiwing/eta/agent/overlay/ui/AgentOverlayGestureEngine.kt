@@ -221,6 +221,7 @@ internal class AgentOverlayGestureEngine(
                             viewport = spatialState.viewport,
                             metrics = spatialState.metrics,
                             virtualDisplayActive = isVirtualDisplayActive(),
+                            aspectRatio = spatialState.virtualDisplayAspectRatio,
                         )
                         onUserAnchorCommitted(targetAnchor)
                         animateFlightToAnchor(
@@ -267,6 +268,7 @@ internal class AgentOverlayGestureEngine(
             viewport = vp,
             metrics = metrics,
             virtualDisplayActive = vdActive,
+            aspectRatio = spatialState.virtualDisplayAspectRatio,
         )
         val targetMini = AgentOverlayDockGeometry.anchorToMiniProgress(targetAnchor)
         val targetPeek = AgentOverlayDockGeometry.anchorToPeekProgress(targetAnchor)
@@ -377,6 +379,7 @@ internal class AgentOverlayGestureEngine(
             viewport = vp,
             metrics = metrics,
             virtualDisplayActive = vdActive,
+            aspectRatio = spatialState.virtualDisplayAspectRatio,
         )
         val targetMiniP = AgentOverlayDockGeometry.computeDragMiniProgress(
             currentCenterX = rawX,
@@ -386,7 +389,11 @@ internal class AgentOverlayGestureEngine(
         )
         val miniP = (prevMiniP + (targetMiniP - prevMiniP) * morphBlend).coerceIn(0f, 1f)
 
-        val (miniW, miniH) = AgentOverlayDockGeometry.sideMiniSize(metrics, vdActive)
+        val (miniW, miniH) = AgentOverlayDockGeometry.sideMiniSize(
+            metrics,
+            vdActive,
+            spatialState.virtualDisplayAspectRatio,
+        )
         val baseW = lerp(topRect.width, miniW, miniP)
         val baseH = lerp(topRect.height, miniH, miniP)
         val rawLeft = rawX - grabRatioX * baseW

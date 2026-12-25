@@ -122,6 +122,7 @@ internal object ConversationPanelMetrics {
 
     val FirstSectionTopPadding = 18.dp
     val SectionTopPadding = 20.dp
+    val NestedSectionTopPadding = 12.dp
     val SectionBottomPadding = 6.dp
     val RowMinHeight = 46.dp
     val RowGap = 2.dp

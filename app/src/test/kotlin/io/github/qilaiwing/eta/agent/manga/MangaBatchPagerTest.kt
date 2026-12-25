@@ -107,7 +107,7 @@ class MangaBatchPagerTest {
     }
 
     @Test
-    fun intraPageBatchSwitchUsesZeroNetworkAndCrossPageDeduplicates() = runBlocking {
+    fun batchSwitchAggregatesAcrossApiPagesAndDeduplicates() = runBlocking {
         val fake = PagingFakeDataSource(pageSize = 20, totalItems = 45, overlapTailOnPage2 = true)
         val pager = MangaBatchPager(dataSource = fake)
 
@@ -125,36 +125,35 @@ class MangaBatchPagerTest {
         assertEquals(1, fake.searchCalls.get())
         pager.seedPage(meta = meta, apiPage = 1, items = page1.items, total = page1.total)
 
-        // 批内切换（第 2 批：index 10..19）必须 0 网络请求
+        // 每页 18 项且 API 页为 20 项：第 2 页需由第 1 个 API 页尾部 2 项 + 第 2 个 API 页前 16 项聚合，
+        // 第 2 个 API 页开头的重复项必须去重。
         val batch2 = pager.loadBatch(meta, targetBatchIndex = 2)
-        assertTrue(batch2.fromCache)
-        assertEquals(1, fake.searchCalls.get())
-        assertEquals(10, batch2.items.size)
-        assertEquals("100011", batch2.items.first().albumId)
-        assertEquals("100020", batch2.items.last().albumId)
+        assertFalse(batch2.fromCache)
+        assertEquals(2, fake.searchCalls.get())
+        assertEquals(18, batch2.items.size)
+        assertEquals("100019", batch2.items.first().albumId)
+        assertEquals("100020", batch2.items[1].albumId)
+        assertEquals("100021", batch2.items[2].albumId)
+        assertEquals("100036", batch2.items.last().albumId)
         assertEquals(2, batch2.paging.batchIndex)
         assertTrue(batch2.paging.hasMore)
 
-        // 跨页拼接（第 3 批：第 1 页已用尽 + 静默拉取第 2 页去重后取 21..30）
+        // 第 3 页：第 2 个 API 页剩余 4 项（37–40）+ 第 3 个 API 页 5 项（41–45）
         val batch3 = pager.loadBatch(batch2.paging, targetBatchIndex = 3)
         assertFalse(batch3.fromCache)
-        assertEquals(2, fake.searchCalls.get())
-        assertEquals(10, batch3.items.size)
-        assertEquals(
-            listOf(
-                "100021", "100022", "100023", "100024", "100025",
-                "100026", "100027", "100028", "100029", "100030",
-            ),
-            batch3.items.map { it.albumId },
-        )
+        assertEquals(3, fake.searchCalls.get())
+        assertEquals(9, batch3.items.size)
+        assertEquals("100037", batch3.items.first().albumId)
+        assertEquals("100045", batch3.items.last().albumId)
         assertEquals(3, batch3.paging.batchIndex)
-        assertTrue(batch3.paging.hasMore)
+        assertFalse(batch3.paging.hasMore)
 
-        // 切回第 2 批命中缓存（0 网络请求）
+        // 切回第 2 页命中已缓存的两个 API 页（0 网络请求）
         val backTo2 = pager.loadBatch(batch3.paging, targetBatchIndex = 2)
         assertTrue(backTo2.fromCache)
-        assertEquals(2, fake.searchCalls.get())
-        assertEquals("100011", backTo2.items.first().albumId)
+        assertEquals(3, fake.searchCalls.get())
+        assertEquals(18, backTo2.items.size)
+        assertEquals("100019", backTo2.items.first().albumId)
     }
 
     @Test
@@ -176,19 +175,35 @@ class MangaBatchPagerTest {
 
         val batch2 = coldPager.loadBatch(persistedMeta, targetBatchIndex = 2)
         assertFalse(batch2.fromCache)
-        assertEquals(1, fake.browseCalls.get())
-        assertEquals(10, batch2.items.size)
-        assertEquals("100011", batch2.items.first().albumId)
-        assertEquals("100020", batch2.items.last().albumId)
+        assertEquals(2, fake.browseCalls.get())
+        assertEquals(7, batch2.items.size)
+        assertEquals("100019", batch2.items.first().albumId)
+        assertEquals("100025", batch2.items.last().albumId)
+        assertFalse(batch2.paging.hasMore)
     }
 
     @Test
     fun lruEvictsOldestPagesWhenExceedingMaxCachedPages() = runBlocking {
-        val fake = PagingFakeDataSource(pageSize = 10, totalItems = 50)
+        val fake = PagingFakeDataSource(pageSize = 20, totalItems = 40)
         val pager = MangaBatchPager(dataSource = fake, maxCachedPages = 2)
-        val meta1 = MangaPagingMeta(action = MangaActivityPayload.ACTION_SEARCH, query = "q1", batchSize = 10, total = 10)
-        val meta2 = MangaPagingMeta(action = MangaActivityPayload.ACTION_SEARCH, query = "q2", batchSize = 10, total = 10)
-        val meta3 = MangaPagingMeta(action = MangaActivityPayload.ACTION_SEARCH, query = "q3", batchSize = 10, total = 10)
+        val meta1 = MangaPagingMeta(
+            action = MangaActivityPayload.ACTION_SEARCH,
+            query = "q1",
+            batchSize = MangaPagingMeta.DEFAULT_BATCH_SIZE,
+            total = 18,
+        )
+        val meta2 = MangaPagingMeta(
+            action = MangaActivityPayload.ACTION_SEARCH,
+            query = "q2",
+            batchSize = MangaPagingMeta.DEFAULT_BATCH_SIZE,
+            total = 18,
+        )
+        val meta3 = MangaPagingMeta(
+            action = MangaActivityPayload.ACTION_SEARCH,
+            query = "q3",
+            batchSize = MangaPagingMeta.DEFAULT_BATCH_SIZE,
+            total = 18,
+        )
 
         pager.loadBatch(meta1, targetBatchIndex = 1) // caches q1
         pager.loadBatch(meta2, targetBatchIndex = 1) // caches q2

@@ -153,3 +153,11 @@ Eta 不把下列工具打包进 APK。用户在 Linux 工具环境页面主动�
 JADX 的发行包许可证会随所需 CLI 文件一并保留；Apktool、smali 与 baksmali 的许可证和第三方声明保留在各自 JAR 制品中。Eta 仅提供经过校验的安装、命令入口和能力边界，不对这些工具重新授权。
 
 GitHub 的实际制品域名不可达或较慢时，安装器可能通过 `gh-proxy.com` 请求同一个公开 Release URL；Node.js 制品可能先通过 `cdn.npmmirror.com` 请求。下载入口会获知用户的网络地址及所请求的公开制品；Eta 不向其发送账号、Cookie、API Key 或其他 Eta 数据，并在落盘前继续校验内置的官方制品大小与 SHA-256。不希望使用下载入口的用户可以不安装对应可选档案。
+
+## 应用透视原生引擎
+
+应用透视工具 `app_inspect` 使用的只读原生引擎 `app/src/main/jniLibs/arm64-v8a/libeta_inspect.so` 移植自第三方 GPL-3.0 项目 [ZhengNan-dev/eta-flat](https://github.com/ZhengNan-dev/eta-flat)（`scripts/native/inspect/` 与 `scripts/build-inspect-native.ps1`，上游基准提交 `88a992cfa92ce53e3e0f9d948fd65bd774a5d592`）。Eta 对其进行了修改：重命名 Kotlin 包名、为高级动作统一 FLAG_SECURE 校验、增加输出预算截断并保持合法 JSON、恢复并适配高级模式功能。修改后的完整 C 源码保存在本仓库 `scripts/native/inspect/`，可通过 `scripts/build-inspect-native.ps1` 使用 Android NDK 30.0.16248370（`aarch64-linux-android34-clang`，`-O2 -fPIE -pie -std=gnu11 -D_GNU_SOURCE -Wall -Wextra -Wno-unused-parameter`，`llvm-strip --strip-all`）重新构建。该组件按 GNU GPL v3.0 分发，版权归原作者及修改者所有；Eta 整体亦采用 GPL-3.0，许可全文见仓库根目录 `LICENSE`。
+
+- 构建产物：`libeta_inspect.so`（ELF64 AArch64 PIE，96,704 字节）
+- SHA-256：`4920D7ADF42310D851A5DD9D4739B94EEC6386E02DFBC0CC68113B2637F7ECBA`
+- 安全边界：透视模式、放行名单（默认禁止所有应用，仅放行名单内的应用可透视）与是否允许 `app_inspect` 的裁决全部在 Kotlin 执行器/运行时策略中完成，原生引擎不接收也不校验模式或放行名单；`allow_secure` 与 `redact_sensitive` 是用户显式确认后的高级配置，原生引擎在所有动作入口统一按 `allow_secure` 执行 FLAG_SECURE 校验（无法判定时 fail-closed），并始终对密码输入框做脱敏。拥有设备 Root 权限的用户可以直接执行该二进制并传入任意参数，因此本功能依赖设备的 Root 信任边界；不要在 MCP 或外部未受信入口暴露该工具。

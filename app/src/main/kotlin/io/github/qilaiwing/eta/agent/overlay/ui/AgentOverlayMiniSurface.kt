@@ -162,7 +162,7 @@ internal fun VirtualDisplayMiniPip(
             Image(
                 bitmap = frame,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {

@@ -91,6 +91,14 @@
         </activity>
 
         <activity
+            android:name=".ui.VirtualDisplayStageEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Eta.Translucent" />
+
+        <activity
             android:name=".ui.screens.browser.AgentBrowserActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="false"

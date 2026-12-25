@@ -54,6 +54,7 @@ internal object SubagentToolGuard {
         addAll(ImageGenToolCatalog.names)
         addAll(MangaToolCatalog.names)
         addAll(PixivToolCatalog.names)
+        add("app_inspect")
     }
 
     fun evaluate(

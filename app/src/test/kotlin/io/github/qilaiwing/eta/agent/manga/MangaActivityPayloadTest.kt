@@ -205,7 +205,7 @@ class MangaActivityPayloadTest {
 
     @Test
     fun pagingMetaRoundTripsAndStaysWithin12KbBudget() {
-        val items = (1..10).map { i ->
+        val items = (1..18).map { i ->
             MangaSearchItem(
                 albumId = (700000 + i).toString(),
                 title = "分批测试条目_$i",
@@ -236,12 +236,46 @@ class MangaActivityPayloadTest {
         assertTrue(encoded.toByteArray(StandardCharsets.UTF_8).size <= MangaActivityPayload.MAX_COMMAND_BYTES)
         val decoded = MangaActivityPayload.decode(encoded)!!
         val paging = decoded.paging!!
-        assertEquals(10, decoded.items.size)
+        assertEquals(18, decoded.items.size)
         assertNotNull(paging)
         assertEquals(1, paging.batchIndex)
-        assertEquals(10, paging.batchSize)
+        assertEquals(18, paging.batchSize)
         assertTrue(paging.hasMore)
         assertEquals(80, paging.total)
+    }
+
+    @Test
+    fun pagingMetaWith18LongItemsKeepsAllCardsWithin12KbBudget() {
+        val items = (1..18).map { i ->
+            MangaSearchItem(
+                albumId = (710000 + i).toString(),
+                title = "很长的漫画标题用于验证十八张牌面预算_$i" + "长".repeat(40),
+                author = "画师名称_$i" + "作".repeat(10),
+                category = "同人 · 汉化 · 分类_$i",
+                addDate = "2026-12-01",
+            )
+        }
+        val payload = MangaActivityPayload(
+            action = MangaActivityPayload.ACTION_SEARCH,
+            query = "测试",
+            page = 1,
+            total = 54,
+            items = items,
+            paging = MangaPagingMeta(
+                action = MangaActivityPayload.ACTION_SEARCH,
+                query = "测试",
+                baseApiPage = 1,
+                apiPage = 1,
+                pageOffset = 0,
+                batchIndex = 1,
+                batchSize = MangaPagingMeta.DEFAULT_BATCH_SIZE,
+                hasMore = true,
+                total = 54,
+            ),
+        ).enforceBudget()
+        assertEquals(18, payload.items.size)
+        assertTrue(payload.items.all { it.title.isNotBlank() })
+        assertTrue(payload.encodedByteSize() <= MangaActivityPayload.MAX_COMMAND_BYTES)
     }
 
     @Test

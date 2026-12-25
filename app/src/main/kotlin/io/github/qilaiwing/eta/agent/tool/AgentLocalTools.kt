@@ -10,6 +10,8 @@ import io.github.qilaiwing.eta.agent.device.DeviceControlUnavailableException
 import io.github.qilaiwing.eta.agent.device.LocalNetworkPermission
 import io.github.qilaiwing.eta.agent.device.RootAccess
 import io.github.qilaiwing.eta.agent.device.RootShellDeviceController
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolCatalog
+import io.github.qilaiwing.eta.agent.inspect.AppInspectToolExecutor
 import io.github.qilaiwing.eta.agent.media.ModelImageBudget
 import io.github.qilaiwing.eta.agent.model.AgentScreenObservationContract
 import io.github.qilaiwing.eta.agent.model.catalog.AgentFileToolCatalog
@@ -74,6 +76,7 @@ internal class AgentLocalTools(
     private val deviceSensitiveActionToolsEnabled: () -> Boolean = {
         Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS)
     },
+    private val appInspectToolsEnabled: () -> Boolean = { false },
     private val supportsImageInput: () -> Boolean = { true },
     private val memoryToolsEnabled: () -> Boolean = {
         runBlocking { AgentMemoryRepository.isEnabled() }
@@ -123,6 +126,12 @@ internal class AgentLocalTools(
         supportsImageInput = supportsImageInput,
     )
     private val rootCommandExecutor = BoundedRootCommandExecutor(logger, rootAvailable = rootAvailable)
+    private val appInspectTools = AppInspectToolExecutor(
+        context = context,
+        runRootCommand = rootCommandExecutor::execute,
+        rootAvailable = rootAvailable,
+        activeDisplayId = { activeDisplayId },
+    )
     private val structuredDeviceTools = AgentStructuredDeviceTools(
         context = context,
         logger = logger,
@@ -335,6 +344,18 @@ internal class AgentLocalTools(
                 "skills_inspect_github" -> textResult(skillTools.inspectGitHub(args))
                 "skills_install_from_github" -> textResult(skillTools.installFromGitHub(args))
                 AgentTaskListToolCatalog.TOOL_NAME -> TaskListToolExecutor.execute(args)
+                AppInspectToolCatalog.TOOL_NAME -> {
+                    if (!appInspectToolsEnabled()) {
+                        textResult(
+                            errorResult(
+                                "APP_INSPECT_DISABLED",
+                                "应用透视未开启或当前会话不可用，本次未执行",
+                            ),
+                        )
+                    } else {
+                        textResult(appInspectTools.execute(args))
+                    }
+                }
                 else -> textResult(
                     errorResult(
                         code = "UNKNOWN_TOOL",

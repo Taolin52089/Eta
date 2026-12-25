@@ -15,6 +15,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -26,6 +28,24 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class AgentExecutionServiceTest {
+    @Before
+    fun resetNotificationState() {
+        val context = RuntimeEnvironment.getApplication()
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
+        AgentExecutionService.updatePendingUserForms(context, emptyList())
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @After
+    fun clearNotificationState() {
+        val context = RuntimeEnvironment.getApplication()
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
+        AgentExecutionService.updatePendingUserForms(context, emptyList())
+        AgentExecutionService.updateRunStatus(context, null, activeRunCount = 0)
+        AgentExecutionService.updateBackgroundCommands(emptyList())
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     @Test
     @Config(sdk = [34, 36])
     fun agentRunPromotionEndsWhileTerminalSessionRemains() {
@@ -125,7 +145,62 @@ class AgentExecutionServiceTest {
             assertNull(demoted.extras.getString("android.shortCriticalText"))
             assertEquals(MODEL_TITLE, demoted.title())
             assertTrue(demoted.flags and Notification.FLAG_ONGOING_EVENT != 0)
+
+            // 可见浮窗消失后恢复提升：仍复用同一通知 ID，且标题/正文/胶囊/提升字段完整。
+            AgentExecutionService.updateRunStatus(
+                context = context,
+                status = AgentOverlayStatus.RunningTool("tap_element"),
+                activeRunCount = 1,
+                conversationId = "conv-42",
+                taskTitle = MODEL_TITLE,
+                suppressLiveUpdate = false,
+            )
+            shadowOf(Looper.getMainLooper()).idle()
+            val restored = activeNotification(context)
+            assertEquals(1107, context.getSystemService(NotificationManager::class.java).activeNotifications.single().id)
+            assertLiveUpdateEligible(restored)
+            assertEquals(MODEL_TITLE, restored.title())
+            assertEquals(expectedText, restored.text())
+            assertEquals(context.getString(R.string.execution_chip_running), restored.extras.getString("android.shortCriticalText"))
         } finally {
+            AgentExecutionService.release(leaseId)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.destroy()
+        }
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun pendingUserFormKeepsPromotionEvenWhenLiveUpdateIsSuppressed() {
+        val context = RuntimeEnvironment.getApplication()
+        val notice = PendingUserFormNotice(
+            conversationId = "conv-form",
+            requestId = "run-form:call-form",
+            title = "选择部署方案",
+            questionCount = 1,
+        )
+        val leaseId = "test:suppressed-form"
+        assertTrue(AgentExecutionService.acquire(context, leaseId) {})
+        AgentExecutionService.updatePendingUserForms(context, listOf(notice))
+        AgentExecutionService.updateRunStatus(
+            context = context,
+            status = null,
+            activeRunCount = 0,
+            suppressLiveUpdate = true,
+        )
+        shadowOf(Looper.getMainLooper()).idle()
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        try {
+            val notification = requireNotNull(shadowOf(controller.get()).lastForegroundNotification)
+            assertEquals(context.getString(R.string.execution_form_waiting_title), notification.title())
+            assertEquals(
+                context.getString(R.string.execution_chip_waiting_form),
+                notification.extras.getString("android.shortCriticalText"),
+            )
+            assertTrue(notification.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
+        } finally {
+            AgentExecutionService.updatePendingUserForms(context, emptyList())
+            AgentExecutionService.updateRunStatus(context, null, activeRunCount = 0)
             AgentExecutionService.release(leaseId)
             shadowOf(Looper.getMainLooper()).idle()
             controller.destroy()
@@ -180,6 +255,180 @@ class AgentExecutionServiceTest {
         assertEquals(content.title, content.publicTitle)
         assertEquals(context.getString(R.string.overlay_generating_answer), content.text)
         assertEquals(context.getString(R.string.execution_chip_answering), content.chipText)
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun pendingUserFormContentTakesPriorityOnlyAfterRunEndsAndRedactsLockScreen() {
+        val context = RuntimeEnvironment.getApplication()
+        val notice = PendingUserFormNotice(
+            conversationId = "conv-form",
+            requestId = "run-form:call-form",
+            title = "选择部署方案\n额外说明",
+            questionCount = 2,
+        )
+        val countText = context.resources.getQuantityString(
+            R.plurals.trace_arg_ask_user_question_questions,
+            2,
+            2,
+        )
+        val waiting = ExecutionNotificationContent.of(
+            resources = context.resources,
+            status = null,
+            taskCount = 2,
+            taskTitle = MODEL_TITLE,
+            backgroundCommands = listOf("logcat -f /data/local/tmp/eta/form.log"),
+            pendingUserForm = notice,
+        )
+        assertEquals(ExecutionNotificationContent.Kind.AWAITING_USER_FORM, waiting.kind)
+        assertEquals(context.getString(R.string.execution_form_waiting_title), waiting.title)
+        assertEquals(
+            context.resources.getString(R.string.user_form_header_summary, "选择部署方案", countText),
+            waiting.text,
+        )
+        assertEquals(waiting.title, waiting.publicTitle)
+        assertEquals(context.getString(R.string.execution_form_waiting_public_text), waiting.publicText)
+        assertEquals(context.getString(R.string.execution_chip_waiting_form), waiting.chipText)
+
+        val blankTitle = ExecutionNotificationContent.of(
+            resources = context.resources,
+            status = null,
+            taskCount = 0,
+            taskTitle = "",
+            pendingUserForm = notice.copy(title = "  ", questionCount = 1),
+        )
+        assertTrue(
+            blankTitle.text.startsWith(context.getString(R.string.user_form_title_default)),
+        )
+
+        // 运行中始终保留运行状态通知，表单提示在 run 结束后接管。
+        val running = ExecutionNotificationContent.of(
+            resources = context.resources,
+            status = AgentOverlayStatus.RunningTool("tap_element"),
+            taskCount = 1,
+            taskTitle = MODEL_TITLE,
+            pendingUserForm = notice,
+        )
+        assertEquals(ExecutionNotificationContent.Kind.AGENT_RUN, running.kind)
+        assertEquals(MODEL_TITLE, running.title)
+        val runChip = running.chipText
+        assertNotNull(runChip)
+        assertTrue(runChip != waiting.chipText)
+
+        // 没有待填表单时，原有后台命令/通用任务通知保持不变。
+        val background = ExecutionNotificationContent.of(
+            resources = context.resources,
+            status = null,
+            taskCount = 1,
+            taskTitle = MODEL_TITLE,
+            backgroundCommands = listOf("logcat -f /data/local/tmp/eta/form.log"),
+        )
+        assertEquals(ExecutionNotificationContent.Kind.BACKGROUND_COMMANDS, background.kind)
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun pendingUserFormKeepsLiveUpdateAfterRunEndsAndOpensTargetConversationForm() {
+        val context = RuntimeEnvironment.getApplication()
+        val notice = PendingUserFormNotice(
+            conversationId = "conv-form",
+            requestId = "run-form:call-form",
+            title = "选择部署方案",
+            questionCount = 2,
+        )
+        val leaseId = "test:pending-form-run"
+        // run 期间先登记等待表单：通知仍展示运行进展。
+        AgentExecutionService.updatePendingUserForms(context, listOf(notice))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(notice), AgentExecutionService.pendingUserFormsForTest())
+        assertTrue(AgentExecutionService.acquire(context, leaseId) {})
+        AgentExecutionService.updateRunStatus(
+            context = context,
+            status = AgentOverlayStatus.RunningTool("tap_element"),
+            activeRunCount = 1,
+            conversationId = "conv-running",
+            taskTitle = MODEL_TITLE,
+        )
+        shadowOf(Looper.getMainLooper()).idle()
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        try {
+            val running = requireNotNull(shadowOf(controller.get()).lastForegroundNotification)
+            assertEquals(MODEL_TITLE, running.title())
+            assertEquals(context.getString(R.string.tool_tap_element), running.text())
+            assertTrue(running.extras.getBoolean("android.requestPromotedOngoing"))
+            val runningLaunch = shadowOf(running.contentIntent).savedIntent
+            assertEquals("conv-running", runningLaunch.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
+            assertNull(runningLaunch.getStringExtra(MainActivity.EXTRA_USER_FORM_REQUEST_ID))
+
+            // run 结束后同一实时通知/流体云自然切换为等待填写，并带会话与表单深链。
+            AgentExecutionService.updateRunStatus(context, null, activeRunCount = 0)
+            AgentExecutionService.release(leaseId)
+            shadowOf(Looper.getMainLooper()).idle()
+            val waiting = activeNotification(context)
+            assertEquals(context.getString(R.string.execution_form_waiting_title), waiting.title())
+            assertTrue(waiting.text().orEmpty().contains("选择部署方案"))
+            assertTrue(waiting.text().orEmpty().contains("2"))
+            assertEquals(
+                context.getString(R.string.execution_form_waiting_public_text),
+                requireNotNull(waiting.publicVersion).text(),
+            )
+            assertEquals(
+                context.getString(R.string.execution_chip_waiting_form),
+                waiting.extras.getString("android.shortCriticalText"),
+            )
+            assertTrue(waiting.extras.getBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING))
+            assertTrue(waiting.actions.isNullOrEmpty())
+            assertTrue(waiting.flags and Notification.FLAG_ONGOING_EVENT != 0)
+            assertEquals(Notification.VISIBILITY_PRIVATE, waiting.visibility)
+            val waitingLaunch = shadowOf(waiting.contentIntent).savedIntent
+            assertEquals(MainActivity.ACTION_OPEN_CONVERSATION_ID, waitingLaunch.action)
+            assertEquals("conv-form", waitingLaunch.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
+            assertEquals("run-form:call-form", waitingLaunch.getStringExtra(MainActivity.EXTRA_USER_FORM_REQUEST_ID))
+
+            // 提交/跳过/取消后列表清空，通知与前台服务随之撤下。
+            AgentExecutionService.updatePendingUserForms(context, emptyList())
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(AgentExecutionService.pendingUserFormsForTest().isEmpty())
+            assertTrue(context.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty())
+            assertTrue(shadowOf(controller.get()).isForegroundStopped)
+        } finally {
+            AgentExecutionService.updatePendingUserForms(context, emptyList())
+            AgentExecutionService.updateRunStatus(context, null, activeRunCount = 0)
+            AgentExecutionService.release(leaseId)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.destroy()
+        }
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun pendingUserFormNotificationSilentlyDegradesWhenNotificationsDisabled() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notice = PendingUserFormNotice(
+            conversationId = "conv-form",
+            requestId = "run-form:call-form",
+            title = "选择部署方案",
+            questionCount = 1,
+        )
+        shadowOf(manager).setNotificationsEnabled(false)
+        AgentExecutionService.updatePendingUserForms(context, listOf(notice))
+        shadowOf(Looper.getMainLooper()).idle()
+        // 无权限/总开关关闭时不启动前台服务、不抛异常，但保留待填表列表供权限恢复后重推。
+        assertEquals(listOf(notice), AgentExecutionService.pendingUserFormsForTest())
+        assertTrue(manager.activeNotifications.isEmpty())
+
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        try {
+            AgentExecutionService.updatePendingUserForms(context, listOf(notice))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(shadowOf(controller.get()).isForegroundStopped)
+        } finally {
+            shadowOf(manager).setNotificationsEnabled(true)
+            AgentExecutionService.updatePendingUserForms(context, emptyList())
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.destroy()
+        }
     }
 
     @Test

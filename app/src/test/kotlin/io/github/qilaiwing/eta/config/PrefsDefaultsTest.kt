@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.config
 
 import android.content.SharedPreferences
+import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplayPresentationMode
 import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
@@ -62,6 +63,50 @@ class PrefsDefaultsTest {
         assertEquals(ReasoningEffort.HIGH, Prefs.defaultReasoningEffort(stringPreferences("HIGH")))
         assertEquals(ReasoningEffort.MAX, Prefs.defaultReasoningEffort(stringPreferences("max")))
     }
+
+    @Test
+    fun virtualDisplayPresentationModeDefaultsToFluidCloudAndParsesStoredValues() {
+        assertEquals(VirtualDisplayPresentationMode.FLUID_CLOUD, Prefs.virtualDisplayPresentationMode(null))
+        assertEquals(
+            VirtualDisplayPresentationMode.FLUID_CLOUD,
+            Prefs.virtualDisplayPresentationMode(stringPreferencesFor(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE, null)),
+        )
+        assertEquals(
+            VirtualDisplayPresentationMode.FLUID_CLOUD,
+            Prefs.virtualDisplayPresentationMode(
+                stringPreferencesFor(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE, "fluid_cloud"),
+            ),
+        )
+        assertEquals(
+            VirtualDisplayPresentationMode.FLOATING_OVERLAY,
+            Prefs.virtualDisplayPresentationMode(
+                stringPreferencesFor(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE, "floating_overlay"),
+            ),
+        )
+        assertEquals(
+            VirtualDisplayPresentationMode.FLUID_CLOUD,
+            Prefs.virtualDisplayPresentationMode(
+                stringPreferencesFor(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_PRESENTATION_MODE, "invalid"),
+            ),
+        )
+    }
+
+    private fun stringPreferencesFor(key: String, value: String?): SharedPreferences =
+        Proxy.newProxyInstance(
+            javaClass.classLoader,
+            arrayOf(SharedPreferences::class.java),
+        ) { proxy, method, arguments ->
+            when (method.name) {
+                "getString" -> {
+                    val requestedKey = arguments?.get(0) as String
+                    if (requestedKey == key) value else arguments[1]
+                }
+                "equals" -> proxy === arguments?.firstOrNull()
+                "hashCode" -> System.identityHashCode(proxy)
+                "toString" -> "StringSharedPreferences"
+                else -> error("Unexpected SharedPreferences method: ${method.name}")
+            }
+        } as SharedPreferences
 
     private fun stringPreferences(value: String?): SharedPreferences =
         Proxy.newProxyInstance(

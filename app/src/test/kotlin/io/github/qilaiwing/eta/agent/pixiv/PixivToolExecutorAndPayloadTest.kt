@@ -334,6 +334,37 @@ class PixivToolExecutorAndPayloadTest {
         val size = budgeted.encode().toByteArray(StandardCharsets.UTF_8).size
         assertTrue("编码后大小必须 <= 12KB，实际=$size", size <= PixivActivityPayload.MAX_ENCODED_BYTES)
 
+        // 18 张牌面 + 较长日文标题/作者/标签时，应先裁掉列表不使用的标签等字段，而不是丢掉牌面导致分页错位。
+        val verbose18 = List(18) { idx ->
+            PixivCardIllust(
+                id = "${20000 + idx}",
+                title = "長いタイトル".repeat(12).take(120),
+                userId = "${100 + idx}",
+                userName = "作家名".repeat(10).take(64),
+                pageCount = 2,
+                totalBookmarks = 1234 + idx,
+                tags = List(8) { "タグ名".repeat(6).take(36) },
+                thumbUrl = "https://i.pximg.net/c/540x540_70/img-master/img/2026/12/23/12/34/56/${20000 + idx}_p0_master1200.jpg",
+                previewUrl = "https://i.pximg.net/img-master/img/2026/12/23/12/34/56/${20000 + idx}_p0_master1200.jpg",
+            )
+        }
+        val kept18 = PixivActivityPayload(
+            action = PixivActivityPayload.ACTION_SEARCH,
+            query = "test",
+            items = verbose18,
+            paging = PixivPagingMeta(
+                action = PixivActivityPayload.ACTION_SEARCH,
+                query = "test",
+                batchIndex = 1,
+                batchSize = PixivPagingMeta.DEFAULT_BATCH_SIZE,
+                hasMore = true,
+                estimatedTotal = 54,
+            ),
+        ).enforceBudget()
+        assertEquals(18, kept18.items.size)
+        assertTrue(kept18.items.all { it.title.isNotBlank() && it.thumbUrl.isNotBlank() })
+        assertTrue(kept18.encode().toByteArray(StandardCharsets.UTF_8).size <= PixivActivityPayload.MAX_ENCODED_BYTES)
+
         val mixed = listOf(
             PixivIllust(id = "1", xRestrict = 0),
             PixivIllust(id = "2", xRestrict = 1),
@@ -350,7 +381,7 @@ class PixivToolExecutorAndPayloadTest {
     }
 
     @Test
-    fun listExecutorsSlice10ItemsEmitPagingMetaAndSeedBatchPager() = runBlocking {
+    fun listExecutorsSlice18ItemsEmitPagingMetaAndSeedBatchPager() = runBlocking {
         val app = RuntimeEnvironment.getApplication()
         val searchCalls = AtomicInteger(0)
         lateinit var pagerRef: PixivBatchPager
@@ -361,18 +392,20 @@ class PixivToolExecutorAndPayloadTest {
             override val confirmActionStore: PixivConfirmActionStore = PixivConfirmActionStore()
             override val batchPager: PixivBatchPager get() = pagerRef
 
-            private fun makeList(prefix: Int) = (1..20).map { idx ->
+            // 模拟 Pixiv App API 每页 30 项
+            private fun makeList(prefix: Int, page: Int) = (1..30).map { idx ->
+                val id = prefix * 1000 + (page - 1) * 30 + idx
                 PixivIllust(
-                    id = "${prefix * 1000 + idx}",
-                    title = "Illust_${prefix}_$idx https://i.pximg.net/img/$idx.jpg",
+                    id = "$id",
+                    title = "Illust_${prefix}_${page}_$idx https://i.pximg.net/img/$id.jpg",
                     userId = "42",
                     userName = "Arona",
                     pageCount = 1,
                     totalBookmarks = 100 + idx,
                     pages = listOf(
                         PixivImagePage(
-                            squareMediumUrl = "https://i.pximg.net/c/360/${prefix * 1000 + idx}_p0.jpg",
-                            largeUrl = "https://i.pximg.net/img-master/${prefix * 1000 + idx}_p0.jpg",
+                            squareMediumUrl = "https://i.pximg.net/c/360/${id}_p0.jpg",
+                            largeUrl = "https://i.pximg.net/img-master/${id}_p0.jpg",
                         ),
                     ),
                 )
@@ -393,26 +426,36 @@ class PixivToolExecutorAndPayloadTest {
             ): PixivIllustListResult {
                 searchCalls.incrementAndGet()
                 return PixivIllustListResult(
-                    items = makeList(1),
+                    items = makeList(1, page),
                     page = page,
-                    total = 60,
-                    nextUrl = "https://app-api.pixiv.net/v1/search/illust?offset=30",
+                    total = 90,
+                    nextUrl = if (page < 3) "https://app-api.pixiv.net/v1/search/illust?offset=${page * 30}" else null,
                 )
             }
 
             override suspend fun fetchRanking(mode: PixivRankingMode, date: String?, page: Int) =
-                PixivIllustListResult(items = makeList(2), page = page, total = 60, nextUrl = "https://app-api.pixiv.net/next")
+                PixivIllustListResult(
+                    items = makeList(2, page),
+                    page = page,
+                    total = 90,
+                    nextUrl = if (page < 3) "https://app-api.pixiv.net/next" else null,
+                )
 
             override suspend fun fetchIllustDetail(illustId: String) = error("unused")
             override suspend fun fetchArtist(userId: String, page: Int) = PixivArtistResult(
                 user = PixivUserDetail(userId = userId, name = "Arona", account = "arona", totalIllusts = 40),
-                illusts = makeList(3),
+                illusts = makeList(3, page),
                 page = page,
-                nextUrl = "https://app-api.pixiv.net/next",
+                nextUrl = if (page < 3) "https://app-api.pixiv.net/next" else null,
             )
 
             override suspend fun fetchRelated(illustId: String, page: Int) =
-                PixivIllustListResult(items = makeList(4), page = page, total = 60, nextUrl = "https://app-api.pixiv.net/next")
+                PixivIllustListResult(
+                    items = makeList(4, page),
+                    page = page,
+                    total = 90,
+                    nextUrl = if (page < 3) "https://app-api.pixiv.net/next" else null,
+                )
 
             override suspend fun fetchBookmarks(
                 restrict: PixivBookmarkRestrict,
@@ -420,10 +463,14 @@ class PixivToolExecutorAndPayloadTest {
                 maxBookmarkId: String?,
                 page: Int,
             ) = PixivIllustListResult(
-                items = makeList(5),
+                items = makeList(5, page),
                 page = page,
-                total = 60,
-                nextUrl = "https://app-api.pixiv.net/v1/user/bookmarks/illust?max_bookmark_id=778899",
+                total = 90,
+                nextUrl = if (page < 3) {
+                    "https://app-api.pixiv.net/v1/user/bookmarks/illust?max_bookmark_id=${778898 + page}"
+                } else {
+                    null
+                },
             )
 
             override suspend fun addBookmark(illustId: String, restrict: PixivBookmarkRestrict, tags: List<String>) {}
@@ -454,40 +501,43 @@ class PixivToolExecutorAndPayloadTest {
         assertFalse(searchRes.content.contains("pximg.net"))
         assertFalse(searchRes.content.contains("https://"))
         val searchPayload = PixivActivityPayload.decodeOrNull(searchRes.command)!!
-        assertEquals(10, searchPayload.items.size)
+        assertEquals(18, searchPayload.items.size)
         val paging = searchPayload.paging!!
         assertNotNull(paging)
-        assertEquals(10, paging.batchSize)
+        assertEquals(18, paging.batchSize)
         assertTrue(paging.hasMore)
         assertTrue(searchRes.command!!.toByteArray(StandardCharsets.UTF_8).size <= PixivActivityPayload.MAX_ENCODED_BYTES)
 
+        // 第 2 页（条目 19–36）跨越 30 项的 API 页：第 1 个 API 页尾部 12 项 + 第 2 个 API 页前 6 项
         val batch2 = pagerRef.loadBatch(paging, targetBatchIndex = 2)
-        assertTrue(batch2.fromCache)
-        assertEquals(1, searchCalls.get())
-        assertEquals("1011", batch2.items.first().id)
+        assertFalse(batch2.fromCache)
+        assertEquals(2, searchCalls.get())
+        assertEquals(18, batch2.items.size)
+        assertEquals("1019", batch2.items.first().id)
+        assertEquals("1036", batch2.items.last().id)
 
         val rankingPayload = PixivActivityPayload.decodeOrNull(
             executor.execute("""{"action":"ranking","mode":"day"}""").command,
         )!!
-        assertEquals(10, rankingPayload.items.size)
+        assertEquals(18, rankingPayload.items.size)
         assertTrue(rankingPayload.paging!!.hasMore)
 
         val artistPayload = PixivActivityPayload.decodeOrNull(
             executor.execute("""{"action":"artist","artist_id":"42"}""").command,
         )!!
-        assertEquals(10, artistPayload.items.size)
+        assertEquals(18, artistPayload.items.size)
         assertEquals(40, artistPayload.paging!!.estimatedTotal)
 
         val relatedPayload = PixivActivityPayload.decodeOrNull(
             executor.execute("""{"action":"related","illust_id":"998877"}""").command,
         )!!
-        assertEquals(10, relatedPayload.items.size)
+        assertEquals(18, relatedPayload.items.size)
         assertTrue(relatedPayload.paging!!.hasMore)
 
         val bookmarksPayload = PixivActivityPayload.decodeOrNull(
             executor.execute("""{"action":"bookmarks"}""").command,
         )!!
-        assertEquals(10, bookmarksPayload.items.size)
+        assertEquals(18, bookmarksPayload.items.size)
         assertEquals("778899", bookmarksPayload.paging!!.nextBookmarkCursor)
     }
 
