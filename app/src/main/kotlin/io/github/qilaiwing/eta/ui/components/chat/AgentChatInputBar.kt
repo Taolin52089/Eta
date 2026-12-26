@@ -47,7 +47,6 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,7 +63,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -78,14 +77,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,7 +92,7 @@ import com.itos.coui.messageinput.CouiMessageInputAction
 import com.itos.coui.messageinput.CouiMessageInputBarDefaults
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.data.model.ReasoningEffort
+import io.github.qilaiwing.eta.agent.voice.ui.EtaSpeechPhase
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.markdown.EditorialLineHeightStyle
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
@@ -105,23 +102,21 @@ import io.github.qilaiwing.eta.ui.model.QueuedMessageUi
 import io.github.qilaiwing.eta.ui.components.SpeechDictationButton
 import io.github.qilaiwing.eta.ui.components.SpeechInputFeedback
 import io.github.qilaiwing.eta.ui.components.rememberSpeechInput
-import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
+import io.github.qilaiwing.eta.ui.components.rememberSpeechPermission
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
-import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
-import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaText
-import io.github.qilaiwing.eta.ui.coui.etaBorder
-import io.github.qilaiwing.eta.ui.coui.etaSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
 import io.github.qilaiwing.eta.ui.components.StatusError
+import kotlin.math.roundToInt
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Agent 输入器：底部主胶囊使用 COUI [MessageInputBar]（圆角、材质/纯色回退、渐变遮罩与操作位动画），
- * Eta 专属的推理强度、上下文用量、语音听写与队列/附件条放在胶囊上方的轻量 accessory row / strip 中。
- * 草稿状态与外部同步、编辑态、附件、语音按住说话、发送/停止与流式长按中断并提交均保持不变。
+ * Agent 输入器：底部主胶囊使用 COUI [MessageInputBar]（圆角、材质/纯色回退、渐变遮罩与操作位动画）。
+ * 主操作位按草稿状态切换：空草稿（非流式）显示语音听写（若启用），可发送内容存在时显示发送/保存，
+ * 流式保留停止/发送双按钮与长按中断；上下文用量圆环放在胶囊内部主按钮左侧；
+ * 队列条、附件条、编辑提示与听写反馈保留在胶囊上方。思考强度入口已移至顶栏模型选择弹窗。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -131,8 +126,6 @@ internal fun AgentChatInputBar(
     contextUsage: AgentContextUsageUi,
     showContextUsage: Boolean,
     isStreaming: Boolean,
-    reasoningEffort: ReasoningEffort,
-    availableReasoningEfforts: List<ReasoningEffort>,
     pendingImages: List<PendingImageUi>,
     pendingFileReferences: List<PendingFileReferenceUi>,
     queuedMessages: List<QueuedMessageUi> = emptyList(),
@@ -141,7 +134,6 @@ internal fun AgentChatInputBar(
     isEditingMessage: Boolean,
     editHasLaterTurns: Boolean,
     preserveFollowingMessages: Boolean,
-    onReasoningEffortChange: (ReasoningEffort) -> Unit,
     onCompactContext: () -> Unit,
     canCompactContext: Boolean,
     onSubmit: (String) -> Unit,
@@ -200,17 +192,17 @@ internal fun AgentChatInputBar(
     var holdCancelling by remember { mutableStateOf(false) }
     val isHoldingSpeech =
         dictationState.active && dictationState.holdToTalk &&
-            dictationState.phase != io.github.qilaiwing.eta.agent.voice.ui.EtaSpeechPhase.RECOGNIZING
+            dictationState.phase != EtaSpeechPhase.RECOGNIZING
     LaunchedEffect(isHoldingSpeech) {
         if (!isHoldingSpeech) holdCancelling = false
     }
     LaunchedEffect(isEditingMessage, recognitionEnabled) { dictation.cancel() }
+    val requestSpeechTap = rememberSpeechPermission {
+        if (!isCompacting) dictation.start(holdToTalk = false)
+    }
     var wasEditingMessage by remember { mutableStateOf(isEditingMessage) }
     var syncedVersion by remember { mutableIntStateOf(inputSyncVersion) }
     var showAttachmentMenu by remember { mutableStateOf(false) }
-    LaunchedEffect(isEditingMessage) {
-        if (isEditingMessage) showAttachmentMenu = false
-    }
     val canSend = textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
         pendingFileReferences.isNotEmpty()
@@ -248,6 +240,22 @@ internal fun AgentChatInputBar(
 
     val showStreamingSend = isStreaming && !isCompacting && canSend
     val showPrimaryStop = isStreaming && !showStreamingSend
+    // 空草稿（非流式）主操作位显示语音听写；有文字或待发送附件时让位给发送。
+    val showSpeechPrimary = !isStreaming && !canSend && recognitionEnabled
+    val showContextChip = showContextUsage && contextUsage.contextTokens != null
+    // COUI MessageInputBar 最多提供 trailing + primary 两个操作位：
+    // - 仅剩上下文环且无主操作时，环占据主操作位（避免 trailing 单独存在时 COUI 文字让位不足）；
+    // - 流式可发送同时需要停止 + 发送时，上下文环暂借前置操作位，保持停止/发送相邻且不遮挡文字。
+    val contextAsPrimary = showContextChip && !showPrimaryStop && !canSend && !showSpeechPrimary
+    val contextAsLeading = showContextChip && showStreamingSend && !isEditingMessage
+    // 编辑态 + 流式可发送同时占用前置（取消编辑）、trailing（停止）、primary（保存）三个槽位，
+    // 此时 COUI 胶囊已无上下文环位置，避免与取消编辑按钮重叠。
+    val contextAsTrailing = showContextChip && !contextAsPrimary && !contextAsLeading &&
+        !(isEditingMessage && showStreamingSend)
+    val showContextRingInCapsule = contextAsPrimary || contextAsLeading || contextAsTrailing
+    LaunchedEffect(isEditingMessage, contextAsLeading) {
+        if (isEditingMessage || contextAsLeading) showAttachmentMenu = false
+    }
     val character = LocalRoleplayChat.current
     val placeholderText = when {
         isHoldingSpeech && holdCancelling -> stringResource(R.string.speech_hold_release_to_cancel)
@@ -285,41 +293,81 @@ internal fun AgentChatInputBar(
     val sendDescription = stringResource(R.string.chat_send)
     val saveDescription = stringResource(R.string.chat_save_message)
     val steerNowLabel = stringResource(R.string.chat_queue_steer_now)
-    val primaryDescription = when {
-        showPrimaryStop -> stopDescription
-        isEditingMessage && preserveFollowingMessages -> saveDescription
-        else -> sendDescription
+    val speechDictationDescription = stringResource(R.string.speech_dictation)
+    val speechDictationFinishDescription = stringResource(R.string.speech_dictation_finish)
+    val speechHoldReleaseDescription = stringResource(R.string.voice_release_to_send)
+    val speechHoldCancelDescription = stringResource(R.string.speech_hold_release_to_cancel)
+    val speechPrimaryDescription = when {
+        isHoldingSpeech && holdCancelling -> speechHoldCancelDescription
+        isHoldingSpeech -> speechHoldReleaseDescription
+        dictationState.active -> speechDictationFinishDescription
+        else -> speechDictationDescription
     }
-    val leadingAction = if (isEditingMessage) {
-        CouiMessageInputAction(
+    val contextText = rememberContextUsageText(contextUsage)
+    var showContextPopover by remember { mutableStateOf(false) }
+    LaunchedEffect(showContextChip) {
+        if (!showContextChip) showContextPopover = false
+    }
+    // 透明 Painter 仅用于让 COUI/fallback 操作位预留槽位与提供单一语义节点，视觉由胶囊内 overlay 绘制。
+    val transparentPainter = remember { ColorPainter(Color.Transparent) }
+    val contextAction = CouiMessageInputAction(
+        icon = transparentPainter,
+        contentDescription = contextText.description,
+        onClick = { showContextPopover = !showContextPopover },
+    )
+    val leadingAction = when {
+        isEditingMessage -> CouiMessageInputAction(
             icon = closePainter,
             contentDescription = cancelEditDescription,
             onClick = onCancelMessageEdit,
         )
-    } else {
-        CouiMessageInputAction(
+        contextAsLeading -> contextAction
+        else -> CouiMessageInputAction(
             icon = addPainter,
             contentDescription = attachDescription,
             onClick = { showAttachmentMenu = true },
         )
     }
-    val trailingAction = if (showStreamingSend) {
-        CouiMessageInputAction(
+    val trailingAction = when {
+        showStreamingSend -> CouiMessageInputAction(
             icon = closePainter,
             contentDescription = stopDescription,
             onClick = onStop,
         )
-    } else {
-        null
+        contextAsTrailing -> contextAction
+        else -> null
     }
-    val primaryAction = CouiMessageInputAction(
-        icon = if (showPrimaryStop) closePainter else sendPainter,
-        contentDescription = primaryDescription,
-        onClick = {
-            if (showPrimaryStop) onStop() else submitCurrentDraft(false)
-        },
-        enabled = isStreaming || canSend,
-    )
+    val speechPrimaryClick: () -> Unit = {
+        if (!isCompacting && dictationState.phase != EtaSpeechPhase.RECOGNIZING) {
+            if (dictationState.active) dictation.finish() else requestSpeechTap()
+        }
+    }
+    val primaryAction: CouiMessageInputAction? = when {
+        showPrimaryStop -> CouiMessageInputAction(
+            icon = closePainter,
+            contentDescription = stopDescription,
+            onClick = onStop,
+            enabled = true,
+        )
+        canSend -> CouiMessageInputAction(
+            icon = sendPainter,
+            contentDescription = if (isEditingMessage && preserveFollowingMessages) {
+                saveDescription
+            } else {
+                sendDescription
+            },
+            onClick = { submitCurrentDraft(false) },
+            enabled = true,
+        )
+        showSpeechPrimary -> CouiMessageInputAction(
+            icon = transparentPainter,
+            contentDescription = speechPrimaryDescription,
+            onClick = speechPrimaryClick,
+            enabled = !isCompacting && dictationState.phase != EtaSpeechPhase.RECOGNIZING,
+        )
+        contextAsPrimary -> contextAction
+        else -> null
+    }
 
     val navigation = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     var consumedInsets by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
@@ -327,6 +375,22 @@ internal fun AgentChatInputBar(
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     val primaryBounds = remember(barSize, remainingNavBottomPx, density) {
         computeChatInputPrimaryActionBounds(
+            barWidthPx = barSize.width.toFloat(),
+            barHeightPx = barSize.height.toFloat(),
+            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
+            density = density.density,
+        )
+    }
+    val trailingBounds = remember(barSize, remainingNavBottomPx, density) {
+        computeChatInputTrailingActionBounds(
+            barWidthPx = barSize.width.toFloat(),
+            barHeightPx = barSize.height.toFloat(),
+            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
+            density = density.density,
+        )
+    }
+    val leadingBounds = remember(barSize, remainingNavBottomPx, density) {
+        computeChatInputLeadingActionBounds(
             barWidthPx = barSize.width.toFloat(),
             barHeightPx = barSize.height.toFloat(),
             remainingNavBottomPx = remainingNavBottomPx.toFloat(),
@@ -461,49 +525,21 @@ internal fun AgentChatInputBar(
             )
         }
 
-        val showThinkingChip = !isEditingMessage && availableReasoningEfforts.isNotEmpty()
-        val showContextChip = showContextUsage && contextUsage.contextTokens != null
-        if (showThinkingChip || showContextChip || recognitionEnabled || showStreamingSend) {
+        // 胶囊上方仅保留流式可发送时的“中断并发送”提示；思考强度已移入顶栏模型弹窗，
+        // 上下文用量与语音听写均已迁入胶囊内部操作位。
+        if (showStreamingSend) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (showThinkingChip) {
-                    ThinkingEffortChip(
-                        effort = reasoningEffort,
-                        options = availableReasoningEfforts,
-                        enabled = !isStreaming,
-                        inputContainerTopPx = 0f,
-                        onEffortChange = onReasoningEffortChange,
-                    )
-                }
                 Spacer(modifier = Modifier.weight(1f))
-                if (showContextChip) {
-                    AgentContextUsageButton(
-                        usage = contextUsage,
-                        inputContainerTopPx = 0f,
-                        onCompact = onCompactContext,
-                        canCompact = canCompactContext && !isStreaming,
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                }
-                if (showStreamingSend) {
-                    StreamingInterruptChip(
-                        label = steerNowLabel,
-                        onClick = { submitCurrentDraft(true) },
-                    )
-                    Spacer(modifier = Modifier.width(2.dp))
-                }
-                if (recognitionEnabled) {
-                    SpeechDictationButton(
-                        controller = dictation,
-                        enabled = !isCompacting,
-                        holdCancelling = holdCancelling,
-                        onHoldCancellingChange = { holdCancelling = it },
-                    )
-                }
+                StreamingInterruptChip(
+                    label = steerNowLabel,
+                    onClick = { submitCurrentDraft(true) },
+                )
+                Spacer(modifier = Modifier.width(2.dp))
             }
         }
 
@@ -521,7 +557,7 @@ internal fun AgentChatInputBar(
                 .onSizeChanged { barSize = it }
                 .then(longPressModifier),
         ) {
-            if (!isEditingMessage) {
+            if (!isEditingMessage && !contextAsLeading) {
                 val anchorOffsetYDp = with(density) { remainingNavBottomPx.toDp() } + 21.dp
                 // 透明锚点与 COUI 前置附件位几何重合，但声明在输入栏之前（z 序更低），
                 // 其 couiMenuAnchor 只记录锚点坐标，不会拦截上方 COUI 操作位的点击命中。
@@ -554,6 +590,62 @@ internal fun AgentChatInputBar(
                 trailingAction = trailingAction,
                 primaryAction = primaryAction,
                 interactionSource = interactionSource,
+            )
+            if (showContextChip && showContextRingInCapsule) {
+                val ringBounds = when {
+                    contextAsLeading -> leadingBounds
+                    contextAsPrimary -> primaryBounds
+                    else -> trailingBounds
+                }
+                if (ringBounds.width > 0f && ringBounds.height > 0f) {
+                    // 仅绘制圆环视觉，不声明语义/不消费点击；命中与无障碍由下方 COUI/fallback 操作位承载。
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(ringBounds.left.roundToInt(), ringBounds.top.roundToInt()) }
+                            .size(
+                                with(density) { ringBounds.width.toDp() },
+                                with(density) { ringBounds.height.toDp() },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ContextUsageRingIndicator(
+                            usage = contextUsage,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            if (showSpeechPrimary && primaryBounds.width > 0f && primaryBounds.height > 0f) {
+                // 复用 SpeechDictationButton 的轻点两步听写、按住说话、移出取消与识别中视觉；
+                // 语义由主操作位 COUI/fallback 按钮统一提供（includeSemantics = false），避免重复可点击节点。
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(primaryBounds.left.roundToInt(), primaryBounds.top.roundToInt()) }
+                        .size(
+                            with(density) { primaryBounds.width.toDp() },
+                            with(density) { primaryBounds.height.toDp() },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SpeechDictationButton(
+                        controller = dictation,
+                        enabled = !isCompacting,
+                        holdCancelling = holdCancelling,
+                        onHoldCancellingChange = { holdCancelling = it },
+                        includeSemantics = false,
+                    )
+                }
+            }
+        }
+        if (showContextChip) {
+            ContextUsageStatsPopoverPopup(
+                usage = contextUsage,
+                summaryText = contextText.summary,
+                detailText = contextText.detail,
+                canCompact = canCompactContext && !isStreaming,
+                onCompact = onCompactContext,
+                onDismissRequest = { showContextPopover = false },
+                show = showContextPopover,
             )
         }
     }
@@ -608,147 +700,6 @@ private fun StreamingInterruptChip(
             color = colors.primary,
             maxLines = 1,
         )
-    }
-}
-
-/**
- * 思考强度胶囊：仅含开关两态时单击直接切换，支持多档强度时展开菜单并在胶囊上直接标明英文档位。
- */
-@Composable
-private fun ThinkingEffortChip(
-    effort: ReasoningEffort,
-    options: List<ReasoningEffort>,
-    enabled: Boolean,
-    inputContainerTopPx: Float,
-    onEffortChange: (ReasoningEffort) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    @Suppress("UNUSED_VARIABLE")
-    val unusedInputTop = inputContainerTopPx
-    var showPopup by remember { mutableStateOf(false) }
-    val active = effort != ReasoningEffort.OFF
-    val interactive = enabled && options.size > 1
-    val binaryToggleTarget = remember(options, effort) {
-        if (options.size == 2 && ReasoningEffort.OFF in options) {
-            options.firstOrNull { it != effort }
-        } else {
-            null
-        }
-    }
-    val haptic = LocalHapticFeedback.current
-    LaunchedEffect(interactive) {
-        if (!interactive) showPopup = false
-    }
-
-    val colors = EtaTheme.colors
-    val isDark = colors.surface.luminance() < 0.5f
-    val ink = colors.onSurface.copy(alpha = 1f)
-    val contentColor by animateColorAsState(
-        targetValue = if (active) {
-            colors.primary
-        } else {
-            ink.copy(alpha = if (isDark) 0.58f else 0.54f)
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "thinking_content",
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (active) {
-            colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f)
-        } else {
-            ink.copy(alpha = if (isDark) 0.06f else 0.038f)
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "thinking_bg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (active) {
-            colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f)
-        } else {
-            ink.copy(alpha = if (isDark) 0.10f else 0.065f)
-        },
-        animationSpec = tween(durationMillis = 160),
-        label = "thinking_border",
-    )
-
-    val chipLabel = when (effort) {
-        ReasoningEffort.OFF -> stringResource(R.string.reasoning_chip_off)
-        ReasoningEffort.DEFAULT -> stringResource(R.string.reasoning_chip_default)
-        else -> effort.displayName
-    }
-    val accessibilityLabel = stringResource(R.string.chat_reasoning_effort, effort.displayName)
-    val interactionSource = remember { MutableInteractionSource() }
-    val menuItems = remember(options, effort) {
-        options.map { option ->
-            EtaMenuItem(
-                value = option,
-                text = option.displayName,
-                selected = option == effort,
-            )
-        }
-    }
-    val chipContent: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EtaIcon(
-                imageVector = ImageVector.vectorResource(R.drawable.ic_atom),
-                contentDescription = null,
-                modifier = Modifier.size(14.5.dp),
-                tint = contentColor,
-            )
-            Spacer(modifier = Modifier.width(5.dp))
-            EtaText(
-                text = chipLabel,
-                style = EtaTheme.textStyles.footnote1.copy(
-                    fontSize = 12.5.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-                color = contentColor,
-                maxLines = 1,
-            )
-        }
-    }
-
-    EtaAnchoredMenu(
-        expanded = showPopup && interactive,
-        onExpandedChange = { expanded ->
-            if (expanded && interactive) showPopup = true else if (!expanded) showPopup = false
-        },
-        items = menuItems,
-        onItemClick = { item ->
-            showPopup = false
-            onEffortChange(item.value)
-        },
-        modifier = modifier,
-    ) { open ->
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .heightIn(min = 30.dp)
-                .clip(CircleShape)
-                .background(bgColor, CircleShape)
-                .border(0.5.dp, borderColor, CircleShape)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    enabled = interactive,
-                    role = Role.Button,
-                    onClick = {
-                        if (binaryToggleTarget != null) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onEffortChange(binaryToggleTarget)
-                        } else {
-                            open()
-                        }
-                    },
-                )
-                .semantics {
-                    contentDescription = accessibilityLabel
-                }
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        ) {
-            chipContent()
-        }
     }
 }
 

@@ -207,6 +207,7 @@ internal fun SpeechDictationButton(
     holdCancelling: Boolean = false,
     onHoldCancellingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
+    includeSemantics: Boolean = true,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -334,19 +335,25 @@ internal fun SpeechDictationButton(
                     )
                 }
             }
-            .semantics(mergeDescendants = true) {
-                contentDescription = contentDesc
-                role = Role.Button
-                if (!enabled || recognizing) disabled()
-                onClick {
-                    if (!currentEnabled || controller.state.value.phase == EtaSpeechPhase.RECOGNIZING) {
-                        false
-                    } else {
-                        if (controller.state.value.active) controller.finish() else currentRequestTap()
-                        true
+            .then(
+                if (includeSemantics) {
+                    Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = contentDesc
+                        role = Role.Button
+                        if (!enabled || recognizing) disabled()
+                        onClick {
+                            if (!currentEnabled || controller.state.value.phase == EtaSpeechPhase.RECOGNIZING) {
+                                false
+                            } else {
+                                if (controller.state.value.active) controller.finish() else currentRequestTap()
+                                true
+                            }
+                        }
                     }
-                }
-            }
+                } else {
+                    Modifier
+                },
+            )
             .pointerInput(cancelMarginPx, maxMagneticPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

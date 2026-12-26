@@ -73,6 +73,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.ui.model.AgentModelOptionUi
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerUiState
 import io.github.qilaiwing.eta.ui.model.filterGroups
@@ -82,10 +83,13 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaSlider
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
 import io.github.qilaiwing.eta.ui.coui.etaSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 聊天首页顶栏的复合标题与模型切换入口：
@@ -102,6 +106,9 @@ internal fun AgentTopBarChatHeader(
     onModelSelected: (String) -> Unit,
     onOpenCharacter: () -> Unit,
     modifier: Modifier = Modifier,
+    reasoningEffort: ReasoningEffort = ReasoningEffort.DEFAULT,
+    availableReasoningEfforts: List<ReasoningEffort> = emptyList(),
+    onReasoningEffortChange: (ReasoningEffort) -> Unit = {},
 ) {
     var showPopup by remember { mutableStateOf(false) }
     var showSheet by remember { mutableStateOf(false) }
@@ -272,6 +279,10 @@ internal fun AgentTopBarChatHeader(
             ModelPickerPopup(
                 state = state,
                 selectedId = selectedId,
+                reasoningEffort = reasoningEffort,
+                availableReasoningEfforts = availableReasoningEfforts,
+                reasoningEnabled = !isStreaming,
+                onReasoningEffortChange = onReasoningEffortChange,
                 onSelect = { modelId -> select(modelId) },
                 onDismissRequest = { showPopup = false },
             )
@@ -286,6 +297,10 @@ internal fun AgentTopBarChatHeader(
             key(sheetSession) {
                 ModelSheetContent(
                     state = state,
+                    reasoningEffort = reasoningEffort,
+                    availableReasoningEfforts = availableReasoningEfforts,
+                    reasoningEnabled = !isStreaming,
+                    onReasoningEffortChange = onReasoningEffortChange,
                     onModelSelected = { modelId ->
                         showSheet = false
                         onModelSelected(modelId)
@@ -301,6 +316,10 @@ internal fun AgentTopBarChatHeader(
 private fun ModelPickerPopup(
     state: AgentModelPickerUiState,
     selectedId: String?,
+    reasoningEffort: ReasoningEffort,
+    availableReasoningEfforts: List<ReasoningEffort>,
+    reasoningEnabled: Boolean,
+    onReasoningEffortChange: (ReasoningEffort) -> Unit,
     onSelect: (String) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
@@ -348,10 +367,30 @@ private fun ModelPickerPopup(
                 )
                 .padding(vertical = 6.dp),
         ) {
+            if (availableReasoningEfforts.isNotEmpty()) {
+                ReasoningEffortSliderSection(
+                    effort = reasoningEffort,
+                    availableEfforts = availableReasoningEfforts,
+                    onEffortChange = onReasoningEffortChange,
+                    enabled = reasoningEnabled,
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .padding(top = 2.dp, bottom = 6.dp),
+                )
+                EtaHorizontalDivider(
+                    modifier = Modifier.padding(
+                        horizontal = ModelPopupDividerPaddingHorizontal,
+                        vertical = ModelPopupDividerPaddingVertical,
+                    ),
+                    thickness = ModelPopupDividerThickness,
+                )
+            }
+            // 思考强度固定在上方，模型列表占用剩余高度并独立滚动，避免浮层被裁切。
             ModelPickerPopupContent(
                 state = state,
                 selectedId = selectedId,
                 onSelect = onSelect,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
     }
@@ -555,6 +594,10 @@ private sealed interface ModelSheetEntry {
 @Composable
 private fun ModelSheetContent(
     state: AgentModelPickerUiState,
+    reasoningEffort: ReasoningEffort,
+    availableReasoningEfforts: List<ReasoningEffort>,
+    reasoningEnabled: Boolean,
+    onReasoningEffortChange: (ReasoningEffort) -> Unit,
     onModelSelected: (String) -> Unit,
 ) {
     ModelPickerSheetContent(
@@ -564,15 +607,29 @@ private fun ModelSheetContent(
         onSelectModel = { modelId ->
             if (modelId != null) onModelSelected(modelId)
         },
+        reasoningEffort = reasoningEffort,
+        availableReasoningEfforts = availableReasoningEfforts,
+        reasoningEnabled = reasoningEnabled,
+        onReasoningEffortChange = onReasoningEffortChange,
     )
 }
 
+/**
+ * 模型选择 BottomSheet 正文。
+ *
+ * 思考强度参数默认可空/为空：只有主聊天模型选择入口会传入，其他可选模型入口
+ * （定时任务、子代理、标题生成等通过 [OptionalModelPickerContent] 复用）不传时自动隐藏滑块。
+ */
 @Composable
 internal fun ModelPickerSheetContent(
     pickerState: AgentModelPickerUiState,
     selectedModelId: String?,
     followOption: ModelPickerFollowOption?,
     onSelectModel: (String?) -> Unit,
+    reasoningEffort: ReasoningEffort? = null,
+    availableReasoningEfforts: List<ReasoningEffort> = emptyList(),
+    reasoningEnabled: Boolean = true,
+    onReasoningEffortChange: ((ReasoningEffort) -> Unit)? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var providerFilter by remember { mutableStateOf<String?>(null) }
@@ -656,6 +713,22 @@ internal fun ModelPickerSheetContent(
                     )
                 }
             }
+        }
+        if (reasoningEffort != null && availableReasoningEfforts.isNotEmpty()) {
+            ReasoningEffortSliderSection(
+                effort = reasoningEffort,
+                availableEfforts = availableReasoningEfforts,
+                onEffortChange = { effort -> onReasoningEffortChange?.invoke(effort) },
+                enabled = reasoningEnabled && onReasoningEffortChange != null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 2.dp, bottom = 8.dp),
+            )
+            EtaHorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                thickness = ModelPopupDividerThickness,
+            )
         }
         LazyColumn(
             state = listState,
@@ -871,11 +944,11 @@ private fun ModelPickerPopupContent(
     state: AgentModelPickerUiState,
     selectedId: String?,
     onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = ModelPopupMaxHeight)
             .verticalScroll(rememberScrollState()),
     ) {
         state.providerGroups.forEachIndexed { groupIndex, group ->
@@ -901,6 +974,126 @@ private fun ModelPickerPopupContent(
                 )
             }
         }
+    }
+}
+
+/**
+ * 思考强度滑块映射：options 按 `availableReasoningEfforts` 原始顺序排列，滑块值采用索引区间
+ * `0f..(size - 1)`，与 `EtaSlider(steps = size - 2, showTickMarks = true)` 的档位一一对应。
+ */
+internal fun reasoningEffortSliderSteps(optionCount: Int): Int = (optionCount - 2).coerceAtLeast(0)
+
+internal fun reasoningEffortSliderRange(optionCount: Int): ClosedFloatingPointRange<Float> =
+    if (optionCount > 1) 0f..(optionCount - 1).toFloat() else 0f..1f
+
+/** 当前档位在可选项中的索引；档位暂时不在可选项内时按强度最接近的档位定位。 */
+internal fun reasoningEffortSliderIndex(
+    options: List<ReasoningEffort>,
+    effort: ReasoningEffort,
+): Int {
+    if (options.isEmpty()) return 0
+    val exact = options.indexOf(effort)
+    if (exact >= 0) return exact
+    return options.indices.minByOrNull { index -> abs(options[index].rank - effort.rank) } ?: 0
+}
+
+/** 把滑块回调的浮点值落到最近档位索引，非有限值回落到首档，越界值夹到两端。 */
+internal fun reasoningEffortIndexAtSliderValue(value: Float, optionCount: Int): Int {
+    if (optionCount <= 1) return 0
+    if (!value.isFinite()) return 0
+    return value.roundToInt().coerceIn(0, optionCount - 1)
+}
+
+/** 滑块位置 -> 实际档位；空列表返回 null。 */
+internal fun reasoningEffortAtSliderValue(
+    options: List<ReasoningEffort>,
+    value: Float,
+): ReasoningEffort? {
+    if (options.isEmpty()) return null
+    return options[reasoningEffortIndexAtSliderValue(value, options.size)]
+}
+
+@Composable
+private fun reasoningEffortOptionLabel(effort: ReasoningEffort): String = when (effort) {
+    ReasoningEffort.OFF -> stringResource(R.string.reasoning_chip_off)
+    ReasoningEffort.DEFAULT -> stringResource(R.string.reasoning_chip_default)
+    else -> effort.displayName
+}
+
+/**
+ * 模型弹层内的思考强度滑动选择条：标签 + 当前档位 + COUI 滑块。
+ * 外部档位/可选项变化时同步；拖动时按最近档位回调，档位不变不重复派发。
+ */
+@Composable
+private fun ReasoningEffortSliderSection(
+    effort: ReasoningEffort,
+    availableEfforts: List<ReasoningEffort>,
+    onEffortChange: (ReasoningEffort) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val options = remember(availableEfforts) { availableEfforts.distinct() }
+    if (options.isEmpty()) return
+    val selectedIndex = reasoningEffortSliderIndex(options, effort)
+    var dragIndex by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(options, effort) {
+        // 打开期间外部状态变化（切换模型后的档位归一化等）时丢弃旧拖动位置，跟随最新档位。
+        dragIndex = -1
+    }
+    val displayedIndex = if (dragIndex in options.indices) dragIndex else selectedIndex
+    val interactive = enabled && options.size > 1
+    val currentLabel = reasoningEffortOptionLabel(options[displayedIndex])
+    val sliderDescription = stringResource(
+        R.string.chat_reasoning_effort,
+        reasoningEffortOptionLabel(effort),
+    )
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EtaText(
+                text = stringResource(R.string.conversation_title_settings_reasoning_effort),
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            EtaText(
+                text = currentLabel,
+                style = EtaTheme.textStyles.footnote1,
+                fontWeight = FontWeight.Medium,
+                color = if (interactive) EtaTheme.colors.primary else EtaTheme.colors.onSurfaceVariantSummary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        EtaSlider(
+            value = displayedIndex.toFloat(),
+            onValueChange = { raw ->
+                if (interactive) {
+                    val nextIndex = reasoningEffortIndexAtSliderValue(raw, options.size)
+                    val nextEffort = options[nextIndex]
+                    val indexChanged = nextIndex != dragIndex
+                    dragIndex = nextIndex
+                    if (indexChanged && nextEffort != effort) onEffortChange(nextEffort)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = interactive,
+            valueRange = reasoningEffortSliderRange(options.size),
+            steps = reasoningEffortSliderSteps(options.size),
+            showTickMarks = options.size > 1,
+            contentDescription = sliderDescription,
+            onValueChangeFinished = { dragIndex = -1 },
+        )
     }
 }
 

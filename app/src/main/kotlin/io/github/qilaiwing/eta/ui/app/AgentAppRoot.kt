@@ -64,6 +64,7 @@ import io.github.qilaiwing.eta.ui.screens.scheduled.ScheduledTaskEditorScreen
 import io.github.qilaiwing.eta.ui.screens.scheduled.ScheduledTasksScreen
 import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.data.model.Project
+import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
 import io.github.qilaiwing.eta.ui.screens.settings.AppearanceSettingsScreen
 import io.github.qilaiwing.eta.ui.IncomingShareRequest
@@ -524,6 +525,9 @@ fun AgentAppRoot(
     fun RoutedShell(
         route: AppRoute,
         applyShellPadding: Boolean = true,
+        onReasoningEffortChange: (ReasoningEffort) -> Unit = { effort ->
+            agentState.updateReasoningEffort(effort)
+        },
         content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
     ) {
         val isHome = route is AppRoute.Home
@@ -615,6 +619,17 @@ fun AgentAppRoot(
             homeCharacter = if (isHome) agentState.homeState.roleplayChatUi() else null,
             homeModelPickerState = if (isHome) agentState.modelPickerState else null,
             isHomeStreaming = isHome && agentState.homeState.isStreaming,
+            homeReasoningEffort = if (isHome) {
+                agentState.homeState.reasoningEffort
+            } else {
+                ReasoningEffort.DEFAULT
+            },
+            homeAvailableReasoningEfforts = if (isHome) {
+                agentState.homeState.availableReasoningEfforts
+            } else {
+                emptyList()
+            },
+            onHomeReasoningEffortChange = onReasoningEffortChange,
             hasPermissionAttention = isHome && hasPermissionAttention,
             onHomeModelSelected = agentState::selectModel,
             onOpenCharacter = {
@@ -1189,7 +1204,14 @@ fun AgentAppRoot(
                     }
                     entry<AppRoute.Home> {
                         HomeChatTheme {
-                            RoutedShell(route = AppRoute.Home, applyShellPadding = false) { shellPadding ->
+                            RoutedShell(
+                                route = AppRoute.Home,
+                                applyShellPadding = false,
+                                // handleChatAction 定义在 entryProvider 作用域内，随 Home 入口捕获后派发到 agentState。
+                                onReasoningEffortChange = { effort ->
+                                    handleChatAction(AgentHomeAction.ReasoningEffortChanged(effort))
+                                },
+                            ) { shellPadding ->
                                 val activeProject = agentState.currentConversationProject
                                 val isBlankProjectDraft = activeProject != null &&
                                     agentState.homeState.messages.isEmpty() &&

@@ -36,6 +36,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.components.AdaptiveTopAppBar
@@ -101,6 +102,9 @@ internal fun AgentAppShell(
     homeCharacter: RoleplayChatUi? = null,
     homeModelPickerState: AgentModelPickerUiState? = null,
     isHomeStreaming: Boolean = false,
+    homeReasoningEffort: ReasoningEffort = ReasoningEffort.DEFAULT,
+    homeAvailableReasoningEfforts: List<ReasoningEffort> = emptyList(),
+    onHomeReasoningEffortChange: (ReasoningEffort) -> Unit = {},
     hasPermissionAttention: Boolean = false,
     onHomeModelSelected: (String) -> Unit = {},
     onOpenCharacter: () -> Unit = {},
@@ -152,6 +156,9 @@ internal fun AgentAppShell(
                         homeCharacter = homeCharacter,
                         homeModelPickerState = homeModelPickerState,
                         isHomeStreaming = isHomeStreaming,
+                        homeReasoningEffort = homeReasoningEffort,
+                        homeAvailableReasoningEfforts = homeAvailableReasoningEfforts,
+                        onHomeReasoningEffortChange = onHomeReasoningEffortChange,
                         onHomeModelSelected = onHomeModelSelected,
                         onOpenCharacter = onOpenCharacter,
                         onEditCurrentProject = onEditCurrentProject,
@@ -239,6 +246,9 @@ private fun AgentTopBar(
     homeCharacter: RoleplayChatUi?,
     homeModelPickerState: AgentModelPickerUiState?,
     isHomeStreaming: Boolean,
+    homeReasoningEffort: ReasoningEffort,
+    homeAvailableReasoningEfforts: List<ReasoningEffort>,
+    onHomeReasoningEffortChange: (ReasoningEffort) -> Unit,
     onHomeModelSelected: (String) -> Unit,
     onOpenCharacter: () -> Unit,
     onEditCurrentProject: (() -> Unit)? = null,
@@ -261,6 +271,9 @@ private fun AgentTopBar(
                 isStreaming = isHomeStreaming,
                 onModelSelected = onHomeModelSelected,
                 onOpenCharacter = onOpenCharacter,
+                reasoningEffort = homeReasoningEffort,
+                availableReasoningEfforts = homeAvailableReasoningEfforts,
+                onReasoningEffortChange = onHomeReasoningEffortChange,
             )
         }
         return

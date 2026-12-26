@@ -86,6 +86,39 @@ internal fun computeChatInputPrimaryActionBounds(
 }
 
 /**
+ * 计算 COUI MessageInputBar trailing 操作位在输入栏容器内的命中区域（像素）。
+ * 胶囊内 trailing 操作距右 40dp、底 1dp，叠加 surfacePadding（右 16dp、底 16dp）后，
+ * 命中框右缘距输入栏右侧 56dp，底缘距底部（扣除导航栏后）17dp。
+ */
+internal fun computeChatInputTrailingActionBounds(
+    barWidthPx: Float,
+    barHeightPx: Float,
+    remainingNavBottomPx: Float,
+    density: Float,
+): Rect {
+    if (barWidthPx <= 0f || barHeightPx <= 0f || density <= 0f) return Rect.Zero
+    val right = barWidthPx - 56f * density
+    val bottom = barHeightPx - remainingNavBottomPx - 17f * density
+    return Rect(right - 48f * density, bottom - 48f * density, right, bottom)
+}
+
+/**
+ * 计算 COUI MessageInputBar 前置（附件）操作位在输入栏容器内的命中区域（像素）。
+ * 胶囊内前置操作距左 6dp、底 5dp、尺寸 40dp，叠加 surfacePadding（左 16dp、底 16dp）。
+ */
+internal fun computeChatInputLeadingActionBounds(
+    barWidthPx: Float,
+    barHeightPx: Float,
+    remainingNavBottomPx: Float,
+    density: Float,
+): Rect {
+    if (barWidthPx <= 0f || barHeightPx <= 0f || density <= 0f) return Rect.Zero
+    val left = 22f * density
+    val bottom = barHeightPx - remainingNavBottomPx - 21f * density
+    return Rect(left, bottom - 40f * density, left + 40f * density, bottom)
+}
+
+/**
  * Eta 会话输入胶囊统一入口：真机使用 COUI 原生 [MessageInputBar]（模糊材质、渐变遮罩、按压反馈与操作位动画）；
  * Robolectric 或渲染器/背景源不可用时退回同布局、同语义、同 COUI 配色的纯色胶囊，不挂载会崩的浮层渲染器。
  */

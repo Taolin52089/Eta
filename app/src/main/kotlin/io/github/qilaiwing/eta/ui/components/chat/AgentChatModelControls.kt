@@ -28,16 +28,22 @@ import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
 import io.github.qilaiwing.eta.ui.model.formatContextUsage
 
+/** 上下文用量圆环的进度与低/高水位配色，供胶囊 trailing 槽位与独立按钮共用。 */
+internal data class ContextUsageRingPalette(
+    val progress: Float?,
+    val progressColor: Color,
+    val trackColor: Color,
+)
+
+/** 上下文用量弹层/无障碍描述文案，供胶囊 trailing 槽位与独立按钮共用。 */
+internal data class ContextUsageText(
+    val summary: String,
+    val detail: String,
+    val description: String,
+)
+
 @Composable
-internal fun AgentContextUsageButton(
-    usage: AgentContextUsageUi,
-    inputContainerTopPx: Float = 0f,
-    onCompact: () -> Unit = {},
-    canCompact: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    @Suppress("UNUSED_VARIABLE")
-    val unusedInputTop = inputContainerTopPx
+internal fun rememberContextUsageRingPalette(usage: AgentContextUsageUi): ContextUsageRingPalette {
     val progress = usage.progress
     val isDark = EtaTheme.colors.surface.luminance() < 0.5f
     val ink = EtaTheme.colors.onSurface.copy(alpha = 1f)
@@ -49,6 +55,11 @@ internal fun AgentContextUsageButton(
         else -> ink.copy(alpha = if (isDark) 0.48f else 0.42f)
     }
     val trackColor = ink.copy(alpha = if (isDark) 0.12f else 0.08f)
+    return ContextUsageRingPalette(progress = progress, progressColor = progressColor, trackColor = trackColor)
+}
+
+@Composable
+internal fun rememberContextUsageText(usage: AgentContextUsageUi): ContextUsageText {
     val locale = LocalConfiguration.current.locales[0]
     val summary = formatContextUsage(
         usage = usage,
@@ -65,27 +76,61 @@ internal fun AgentContextUsageButton(
         R.string.context_usage_description,
         summary.replace('\n', ' '),
     )
+    return ContextUsageText(summary = summary, detail = detail, description = usageDescription)
+}
+
+/**
+ * 胶囊 trailing 槽位内的纯视觉圆环：自身不声明语义也不消费点击，
+ * 点击、禁用与无障碍节点由承载它的 COUI/fallback 操作位统一提供，避免重复节点。
+ */
+@Composable
+internal fun ContextUsageRingIndicator(
+    usage: AgentContextUsageUi,
+    modifier: Modifier = Modifier,
+) {
+    val palette = rememberContextUsageRingPalette(usage)
+    ContextUsageRing(
+        progress = palette.progress,
+        color = palette.progressColor,
+        trackColor = palette.trackColor,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 可复用的上下文用量入口：约 38dp 触控环 + 统计/压缩弹层。
+ * 输入胶囊内由 COUI trailing 操作位承载点击与无障碍语义，圆环视觉使用 [ContextUsageRingIndicator]。
+ */
+@Composable
+internal fun AgentContextUsageButton(
+    usage: AgentContextUsageUi,
+    onCompact: () -> Unit = {},
+    canCompact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val palette = rememberContextUsageRingPalette(usage)
+    val text = rememberContextUsageText(usage)
     var showPopover by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
         EtaIconButton(
             onClick = { showPopover = !showPopover },
-            minWidth = 34.dp,
-            minHeight = 34.dp,
+            minWidth = 38.dp,
+            minHeight = 38.dp,
         ) {
             ContextUsageRing(
-                progress = progress,
-                color = progressColor,
-                trackColor = trackColor,
+                progress = palette.progress,
+                color = palette.progressColor,
+                trackColor = palette.trackColor,
                 modifier = Modifier
-                    .size(16.dp)
-                    .semantics { contentDescription = usageDescription },
+                    .size(18.dp)
+                    .semantics { contentDescription = text.description },
             )
         }
         ContextUsageStatsPopoverPopup(
             usage = usage,
-            summaryText = summary,
-            detailText = detail,
+            summaryText = text.summary,
+            detailText = text.detail,
             canCompact = canCompact,
             onCompact = onCompact,
             onDismissRequest = { showPopover = false },
@@ -96,7 +141,7 @@ internal fun AgentContextUsageButton(
 
 /** COUI 视觉的上下文占用圆环：按占用比例绘制前景弧，无历史用量时仅显示中性轨道环。 */
 @Composable
-private fun ContextUsageRing(
+internal fun ContextUsageRing(
     progress: Float?,
     color: Color,
     trackColor: Color,

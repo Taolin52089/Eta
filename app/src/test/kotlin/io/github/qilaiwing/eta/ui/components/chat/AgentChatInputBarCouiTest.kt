@@ -40,12 +40,12 @@ import io.github.qilaiwing.eta.agent.model.AgentFileReferenceKind
 import io.github.qilaiwing.eta.data.datastore.SettingsDataStore
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
-import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.model.SpeechSettings
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
 import io.github.qilaiwing.eta.ui.components.RoleplayChatUi
+import io.github.qilaiwing.eta.ui.coui.ComposeTestHarness
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
 import io.github.qilaiwing.eta.ui.model.PendingFileReferenceUi
 import io.github.qilaiwing.eta.ui.model.PendingImageUi
@@ -74,8 +74,8 @@ import org.robolectric.annotation.LooperMode
 
 /**
  * 会话底部 COUI MessageInputBar 接入回归：
- * Robolectric 下走纯色回退（不创建 RuntimeShader），覆盖草稿同步、焦点、发送/停止/长按中断、
- * 编辑态、动态占位、附件/队列条、语音入口与输入法发送语义。
+ * Robolectric 下走纯色回退（不创建 RuntimeShader），覆盖草稿同步、焦点、主操作位语音/发送切换、
+ * 上下文用量圆环回归胶囊 trailing 位、发送/停止/长按中断、编辑态、动态占位、附件/队列条与输入法发送语义。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "zh-rCN")
@@ -88,8 +88,12 @@ class AgentChatInputBarCouiTest {
         SettingsDataStore.init(context)
     }
 
+    private fun setSpeechRecognition(enabled: Boolean) {
+        runBlocking { SpeechSettingsRepository.save(SpeechSettings(recognitionEnabled = enabled)) }
+    }
+
     @Test
-    fun robolectricSelectsPureColorFallbackAndPrimaryBoundsMatchCouiGeometry() {
+    fun robolectricSelectsPureColorFallbackAndActionBoundsMatchCouiGeometry() {
         assertFalse(etaChatInputUsesCouiMessageInputBar(robolectric = true))
         assertTrue(etaChatInputUsesCouiMessageInputBar(robolectric = false))
         val bounds = computeChatInputPrimaryActionBounds(
@@ -104,10 +108,23 @@ class AgentChatInputBarCouiTest {
         assertEquals(96f, bounds.height, 0.01f)
         val withNav = computeChatInputPrimaryActionBounds(400f, 200f, 48f, 2f)
         assertEquals(bounds.top - 48f, withNav.top, 0.01f)
+
+        val trailing = computeChatInputTrailingActionBounds(400f, 200f, 0f, 2f)
+        assertEquals(400f - 112f, trailing.right, 0.01f)
+        assertEquals(bounds.bottom, trailing.bottom, 0.01f)
+        assertEquals(96f, trailing.width, 0.01f)
+        assertTrue("trailing slot sits to the left of primary slot", trailing.left < bounds.left)
+
+        val leading = computeChatInputLeadingActionBounds(400f, 200f, 0f, 2f)
+        assertEquals(44f, leading.left, 0.01f)
+        assertEquals(200f - 42f, leading.bottom, 0.01f)
+        assertEquals(80f, leading.width, 0.01f)
+        assertEquals(80f, leading.height, 0.01f)
     }
 
     @Test
-    fun draftSyncSendClearsDraftAndRestoresPlaceholder() = withHarness { harness ->
+    fun emptyDraftShowsSpeechThenSwitchesToSendAndBackWhenCleared() = withHarness { harness ->
+        setSpeechRecognition(true)
         var input by mutableStateOf("")
         var syncVersion by mutableIntStateOf(0)
         val submitted = mutableListOf<String>()
@@ -120,14 +137,11 @@ class AgentChatInputBarCouiTest {
                 contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                 showContextUsage = false,
                 isStreaming = false,
-                reasoningEffort = ReasoningEffort.OFF,
-                availableReasoningEfforts = listOf(ReasoningEffort.OFF),
                 pendingImages = emptyList(),
                 pendingFileReferences = emptyList(),
                 isEditingMessage = false,
                 editHasLaterTurns = false,
                 preserveFollowingMessages = false,
-                onReasoningEffortChange = {},
                 onCompactContext = {},
                 canCompactContext = false,
                 onSubmit = submitted::add,
@@ -146,26 +160,84 @@ class AgentChatInputBarCouiTest {
 
         assertNotNull("expected COUI-style input field", harness.editableNode())
         assertTrue("placeholder should render when draft is empty", harness.hasText("自定义占位"))
-        val disabledSend = harness.byDescription(context.getString(R.string.chat_send))
-        assertNotNull(disabledSend)
-        assertNotNull("send must expose disabled semantics without draft/attachments", harness.disabledOrNull(disabledSend!!))
+        val speechDesc = context.getString(R.string.speech_dictation)
+        val sendDesc = context.getString(R.string.chat_send)
+        assertNotNull("empty draft with recognition enabled shows voice primary", harness.byDescription(speechDesc))
+        assertNull("empty draft must not show send", harness.byDescription(sendDesc))
+        assertEquals("speech primary must expose a single accessible node", 1, harness.nodes().count { it.description() == speechDesc })
 
         input = "  第一条消息  "
         syncVersion += 1
         harness.settle()
         assertEquals("  第一条消息  ", harness.editableText())
         assertFalse("placeholder hides once draft has text", harness.hasText("自定义占位"))
-        val send = harness.byDescription(context.getString(R.string.chat_send))!!
+        assertNull("text draft hides voice primary", harness.byDescription(speechDesc))
+        val send = harness.byDescription(sendDesc)!!
         assertNull(harness.disabledOrNull(send))
         harness.click(send)
         harness.settle()
         assertEquals(listOf("  第一条消息  "), submitted)
         assertEquals("", harness.editableText())
         assertTrue(harness.hasText("自定义占位"))
+        assertNotNull("clearing draft restores voice primary", harness.byDescription(speechDesc))
+        assertNull(harness.byDescription(sendDesc))
+    }
+
+    @Test
+    fun emptyDraftWithoutRecognitionHidesPrimaryUntilDraftHasText() = withHarness { harness ->
+        setSpeechRecognition(false)
+        var input by mutableStateOf("")
+        var syncVersion by mutableIntStateOf(0)
+        val submitted = mutableListOf<String>()
+        harness.setContent {
+            AgentChatInputBar(
+                input = input,
+                inputSyncVersion = syncVersion,
+                focusInputOnSync = true,
+                isCompacting = false,
+                contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
+                showContextUsage = false,
+                isStreaming = false,
+                pendingImages = emptyList(),
+                pendingFileReferences = emptyList(),
+                isEditingMessage = false,
+                editHasLaterTurns = false,
+                preserveFollowingMessages = false,
+                onCompactContext = {},
+                canCompactContext = false,
+                onSubmit = submitted::add,
+                onStop = {},
+                onAttachImage = {},
+                onRemoveImage = {},
+                onAttachFiles = {},
+                onAttachFolder = {},
+                onAttachFilePath = {},
+                onRemoveFileReference = {},
+                onCancelMessageEdit = {},
+                placeholderOverride = "自定义占位",
+            )
+        }
+        harness.settle()
+
+        assertTrue(harness.hasText("自定义占位"))
+        assertNull("empty draft with recognition disabled hides send", harness.byDescription(context.getString(R.string.chat_send)))
+        assertNull("recognition disabled hides voice primary", harness.byDescription(context.getString(R.string.speech_dictation)))
+
+        input = "有内容了"
+        syncVersion += 1
+        harness.settle()
+        val send = harness.byDescription(context.getString(R.string.chat_send))!!
+        assertNull(harness.disabledOrNull(send))
+        harness.click(send)
+        harness.settle()
+        assertEquals(listOf("有内容了"), submitted)
+        assertNull("clearing draft hides primary again", harness.byDescription(context.getString(R.string.chat_send)))
+        assertTrue(harness.hasText("自定义占位"))
     }
 
     @Test
     fun externalSyncFocusesInputAndEditingStateRoundTrips() = withHarness { harness ->
+        setSpeechRecognition(false)
         var input by mutableStateOf("")
         var syncVersion by mutableIntStateOf(0)
         var editing by mutableStateOf(false)
@@ -182,14 +254,11 @@ class AgentChatInputBarCouiTest {
                 contextUsage = AgentContextUsageUi(contextTokens = 1200, contextWindow = 8000),
                 showContextUsage = true,
                 isStreaming = false,
-                reasoningEffort = ReasoningEffort.OFF,
-                availableReasoningEfforts = listOf(ReasoningEffort.OFF),
                 pendingImages = emptyList(),
                 pendingFileReferences = emptyList(),
                 isEditingMessage = editing,
                 editHasLaterTurns = laterTurns,
                 preserveFollowingMessages = preserveFollowing,
-                onReasoningEffortChange = {},
                 onCompactContext = {},
                 canCompactContext = true,
                 onSubmit = submitted::add,
@@ -246,6 +315,7 @@ class AgentChatInputBarCouiTest {
 
     @Test
     fun streamingExposesStopTrailingSendPrimaryAndLongPressInterrupt() = withHarness { harness ->
+        setSpeechRecognition(false)
         var input by mutableStateOf("继续执行")
         var streaming by mutableStateOf(true)
         var compacting by mutableStateOf(false)
@@ -259,14 +329,11 @@ class AgentChatInputBarCouiTest {
                 contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                 showContextUsage = false,
                 isStreaming = streaming,
-                reasoningEffort = ReasoningEffort.HIGH,
-                availableReasoningEfforts = listOf(ReasoningEffort.OFF, ReasoningEffort.HIGH),
                 pendingImages = emptyList(),
                 pendingFileReferences = emptyList(),
                 isEditingMessage = false,
                 editHasLaterTurns = false,
                 preserveFollowingMessages = false,
-                onReasoningEffortChange = {},
                 onCompactContext = {},
                 canCompactContext = false,
                 onSubmit = submitted::add,
@@ -321,6 +388,7 @@ class AgentChatInputBarCouiTest {
         assertNull(harness.byDescription(sendDesc))
         val stopsAfterClear = harness.nodes().filter { it.description() == stopDesc }
         assertEquals(1, stopsAfterClear.size)
+        assertNull("streaming empty draft never shows speech", harness.byDescription(context.getString(R.string.speech_dictation)))
         harness.click(stopsAfterClear.single())
         harness.settle()
         assertEquals(2, stops)
@@ -328,6 +396,7 @@ class AgentChatInputBarCouiTest {
 
     @Test
     fun placeholderFollowsRoleplayStreamingAndOverride() = withHarness { harness ->
+        setSpeechRecognition(false)
         var streaming by mutableStateOf(false)
         var character by mutableStateOf<RoleplayChatUi?>(null)
         harness.setContent {
@@ -338,14 +407,11 @@ class AgentChatInputBarCouiTest {
                     contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                     showContextUsage = false,
                     isStreaming = streaming,
-                    reasoningEffort = ReasoningEffort.OFF,
-                    availableReasoningEfforts = emptyList(),
                     pendingImages = emptyList(),
                     pendingFileReferences = emptyList(),
                     isEditingMessage = false,
                     editHasLaterTurns = false,
                     preserveFollowingMessages = false,
-                    onReasoningEffortChange = {},
                     onCompactContext = {},
                     canCompactContext = false,
                     onSubmit = {},
@@ -379,6 +445,7 @@ class AgentChatInputBarCouiTest {
 
     @Test
     fun pendingStripsQueuedMessagesAndAttachmentActionPreserveCanSend() = withHarness { harness ->
+        setSpeechRecognition(false)
         var images by mutableStateOf<List<PendingImageUi>>(emptyList())
         var files by mutableStateOf<List<PendingFileReferenceUi>>(emptyList())
         val queued = listOf(QueuedMessageUi(id = "q1", content = "排队中的消息"))
@@ -390,15 +457,12 @@ class AgentChatInputBarCouiTest {
                 contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                 showContextUsage = false,
                 isStreaming = false,
-                reasoningEffort = ReasoningEffort.OFF,
-                availableReasoningEfforts = emptyList(),
                 pendingImages = images,
                 pendingFileReferences = files,
                 queuedMessages = queued,
                 isEditingMessage = false,
                 editHasLaterTurns = false,
                 preserveFollowingMessages = false,
-                onReasoningEffortChange = {},
                 onCompactContext = {},
                 canCompactContext = false,
                 onSubmit = submitted::add,
@@ -415,7 +479,10 @@ class AgentChatInputBarCouiTest {
         harness.settle()
         assertNotNull("attachment leading action must remain available", harness.byDescription(context.getString(R.string.ui_add_attachment_dba9e8)))
         assertTrue(harness.hasText("排队中的消息"))
-        assertNotNull(harness.disabledOrNull(harness.byDescription(context.getString(R.string.chat_send))!!))
+        assertNull(
+            "empty draft without attachments hides send",
+            harness.byDescription(context.getString(R.string.chat_send)),
+        )
 
         files = listOf(
             PendingFileReferenceUi(
@@ -443,7 +510,63 @@ class AgentChatInputBarCouiTest {
     }
 
     @Test
+    fun pendingAttachmentReplacesSpeechPrimaryWithSend() = withHarness { harness ->
+        setSpeechRecognition(true)
+        var files by mutableStateOf<List<PendingFileReferenceUi>>(emptyList())
+        val speechDesc = context.getString(R.string.speech_dictation)
+        val sendDesc = context.getString(R.string.chat_send)
+        harness.setContent {
+            AgentChatInputBar(
+                input = "",
+                isCompacting = false,
+                contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
+                showContextUsage = false,
+                isStreaming = false,
+                pendingImages = emptyList(),
+                pendingFileReferences = files,
+                isEditingMessage = false,
+                editHasLaterTurns = false,
+                preserveFollowingMessages = false,
+                onCompactContext = {},
+                canCompactContext = false,
+                onSubmit = {},
+                onStop = {},
+                onAttachImage = {},
+                onRemoveImage = {},
+                onAttachFiles = {},
+                onAttachFolder = {},
+                onAttachFilePath = {},
+                onRemoveFileReference = {},
+                onCancelMessageEdit = {},
+            )
+        }
+        harness.settle()
+        assertNotNull("empty draft shows speech primary", harness.byDescription(speechDesc))
+        assertNull(harness.byDescription(sendDesc))
+
+        files = listOf(
+            PendingFileReferenceUi(
+                id = "file-1",
+                reference = AgentFileReference(
+                    displayName = "notes.txt",
+                    absolutePath = "/sdcard/notes.txt",
+                    kind = AgentFileReferenceKind.File,
+                ),
+            ),
+        )
+        harness.settle()
+        assertNotNull("pending attachment turns primary into send", harness.byDescription(sendDesc))
+        assertNull("pending attachment hides speech primary", harness.byDescription(speechDesc))
+
+        files = emptyList()
+        harness.settle()
+        assertNotNull("removing attachments restores speech primary", harness.byDescription(speechDesc))
+        assertNull(harness.byDescription(sendDesc))
+    }
+
+    @Test
     fun keyboardExposesSendImeActionAndSubmitsTypedDraft() = withHarness { harness ->
+        setSpeechRecognition(false)
         val submitted = mutableListOf<String>()
         harness.setContent {
             AgentChatInputBar(
@@ -452,14 +575,11 @@ class AgentChatInputBarCouiTest {
                 contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                 showContextUsage = false,
                 isStreaming = false,
-                reasoningEffort = ReasoningEffort.OFF,
-                availableReasoningEfforts = emptyList(),
                 pendingImages = emptyList(),
                 pendingFileReferences = emptyList(),
                 isEditingMessage = false,
                 editHasLaterTurns = false,
                 preserveFollowingMessages = false,
-                onReasoningEffortChange = {},
                 onCompactContext = {},
                 canCompactContext = false,
                 onSubmit = submitted::add,
@@ -491,7 +611,8 @@ class AgentChatInputBarCouiTest {
 
     @Test
     fun attachmentLeadingActionOpensMenuViaTouchHitTest() {
-        io.github.qilaiwing.eta.ui.coui.ComposeTestHarness().use { h ->
+        setSpeechRecognition(false)
+        ComposeTestHarness().use { h ->
             h.setContent {
                 AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
                     Box(Modifier.fillMaxSize()) {
@@ -501,14 +622,11 @@ class AgentChatInputBarCouiTest {
                             contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                             showContextUsage = false,
                             isStreaming = false,
-                            reasoningEffort = ReasoningEffort.OFF,
-                            availableReasoningEfforts = emptyList(),
                             pendingImages = emptyList(),
                             pendingFileReferences = emptyList(),
                             isEditingMessage = false,
                             editHasLaterTurns = false,
                             preserveFollowingMessages = false,
-                            onReasoningEffortChange = {},
                             onCompactContext = {},
                             canCompactContext = false,
                             onSubmit = {},
@@ -566,7 +684,7 @@ class AgentChatInputBarCouiTest {
 
     @Test
     fun darkThemeBackdropAndSpeechEntryRenderWithoutFloatingRenderer() = withHarness { harness ->
-        runBlocking { SpeechSettingsRepository.save(SpeechSettings(recognitionEnabled = true)) }
+        setSpeechRecognition(true)
         harness.setContent {
             AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.DARK)) {
                 val backdrop = rememberCouiBackdrop()
@@ -581,14 +699,11 @@ class AgentChatInputBarCouiTest {
                             contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
                             showContextUsage = false,
                             isStreaming = false,
-                            reasoningEffort = ReasoningEffort.OFF,
-                            availableReasoningEfforts = emptyList(),
                             pendingImages = emptyList(),
                             pendingFileReferences = emptyList(),
                             isEditingMessage = false,
                             editHasLaterTurns = false,
                             preserveFollowingMessages = false,
-                            onReasoningEffortChange = {},
                             onCompactContext = {},
                             canCompactContext = false,
                             onSubmit = {},
@@ -609,7 +724,246 @@ class AgentChatInputBarCouiTest {
         }
         harness.settle()
         assertTrue(harness.hasText("深色占位"))
-        assertNotNull("voice input entry should appear when speech recognition is enabled", harness.byDescription(context.getString(R.string.speech_dictation)))
+        val speech = harness.byDescription(context.getString(R.string.speech_dictation))
+        assertNotNull("empty draft voice primary should appear when speech recognition is enabled", speech)
+        assertNull("send should stay hidden on empty draft", harness.byDescription(context.getString(R.string.chat_send)))
+        val editable = harness.editableNode()!!
+        assertTrue("voice primary sits to the right of the text area", speech!!.boundsInRoot.center.x > editable.boundsInRoot.center.x)
+    }
+
+    @Test
+    fun contextUsageRingLivesInsideCapsuleOpensPopoverAndCompacts() {
+        setSpeechRecognition(true)
+        ComposeTestHarness().use { h ->
+            var showContext by mutableStateOf(true)
+            var streaming by mutableStateOf(false)
+            var compactCount = 0
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
+                    Box(Modifier.fillMaxSize()) {
+                        AgentChatInputBar(
+                            input = "",
+                            isCompacting = false,
+                            contextUsage = AgentContextUsageUi(contextTokens = 1200, contextWindow = 8000),
+                            showContextUsage = showContext,
+                            isStreaming = streaming,
+                            pendingImages = emptyList(),
+                            pendingFileReferences = emptyList(),
+                            isEditingMessage = false,
+                            editHasLaterTurns = false,
+                            preserveFollowingMessages = false,
+                            onCompactContext = { compactCount += 1 },
+                            canCompactContext = true,
+                            onSubmit = {},
+                            onStop = {},
+                            onAttachImage = {},
+                            onRemoveImage = {},
+                            onAttachFiles = {},
+                            onAttachFolder = {},
+                            onAttachFilePath = {},
+                            onRemoveFileReference = {},
+                            onCancelMessageEdit = {},
+                        )
+                    }
+                }
+            }
+            h.pump()
+            h.settle()
+
+            val descriptionPrefix = context.getString(R.string.context_usage_description).substringBefore("%1\$s")
+            fun ringNode(): SemanticsNode? = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.any { it.startsWith(descriptionPrefix) } == true
+            }
+            val ring = ringNode()
+            assertNotNull("context usage ring should render inside the capsule", ring)
+            assertEquals("context usage ring exposes exactly one accessible node", 1, h.allNodes.count { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.any { it.startsWith(descriptionPrefix) } == true
+            })
+            val speech = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.contains(context.getString(R.string.speech_dictation)) == true
+            }
+            assertNotNull("speech primary should render next to the ring", speech)
+            val editable = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.EditableText) != null
+            }
+            assertNotNull(editable)
+            val density = context.resources.displayMetrics.density
+            assertTrue(
+                "context ring must sit left of the primary speech button",
+                ring!!.boundsInRoot.center.x < speech!!.boundsInRoot.center.x,
+            )
+            assertTrue(
+                "context ring must not overlap the input text area",
+                editable!!.boundsInRoot.right <= ring.boundsInRoot.left + density,
+            )
+            assertTrue(
+                "context ring must stay inside the capsule vertical band",
+                ring.boundsInRoot.center.y in editable.boundsInRoot.top..editable.boundsInRoot.bottom,
+            )
+
+            assertTrue("ring click should open popover", h.onClick(ring))
+            h.pump()
+            h.settle()
+            val compactLabel = context.getString(R.string.context_compact_action)
+            assertTrue("popover should expose compact action; texts=${h.allTexts}", h.allTexts.contains(compactLabel))
+            h.clickByText(compactLabel)
+            h.pump()
+            h.settle()
+            assertEquals(1, compactCount)
+            assertFalse("popover should close after compact", h.allTexts.contains(compactLabel))
+
+            // 流式期间保留圆环但禁用压缩入口。
+            streaming = true
+            h.pump()
+            h.settle()
+            val ringWhileStreaming = ringNode()
+            assertNotNull("context ring remains visible while streaming", ringWhileStreaming)
+            assertTrue(h.onClick(ringWhileStreaming!!))
+            h.pump()
+            h.settle()
+            assertFalse(
+                "compact action should be hidden while streaming",
+                h.allTexts.contains(compactLabel),
+            )
+
+            streaming = false
+            showContext = false
+            h.pump()
+            h.settle()
+            assertNull("ring hides when showContextUsage is false", ringNode())
+        }
+    }
+
+    @Test
+    fun contextUsageRingHidesWhenContextTokensMissing() {
+        setSpeechRecognition(false)
+        ComposeTestHarness().use { h ->
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
+                    Box(Modifier.fillMaxSize()) {
+                        AgentChatInputBar(
+                            input = "",
+                            isCompacting = false,
+                            contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = 8000),
+                            showContextUsage = true,
+                            isStreaming = false,
+                            pendingImages = emptyList(),
+                            pendingFileReferences = emptyList(),
+                            isEditingMessage = false,
+                            editHasLaterTurns = false,
+                            preserveFollowingMessages = false,
+                            onCompactContext = {},
+                            canCompactContext = true,
+                            onSubmit = {},
+                            onStop = {},
+                            onAttachImage = {},
+                            onRemoveImage = {},
+                            onAttachFiles = {},
+                            onAttachFolder = {},
+                            onAttachFilePath = {},
+                            onRemoveFileReference = {},
+                            onCancelMessageEdit = {},
+                        )
+                    }
+                }
+            }
+            h.pump()
+            h.settle()
+            val descriptionPrefix = context.getString(R.string.context_usage_description).substringBefore("%1\$s")
+            assertNull(
+                "ring must hide until contextTokens is measured",
+                h.allNodes.firstOrNull { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)
+                        ?.any { it.startsWith(descriptionPrefix) } == true
+                },
+            )
+        }
+    }
+
+    @Test
+    fun streamingWithDraftAndContextUsageKeepsStopSendRingWithoutOverlap() {
+        setSpeechRecognition(false)
+        ComposeTestHarness().use { h ->
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
+                    Box(Modifier.fillMaxSize()) {
+                        AgentChatInputBar(
+                            input = "继续执行",
+                            isCompacting = false,
+                            contextUsage = AgentContextUsageUi(contextTokens = 1200, contextWindow = 8000),
+                            showContextUsage = true,
+                            isStreaming = true,
+                            pendingImages = emptyList(),
+                            pendingFileReferences = emptyList(),
+                            isEditingMessage = false,
+                            editHasLaterTurns = false,
+                            preserveFollowingMessages = false,
+                            onCompactContext = {},
+                            canCompactContext = true,
+                            onSubmit = {},
+                            onInterruptAndSubmit = {},
+                            onStop = {},
+                            onAttachImage = {},
+                            onRemoveImage = {},
+                            onAttachFiles = {},
+                            onAttachFolder = {},
+                            onAttachFilePath = {},
+                            onRemoveFileReference = {},
+                            onCancelMessageEdit = {},
+                        )
+                    }
+                }
+            }
+            h.pump()
+            h.settle()
+
+            val descriptionPrefix = context.getString(R.string.context_usage_description).substringBefore("%1\$s")
+            fun byDesc(desc: String): SemanticsNode? = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(desc) == true
+            }
+            val ring = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.any { it.startsWith(descriptionPrefix) } == true
+            }
+            val stop = byDesc(context.getString(R.string.chat_stop))
+            val send = byDesc(context.getString(R.string.chat_send))
+            val editable = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.EditableText) != null
+            }
+            assertNotNull("context ring should render during streaming", ring)
+            assertNotNull("streaming + draft keeps stop", stop)
+            assertNotNull("streaming + draft keeps send", send)
+            assertNotNull(editable)
+            assertNull("streaming never shows speech primary", byDesc(context.getString(R.string.speech_dictation)))
+            assertTrue(
+                "streaming ring must not overlap the input text area",
+                editable!!.boundsInRoot.right <= ring!!.boundsInRoot.left + 1f ||
+                    editable.boundsInRoot.left >= ring.boundsInRoot.right - 1f,
+            )
+            assertTrue(
+                "stop button must not overlap the input text area",
+                editable.boundsInRoot.right <= stop!!.boundsInRoot.left + 1f,
+            )
+            assertTrue(
+                "send button must stay right of stop button",
+                stop.boundsInRoot.center.x < send!!.boundsInRoot.center.x,
+            )
+            assertTrue(
+                "streaming interrupt chip stays above the capsule",
+                h.allTexts.contains(context.getString(R.string.chat_queue_steer_now)),
+            )
+            val reasoningPrefix = context.getString(R.string.chat_reasoning_effort).substringBefore("%1\$s")
+            assertNull(
+                "reasoning effort chip must be removed from the input bar",
+                h.allNodes.firstOrNull { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)
+                        ?.any { it.startsWith(reasoningPrefix) } == true
+                },
+            )
+        }
     }
 
     private fun withHarness(block: (Harness) -> Unit) {

@@ -26,7 +26,6 @@ import io.github.qilaiwing.eta.agent.userform.UserFormState
 import io.github.qilaiwing.eta.data.datastore.SettingsDataStore
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
-import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
 import io.github.qilaiwing.eta.ui.model.ToolActivityMessageUi
@@ -99,8 +98,6 @@ class UserQuestionBottomBarUiTest {
                     activeUserFormMessage = message,
                     userFormBroker = broker,
                     onUserFormResolved = { resolved = it },
-                    reasoningEffort = ReasoningEffort.OFF,
-                    availableReasoningEfforts = listOf(ReasoningEffort.OFF),
                     pendingImages = emptyList(),
                     pendingFileReferences = emptyList(),
                     queuedMessages = emptyList(),
@@ -112,7 +109,6 @@ class UserQuestionBottomBarUiTest {
                     onSteerQueuedMessage = {},
                     onRecallQueuedMessage = { _, _ -> },
                     onRemoveQueuedMessage = {},
-                    onReasoningEffortChange = {},
                     onCompactContext = {},
                     canCompactContext = false,
                     onStop = {},
