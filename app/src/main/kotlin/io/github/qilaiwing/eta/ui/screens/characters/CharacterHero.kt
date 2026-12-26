@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.characters
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.animateColorAsState
@@ -170,7 +171,7 @@ internal fun CharacterHero(
                     EtaIcon(
                         imageVector = EtaIcons.TakePhoto,
                         contentDescription = stringResource(R.string.character_action_change_avatar),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = colors.onSurface,
                     )
                 }
@@ -193,7 +194,7 @@ internal fun CharacterHero(
                         contentDescription = stringResource(
                             if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite,
                         ),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
                     )
                 }
@@ -316,7 +317,7 @@ internal fun GreetingPager(
                                 EtaIcon(
                                     imageVector = EtaIcons.Ok,
                                     contentDescription = stringResource(R.string.character_greeting_selected),
-                                    modifier = Modifier.size(12.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Meta),
                                     tint = colors.onPrimary,
                                 )
                             }

@@ -53,6 +53,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -279,7 +280,7 @@ internal fun ReaderWorkInfoDrawer(
                                 imageVector = EtaIcons.BookCourseSchedule,
                                 contentDescription = null,
                                 tint = ReaderTextSecondary.copy(alpha = 0.6f),
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(EtaIconSizes.Standard),
                             )
                         }
                     }

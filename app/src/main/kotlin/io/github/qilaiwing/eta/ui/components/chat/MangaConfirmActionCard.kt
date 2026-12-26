@@ -30,6 +30,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
@@ -94,7 +95,7 @@ internal fun MangaConfirmActionCard(
                     is ConfirmExecutionState.Cancelled -> summaryColor
                     else -> StatusError
                 },
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
             )
             EtaText(
                 text = stringResource(
@@ -148,7 +149,7 @@ internal fun MangaConfirmActionCard(
                     imageVector = EtaIcons.Login,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                 )
                 EtaText(
                     text = stringResource(R.string.manga_card_go_login),

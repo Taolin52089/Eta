@@ -63,6 +63,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.rich.ChartKind
 import io.github.qilaiwing.eta.ui.markdown.rich.EtaBarChart
@@ -435,7 +436,7 @@ private fun CopyButton(text: String, tint: Color) {
         EtaIcon(
             imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
             contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.copy_code),
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = if (copied) EtaTheme.colors.primary else tint,
         )
     }
@@ -507,7 +508,7 @@ private fun MarkdownAlertBlock(block: MarkdownAlert, scope: MarkdownRenderScope)
             EtaIcon(
                 imageVector = block.kind.icon,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = accent,
             )
             Spacer(Modifier.width(6.dp))
@@ -677,7 +678,7 @@ private fun RowScope.ListMarker(
                 EtaIcon(
                     imageVector = if (item.checked) EtaIcons.CheckBox else EtaIcons.CheckBoxOutlineBlank,
                     contentDescription = null,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = if (item.checked) EtaTheme.colors.primary else style.markerColor,
                 )
             }

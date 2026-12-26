@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.InputTransformation
@@ -47,6 +48,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,10 +76,13 @@ import io.github.qilaiwing.eta.data.model.enabledModel
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
 import io.github.qilaiwing.eta.data.repository.ScheduledTaskRepository
+import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
+import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.OptionalModelPickerContent
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaCheckboxVisual
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
@@ -711,34 +717,37 @@ private fun WeekdaySelectorRow(
         6 to stringResource(R.string.scheduled_weekday_narrow_sat),
         7 to stringResource(R.string.scheduled_weekday_narrow_sun),
     )
-    val colors = EtaTheme.colors
-    val isDark = EtaTheme.isDark
-    val activeBg = colors.primary
-    val activeFg = colors.onPrimary
-    val inactiveBg = colors.onSurface.copy(alpha = if (isDark) 0.09f else 0.06f)
-    val inactiveFg = colors.onSurface
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding, vertical = 12.dp),
+            .padding(horizontal = horizontalPadding, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         labels.forEach { (day, label) ->
             val selected = day in selectedDays
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(if (selected) activeBg else inactiveBg)
-                    .clickable(role = Role.Checkbox) { onToggleDay(day) },
-                contentAlignment = Alignment.Center,
+            val toggleModifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .toggleable(
+                    value = selected,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggleDay(day) },
+                )
+                .semantics { contentDescription = label }
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+            Column(
+                modifier = toggleModifier,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                EtaCheckboxVisual(
+                    checked = selected,
+                    modifier = Modifier.size(22.dp),
+                )
                 EtaText(
                     text = label,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) activeFg else inactiveFg,
+                    color = if (selected) EtaTheme.colors.primary else EtaTheme.colors.onSurface,
                 )
             }
         }
@@ -754,13 +763,6 @@ private fun <T> QuickOptionPillsRow(
     onCardSurface: Boolean = true,
 ) {
     val colors = EtaTheme.colors
-    val isDark = EtaTheme.isDark
-    val inactiveBg = if (onCardSurface) {
-        colors.onSurface.copy(alpha = if (isDark) 0.09f else 0.06f)
-    } else {
-        colors.surfaceContainer
-    }
-    val inactiveFg = if (onCardSurface) colors.onSurface else colors.onSurfaceVariantSummary
     val horizontalPadding = if (onCardSurface) 16.dp else 12.dp
 
     Column(
@@ -777,56 +779,14 @@ private fun <T> QuickOptionPillsRow(
                 modifier = Modifier.padding(horizontal = horizontalPadding),
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            options.forEach { (value, label) ->
-                val isSelected = value == selected
-                val interactionSource = remember { MutableInteractionSource() }
-                val bg by animateColorAsState(
-                    targetValue = if (isSelected) colors.primary else inactiveBg,
-                    animationSpec = tween(durationMillis = 160),
-                    label = "quick_pill_bg",
-                )
-                val fg by animateColorAsState(
-                    targetValue = if (isSelected) colors.onPrimary else inactiveFg,
-                    animationSpec = tween(durationMillis = 160),
-                    label = "quick_pill_fg",
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(bg, RoundedCornerShape(18.dp))
-                        .then(
-                            if (isSelected || onCardSurface) {
-                                Modifier
-                            } else {
-                                Modifier.border(
-                                    width = 0.5.dp,
-                                    color = colors.outline.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(18.dp),
-                                )
-                            },
-                        )
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            role = Role.RadioButton,
-                        ) { onSelect(value) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    EtaText(
-                        text = label,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-                        color = fg,
-                    )
-                }
-            }
-        }
+        val items = options.map { (value, label) -> EtaChipTabItem(key = value as Any, label = label) }
+        EtaChipTabRow(
+            items = items,
+            selectedKey = selected,
+            onSelectedKeyChange = { key ->
+                @Suppress("UNCHECKED_CAST")
+                (key as? T)?.let(onSelect)
+            },
+        )
     }
 }

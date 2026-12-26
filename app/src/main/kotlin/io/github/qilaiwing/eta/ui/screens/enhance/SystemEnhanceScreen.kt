@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
@@ -42,7 +42,7 @@ fun SystemEnhanceScreen(
                     title = "Root",
                     summary = capabilities.root.description(context),
                     trailing = {
-                        Button(
+                        EtaButton(
                             text = rootButtonText,
                             onClick = onRootAction,
                             enabled = !capabilities.root.isChecking,

@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.layout.Item
 import com.itos.coui.text.CouiTextKind
@@ -101,7 +101,7 @@ internal fun ProviderAccountControls(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.isBusy) {
                 if (prompt != null) {
-                    Button(
+                    EtaButton(
                         onClick = onOpenBrowser,
                         modifier = Modifier.weight(1f),
                         style = CouiButtonStyle.Secondary,
@@ -110,7 +110,7 @@ internal fun ProviderAccountControls(
                     }
                 }
                 if (state.phase in setOf(ProviderLoginPhase.Saving, ProviderLoginPhase.Authorizing, ProviderLoginPhase.SyncingModels)) {
-                    Button(
+                    EtaButton(
                         onClick = onCancel,
                         modifier = Modifier.weight(1f),
                         style = CouiButtonStyle.Secondary,
@@ -120,7 +120,7 @@ internal fun ProviderAccountControls(
                 }
             } else {
                 if (needsLogin) {
-                    Button(
+                    EtaButton(
                         onClick = onLogin,
                         enabled = enabled,
                         modifier = Modifier.weight(1f),
@@ -129,7 +129,7 @@ internal fun ProviderAccountControls(
                         Text(text = loginActionText, kind = CouiTextKind.Button)
                     }
                 } else if (authMode == ProviderAuthModes.OPENAI_CHATGPT) {
-                    Button(
+                    EtaButton(
                         onClick = onManageUsage,
                         enabled = enabled,
                         modifier = Modifier.weight(1f),
@@ -139,7 +139,7 @@ internal fun ProviderAccountControls(
                     }
                 }
                 if (loggedIn) {
-                    Button(
+                    EtaButton(
                         onClick = onDisconnect,
                         enabled = enabled,
                         modifier = Modifier.weight(1f),

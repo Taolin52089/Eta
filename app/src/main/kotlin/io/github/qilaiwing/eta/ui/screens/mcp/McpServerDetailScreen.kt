@@ -63,6 +63,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -802,7 +803,7 @@ private fun McpToolSwitchRow(
                 EtaIcon(
                     imageVector = if (expanded) EtaIcons.CollapseList else EtaIcons.ExpandList,
                     contentDescription = null,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = EtaTheme.colors.primary,
                 )
             }

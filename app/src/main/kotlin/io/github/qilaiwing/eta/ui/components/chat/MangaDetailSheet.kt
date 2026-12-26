@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
@@ -107,7 +108,7 @@ internal fun MangaDetailDrawerHost(
                             imageVector = EtaIcons.Close1,
                             contentDescription = stringResource(R.string.manga_reader_close_cd),
                             tint = onSurface,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                         )
                     }
                 }
@@ -349,7 +350,7 @@ internal fun MangaDetailSheetContent(
                             imageVector = EtaIcons.Error2,
                             contentDescription = null,
                             tint = StatusError,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                         )
                         EtaText(
                             text = errorMessage!!,
@@ -377,7 +378,7 @@ internal fun MangaDetailSheetContent(
                             imageVector = EtaIcons.Refresh,
                             contentDescription = null,
                             tint = StatusError,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                         )
                         EtaText(
                             text = stringResource(R.string.manga_card_retry),
@@ -520,7 +521,7 @@ internal fun MangaDetailSheetContent(
                                         imageVector = if (descExpanded) EtaIcons.ExpandLess else EtaIcons.ExpandList,
                                         contentDescription = null,
                                         tint = accent,
-                                        modifier = Modifier.size(14.dp),
+                                        modifier = Modifier.size(EtaIconSizes.Meta),
                                     )
                                 }
                             }

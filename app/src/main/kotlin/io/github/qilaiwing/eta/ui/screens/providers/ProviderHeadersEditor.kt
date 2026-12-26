@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -27,6 +28,7 @@ import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -81,7 +83,7 @@ internal fun ProviderHeadersSection(
                     imageVector = EtaIcons.ExpandList,
                     contentDescription = toggleDescription,
                     tint = EtaTheme.colors.onSurfaceVariantActions,
-                    modifier = Modifier.rotate(chevronRotation),
+                    modifier = Modifier.size(EtaIconSizes.ListAction).rotate(chevronRotation),
                 )
             },
             onClick = { onExpandedChange(!expanded) },
@@ -113,7 +115,7 @@ internal fun ProviderHeadersSection(
                         imageVector = EtaIcons.Add,
                         contentDescription = null,
                         tint = EtaTheme.colors.primary,
-                        modifier = Modifier.padding(end = 8.dp),
+                        modifier = Modifier.padding(end = 8.dp).size(EtaIconSizes.ListAction),
                     )
                 },
                 title = { EtaItemTitle(text = addHeaderTitle, color = EtaTheme.colors.primary) },
@@ -158,6 +160,7 @@ private fun ProviderHeaderRow(
                 trailingIcon = {
                     EtaIconButton(onClick = { visible = !visible }) {
                         EtaIcon(
+                            modifier = Modifier.size(EtaIconSizes.ListAction),
                             imageVector = if (visible) EtaIcons.Show else EtaIcons.Hide,
                             contentDescription = if (visible) {
                                 stringResource(R.string.page_hide_bb0e7e)
@@ -172,6 +175,7 @@ private fun ProviderHeaderRow(
         }
         EtaIconButton(onClick = onRemove) {
             EtaIcon(
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 imageVector = EtaIcons.Delete,
                 contentDescription = stringResource(R.string.ui_delete_3755f5),
                 tint = EtaTheme.colors.onSurfaceVariantActions,

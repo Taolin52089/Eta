@@ -3,6 +3,7 @@ package io.github.qilaiwing.eta.ui.screens.voice
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
@@ -153,7 +155,7 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
                             if (advanced) R.string.speech_collapse else R.string.speech_expand,
                         ),
                         tint = EtaTheme.colors.onSurfaceVariantActions,
-                        modifier = Modifier.rotate(chevronRotation),
+                        modifier = Modifier.size(EtaIconSizes.ListAction).rotate(chevronRotation),
                     )
                 },
             )

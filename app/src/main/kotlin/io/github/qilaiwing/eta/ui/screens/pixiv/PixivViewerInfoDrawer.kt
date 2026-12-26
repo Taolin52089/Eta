@@ -47,6 +47,7 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivRepository
 import io.github.qilaiwing.eta.agent.pixiv.PixivUserDetail
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -110,6 +111,7 @@ internal fun PixivInfoDrawer(
             }
             EtaIconButton(onClick = onClose) {
                 EtaIcon(
+                    modifier = Modifier.size(EtaIconSizes.Standard),
                     imageVector = EtaIcons.Close1,
                     contentDescription = stringResource(R.string.pixiv_viewer_close),
                     tint = Color.White,
@@ -233,7 +235,7 @@ internal fun PixivInfoDrawer(
                     imageVector = EtaIcons.Error2,
                     contentDescription = null,
                     tint = Color(0xFFFF8A80),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                 )
                 EtaText(
                     text = extrasErrorMessage ?: stringResource(R.string.pixiv_card_load_failed),

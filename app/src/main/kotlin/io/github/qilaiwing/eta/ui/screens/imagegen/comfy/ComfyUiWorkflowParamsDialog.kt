@@ -57,12 +57,15 @@ import io.github.qilaiwing.eta.data.model.ComfyUiPlaceholderRole
 import io.github.qilaiwing.eta.data.model.ComfyUiWorkflowTemplate
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.StatusWarning
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
 import io.github.qilaiwing.eta.ui.coui.EtaSwitch
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTextButton
@@ -284,48 +287,23 @@ internal fun ComfyUiWorkflowParamsDialog(
                     )
 
                     if (hasCommonNodes) {
-                        Row(
+                        EtaSegmentedControl(
+                            labels = listOf(
+                                stringResource(R.string.comfyui_params_filter_common),
+                                stringResource(R.string.comfyui_params_filter_all),
+                            ),
+                            selectedIndex = if (effectiveCommonOnly) 0 else 1,
+                            onSelected = { index -> commonOnly = index == 0 },
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterSegmentChip(
-                                label = stringResource(R.string.comfyui_params_filter_common),
-                                selected = effectiveCommonOnly,
-                                onClick = { commonOnly = true },
-                                modifier = Modifier.weight(1f),
-                            )
-                            FilterSegmentChip(
-                                label = stringResource(R.string.comfyui_params_filter_all),
-                                selected = !effectiveCommonOnly,
-                                onClick = { commonOnly = false },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                        )
                     }
 
-                    Row(
+                    SettingsSearchField(
+                        label = stringResource(R.string.comfyui_params_search_placeholder),
+                        value = searchQuery,
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        EtaTextFieldSurface(modifier = Modifier.weight(1f)) {
-                            TextField(
-                                state = rememberDraftTextFieldState(searchQuery) { value -> searchQuery = value },
-                                title = stringResource(R.string.comfyui_params_search_placeholder),
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 1,
-                                maxLines = 1,
-                            )
-                        }
-                        if (searchQuery.isNotEmpty()) {
-                            EtaIconButton(onClick = { searchQuery = "" }) {
-                                EtaIcon(
-                                    imageVector = EtaIcons.Close1,
-                                    contentDescription = stringResource(R.string.comfyui_params_clear_search),
-                                )
-                            }
-                        }
-                    }
+                        onChange = { searchQuery = it },
+                    )
 
                     saveError?.let { err ->
                         Box(
@@ -476,29 +454,12 @@ private fun ComfyUiComboPickerContent(
             }
         }
 
-        Row(
+        SettingsSearchField(
+            label = stringResource(R.string.comfyui_params_combo_search_placeholder),
+            value = filterText,
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            EtaTextFieldSurface(modifier = Modifier.weight(1f)) {
-                TextField(
-                    state = rememberDraftTextFieldState(filterText) { value -> filterText = value },
-                    title = stringResource(R.string.comfyui_params_combo_search_placeholder),
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 1,
-                    maxLines = 1,
-                )
-            }
-            if (filterText.isNotEmpty()) {
-                EtaIconButton(onClick = { filterText = "" }) {
-                    EtaIcon(
-                        imageVector = EtaIcons.Close1,
-                        contentDescription = stringResource(R.string.comfyui_params_clear_search),
-                    )
-                }
-            }
-        }
+            onChange = { filterText = it },
+        )
 
         if (filteredOptions.isEmpty()) {
             EtaText(
@@ -551,7 +512,7 @@ private fun ComfyUiComboPickerContent(
                                 imageVector = EtaIcons.Ok,
                                 contentDescription = null,
                                 tint = EtaTheme.colors.primary,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(EtaIconSizes.Inline),
                             )
                         }
                     }
@@ -617,47 +578,12 @@ private fun ParamsStatusBanner(
             enabled = !controller.loading,
         ) {
             EtaIcon(
+                modifier = Modifier.size(EtaIconSizes.Standard),
                 imageVector = EtaIcons.Refresh,
                 contentDescription = stringResource(R.string.comfyui_params_refresh),
                 tint = textColor,
             )
         }
-    }
-}
-
-@Composable
-private fun FilterSegmentChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val bgColor = if (selected) {
-        EtaTheme.colors.primary.copy(alpha = 0.16f)
-    } else {
-        EtaTheme.colors.surfaceContainerHigh
-    }
-    val textColor = if (selected) {
-        EtaTheme.colors.primary
-    } else {
-        EtaTheme.colors.onSurfaceVariantSummary
-    }
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(bgColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        EtaText(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -841,7 +767,7 @@ private fun EditableFieldRow(
                         imageVector = EtaIcons.ChevronForward,
                         contentDescription = null,
                         tint = EtaTheme.colors.onSurfaceVariantSummary,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                     )
                 }
                 if (missingOnServer) {

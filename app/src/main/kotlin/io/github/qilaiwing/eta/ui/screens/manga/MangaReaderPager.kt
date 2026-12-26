@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -218,7 +219,7 @@ internal fun VerticalMangaPageItem(
                         imageVector = EtaIcons.BrokenImage,
                         contentDescription = null,
                         tint = ReaderTextSecondary,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(EtaIconSizes.Emphasis),
                     )
                     EtaText(
                         text = stringResource(R.string.manga_reader_page_error, pageIndex + 1),
@@ -464,7 +465,7 @@ internal fun ZoomablePagerPage(
                         imageVector = EtaIcons.BrokenImage,
                         contentDescription = null,
                         tint = ReaderTextSecondary,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(EtaIconSizes.Emphasis),
                     )
                     EtaText(
                         text = stringResource(R.string.manga_reader_page_error, pageIndex + 1),

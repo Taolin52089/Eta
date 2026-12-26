@@ -2,18 +2,41 @@
 
 Eta 的通用 UI 图标统一由 `app/src/main/kotlin/io/github/qilaiwing/eta/ui/coui/EtaIcons.kt` 对外暴露，矢量定义位于同目录 `EtaIconVectors.kt`。全部条目都是纯 `ImageVector`（`by lazy` 缓存），不依赖 Composable 上下文，因此 `ToolIcons.iconForTool`、单元测试等非组合代码也可以直接使用。
 
-## 设计规范
+## 设计规范（v2 光学统一重设计）
 
 | 维度 | 规范 |
 | --- | --- |
-| 画布 | 24 × 24 viewport，默认 24dp × 24dp，内容安全区约 2–22 |
-| 描边 | 统一 2dp，`StrokeCap.Round` + `StrokeJoin.Round`，不出现尖角与直角端帽 |
-| 造型 | 圆润、简洁、线面结合：主体用 2dp 圆角描边，状态点/高光/实心细节用填充路径点缀（如 `Ai` 星芒、`ListView` 圆点、`SmallWindow` 小窗、`Palette` 色点、`More` 三点） |
-| 成对图标 | 描边态与填充态共用轮廓：`Favorites` / `FavoritesFill` 共用同一心形路径；`Show` / `Hide`、`VolumeUp` / `VolumeOff` 共用扬声器/眼部轮廓；`BookmarkBorder` / `Bookmark` / `BookmarkAdded`、`CheckBoxOutlineBlank` / `CheckBox`、`FullScreen` / `FullscreenExit` 语义互补 |
-| 光学尺寸 | 同类图标主体占比一致（约 18–19 单位），圆形与方形图标视觉重量对齐；避免一侧过重 |
-| RTL | 有方向语义的条目在 `ImageVector.Builder` 上设置 `autoMirror = true`：`Annotation`、`Back`、`BookCourseSchedule`、`File`、`FormatListBulleted`、`Forward`、`ListView`、`Login`、`Logout`、`MoveFile`、`NavigateBefore`、`NavigateNext`、`Notes`、`OpenInNew`、`Send`、`Sidebar`、`Sort1`、`Undo`、`VolumeOff`、`VolumeUp` |
+| 画布 | 24 × 24 viewport，默认 24dp × 24dp；描边路径外沿（含 1dp 半描边）留在 1.5–22.5 安全区内 |
+| 造型语言 | 统一采用 Lucide 24×24 圆角线条图标语言，并按 COUI / ColorOS 17 的圆润、低细节密度风格调整；不再混用手工偏斜、过密或大小失衡的路径 |
+| 描边 | 所有描边路径统一 `2dp`、`StrokeCap.Round`、`StrokeJoin.Round`；缩放只作用于几何坐标，不改变 2dp 线宽 |
+| 光学尺寸 | 以几何包围盒（不含描边外扩）计，主体最大轴统一在 **16–19.5 单位**，包围盒中心落在 `(12, 12)` ± 0.75 单位（实际最大偏差约 0.13）；默认开放造型 19 单位，圆形/方盒等重轮廓 18.5，尖角/方向箭头 18，紧凑方盒 17.5，简单高墨量字形 16–17.5，实心媒体控制 17–17.5 |
+| 填充规则 | 默认只用描边；仅 **10 项**允许实心填充：成对状态图标 `FavoritesFill`、`Bookmark`，媒体控制 `Play`、`Pause`、`NextForward`，以及少量点/窗/星芒强调 `More`、`ListView`、`Palette`、`SmallWindow`、`Ai`。`CheckBox`、`CheckCircle`、`Tasks`、`Show`/`Hide`、`VolumeUp`/`VolumeOff`、`BookmarkBorder`/`BookmarkAdded` 均为描边 |
+| 成对图标 | `Favorites` / `FavoritesFill` 共用同一条心形路径（仅描边/填充不同）；`Bookmark` / `BookmarkBorder` 同轮廓，`BookmarkAdded` 以该轮廓为前缀追加对勾；`CheckBox` 以 `CheckBoxOutlineBlank` 方框为前缀追加对勾；`Hide` 以 `Show` 的完整眼部轮廓为前缀，仅追加斜杠；`VolumeUp` / `VolumeOff` 共用同一扬声器闭合子路径前缀；`CollapseList` / `ExpandLess` / `ArrowUp` 共用向上尖角；`DeleteOutline` 复用 `Delete` 实例；`FullScreen` / `FullscreenExit` 语义互补 |
+| 方向与 RTL | 有方向语义的条目在 `ImageVector.Builder` 上设置 `autoMirror = true`：`Annotation`、`Back`、`BookCourseSchedule`、`File`、`FormatListBulleted`、`Forward`、`ListView`、`Login`、`Logout`、`MoveFile`、`NavigateBefore`、`NavigateNext`、`Notes`、`OpenInNew`、`Send`、`Sidebar`、`Sort1`、`Undo`、`VolumeOff`、`VolumeUp` |
 | 颜色 | 路径统一使用黑色占位，由 `EtaIcon` / COUI `Icon` 的 `tint` 着色（默认继承 `CouiTheme.contentColor`） |
 | 无障碍 | 有独立语义的图标传入本地化 `contentDescription`；装饰性图标传 `null` |
+
+### 显示尺寸 token（`EtaIconSizes`）
+
+图标本体已按光学尺寸归一，调用方按语义场景选择固定档位即可，不要再用 11–13dp 或 30–36dp 零散数值补偿：
+
+| token | 尺寸 | 典型场景 |
+| --- | --- | --- |
+| `EtaIconSizes.Meta` | 16dp | 元数据、徽标、紧凑标签；不建议低于 14dp |
+| `EtaIconSizes.Inline` | 18dp | 正文/卡片行内状态、折叠箭头、内联操作 |
+| `EtaIconSizes.ListAction` | 20dp | 列表项尾部动作、输入框尾随图标、紧凑工具栏 |
+| `EtaIconSizes.Standard` | 24dp | 顶栏、对话框、导航与默认图标 |
+| `EtaIconSizes.Emphasis` | 28dp | 空状态、媒体播放主按钮、强调卡片 |
+
+> 主源码全部 `EtaIcon(` 调用已统一为上述五档 token（由 `EtaIconSizeUsageTest` 守卫，禁止再出现未标注的 11–15dp、17/19/21–23dp、26–36dp 等零散尺寸）。仅保留明确例外：`EtaVideoCard.kt` 的 `Videocam` 36dp 低透明度装饰水印；`AgentModelPicker.kt` 中 `ModelBrandMark` 品牌头像占位字形按容器等比缩放（`size * 0.56f`）；输入栏专属尺寸体系（`AgentChatInputBar.kt` / `SpeechControls.kt` 的 24dp 常量与 14dp/11dp/15dp 局部图标，由输入栏任务自管）。
+
+### 本轮造型调整摘要
+
+- **整体归一**：139 项全部重新计算几何包围盒，按光学档位等比缩放并平移到 `(12, 12)`；此前 `ChevronForward`/`ArrowDown`/`More`/`Search` 偏小（12–17.6 单位）、`Close1`/`SearchBoxClear`/`CheckBox` 视觉过重、`Play`/`FavoritesFill`/`Bookmark` 等实心体积偏大的问题一并消除。
+- **比例统一**：方向尖角（`Chevron*`、`Navigate*`、`Expand*`、`ArrowUp/Down`）统一为 18 单位最大轴；简单高墨量字形 `Add` 16.5、`Close1` 16、`Remove2` 16、`Ok` 17.5；紧凑方盒 `CheckBox`/`CheckBoxOutlineBlank`/`SearchBoxClear` 17.5；圆形/重轮廓 18.5；开放造型默认 19；实心媒体 `Play` 17.5、`Pause` 17、`NextForward` 17.5。
+- **Hide 重绘**：不再使用 Lucide `eye-off` 的断裂弧线，改为 `Show` 的完整眼形 + 瞳孔 + 斜杠，既保证成对轮廓严格共享，也在小尺寸下保持更好识别度。
+- **Ai / 线面点缀**：`Ai` 保留大星芒描边 + 小星实心；`More` 三点、`ListView` 圆点、`SmallWindow` 小窗、`Palette` 色点维持实心点缀但随整体缩放，不再额外放大。
+- **路径精度**：几何坐标保留最多 3 位小数，由 `EtaIconVectors` 的纯 `ImageVector` 构建器统一生成 2dp Round 描边。
 
 ## 使用方式
 
@@ -21,7 +44,7 @@ Eta 的通用 UI 图标统一由 `app/src/main/kotlin/io/github/qilaiwing/eta/ui
 EtaIcon(
     imageVector = EtaIcons.Search,
     contentDescription = stringResource(R.string.search),
-    modifier = Modifier.size(20.dp),
+    modifier = Modifier.size(EtaIconSizes.ListAction),
 )
 ```
 
@@ -52,7 +75,7 @@ EtaIcon(
 | `BookmarkBorder` | `BookmarkBorder` | 描边书签，与 `Bookmark` 同轮廓 |
 | `BrokenImage` | `BrokenImage` | 圆角画框 + 纵向裂纹折线 + 圆点 |
 | `Check` | `Ok` | 圆角对勾 |
-| `CheckBox` | `CheckBox` | 圆角方框 + 粗对勾 |
+| `CheckBox` | `CheckBox` | 圆角方框 + 对勾（与 `CheckBoxOutlineBlank` 共用方框前缀） |
 | `CheckBoxOutlineBlank` | `CheckBoxOutlineBlank` | 空圆角方框，与 `CheckBox` 同轮廓 |
 | `CheckCircle` | `CheckCircle` | 圆环 + 对勾 |
 | `Checklist` | `MultiSelect` | 双对勾 + 三行文本线 |
@@ -111,8 +134,8 @@ EtaIcon(
 | `SwapVert` | `SwapVert` | 左右错位双向垂直箭头 |
 | `Undo`（AM） | `Undo` | 自动镜像；弧形撤销箭头 |
 | `Videocam` | `Videocam` | 圆角机身 + 取景三角 |
-| `VolumeOff`（AM） | `VolumeOff` | 自动镜像；扬声器 + 静音 X |
-| `VolumeUp`（AM） | `VolumeUp` | 自动镜像；扬声器 + 两道声波 |
+| `VolumeOff`（AM） | `VolumeOff` | 自动镜像；与 `VolumeUp` 共用扬声器轮廓 + 静音 X |
+| `VolumeUp`（AM） | `VolumeUp` | 自动镜像；与 `VolumeOff` 共用扬声器轮廓 + 两道声波 |
 | `Warning` / `WarningAmber` | `Warning` | 圆角三角警示 + 感叹号 |
 | `WifiOff` | `NoNetwork1` | 三段无线弧 + 斜杠 |
 
@@ -120,9 +143,22 @@ EtaIcon(
 
 ## 预览与校验
 
-- 预览：`.icon-preview/icons-light.png`（由 `.icon-preview/build-preview.ps1` 解析 `EtaIconVectors.kt` 生成 HTML 后用无头浏览器渲染，属于本地临时产物，不提交）。预览页按 10 列网格展示全部 139 项，`RTL` 徽标标记启用 `autoMirror` 的条目。
-- 测试：`EtaIconsTest` 校验 97 个兼容名称与 42 个新增名称完整、每个条目为 24×24 viewport 的非空 `ImageVector`、描边路径统一 2dp Round 端帽/连接、成对图标共享轮廓、方向图标启用 `autoMirror`、主源码无 Material Icons 引用、所有 `EtaIcons.*` 引用可解析、构建配置已移除 `material-icons-extended`。
-- 设计语言参考 COUI-Kit demo app / `coui-icons`（MPL-2.0）与 Lucide（ISC），声明见 `docs/THIRD_PARTY_NOTICES.md` 与 `app/src/main/assets/licenses/lucide-ISC.txt`。
+- **v2 全量预览**：`C:\Users\Administrator\AppData\Local\Temp\opencode\eta-icon-preview-v2\icons-light.png`（暗色对照：同目录 `icons-dark.png`）。脚本 `build-preview.ps1` 解析 `EtaIconVectors.kt` 生成 `icons-light.html` / `icons-dark.html` 后用本机 Chrome `--headless=new` 截图，10 列网格展示全部 139 项，`RTL` 徽标标记启用 `autoMirror` 的条目；均位于临时目录、不提交到仓库。需要复现时从仓库根目录运行：
+  ```powershell
+  & "$env:TEMP\opencode\eta-icon-preview-v2\build-preview.ps1"
+  ```
+- **目检结论**：139 项在 10 列网格中光学大小、2dp 粗细、视觉重心一致；`Chevron*`/`Navigate*`/`Arrow*`/`More`/`Search` 已不再偏小，`Close1`/`Add` 与实心 `Play`/`Pause` 不再压过相邻图标，`Hide` 与 `Show`、`VolumeOff` 与 `VolumeUp`、书签/复选框/心形成对关系直观统一。
+- **单元测试**：`app/src/test/kotlin/io/github/qilaiwing/eta/ui/coui/EtaIconsTest.kt` 覆盖：
+  - 97 个兼容名称 + 42 个新增语义名称完整（139 项），所有公开 getter / `resolve` / `legacySymbolNames` 映射保持；
+  - 每个条目为 24×24 viewport、24dp 默认尺寸的非空纯 `ImageVector`；
+  - 所有描边路径统一 2dp、`StrokeCap.Round`、`StrokeJoin.Round`，填充路径不与描边混用；
+  - 光学一致性：解析每个图标的 `PathNode`（含相对命令、曲线与圆弧采样）计算几何包围盒，断言最大轴在 `16..19.5`、中心在 `(12, 12)` ± 0.75、含描边外沿不越出 0.5–23.5 安全区；
+  - 填充白名单严格等于 10 项允许集合，新增任意实心图标会失败；
+  - 成对图标共享轮廓：`Favorites`/`FavoritesFill` 路径节点完全相同；`Bookmark`/`BookmarkBorder` 相同、`BookmarkAdded` 以其为前缀；`CheckBox` 以 `CheckBoxOutlineBlank` 为前缀；`Hide` 以 `Show` 为前缀；`VolumeUp`/`VolumeOff` 首个闭合子路径相同；`CollapseList`/`ExpandLess`/`ArrowUp` 相同；`DeleteOutline` 复用 `Delete`；
+  - 20 个方向图标启用 `autoMirror`，核心无方向图标不镜像；
+  - `EtaIconSizes` token 固定为 16/18/20/24/28dp；
+  - 主源码无 Material Icons 引用、所有 `EtaIcons.*` 引用可解析、构建配置已移除 `material-icons-extended`。
+- **设计语言与来源**：主体路径几何采用/改写自 Lucide（ISC）标准 24×24 线条图标，并按 COUI-Kit demo app / `coui-icons`（MPL-2.0）的 ColorOS 17 圆润语言做光学归一；声明见 `docs/THIRD_PARTY_NOTICES.md` 与 `app/src/main/assets/licenses/lucide-ISC.txt`。未使用 Material Icons。
 
 ## 附录：97 个兼容名称的旧 Material 映射
 

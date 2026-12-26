@@ -21,7 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -140,14 +140,14 @@ internal fun ProjectEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Button(
+                EtaButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                     style = CouiButtonStyle.Secondary,
                 ) {
                     Text(text = stringResource(R.string.action_cancel), kind = CouiTextKind.Button)
                 }
-                Button(
+                EtaButton(
                     onClick = {
                         val draft = buildValidatedDraft(
                             name = nameText,
@@ -158,7 +158,7 @@ internal fun ProjectEditorSheet(
                         )
                         if (draft == null) {
                             validationError = saveFailedMessage
-                            return@Button
+                            return@EtaButton
                         }
                         onSave(draft)
                     },

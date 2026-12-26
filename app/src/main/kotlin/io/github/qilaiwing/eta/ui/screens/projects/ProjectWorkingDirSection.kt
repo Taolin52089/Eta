@@ -55,6 +55,7 @@ import io.github.qilaiwing.eta.ui.components.DirectoryBrowserDialog
 import io.github.qilaiwing.eta.ui.components.DirectoryShortcut
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -130,7 +131,7 @@ internal fun ProjectWorkingDirSection(
             EtaIcon(
                 imageVector = EtaIcons.AddFolder,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = colors.onSurfaceVariantSummary,
             )
             Spacer(Modifier.width(10.dp))
@@ -143,7 +144,7 @@ internal fun ProjectWorkingDirSection(
             EtaIcon(
                 imageVector = EtaIcons.ChevronForward,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = colors.onSurfaceVariantActions,
             )
         }
@@ -274,7 +275,7 @@ internal fun ProjectWorkingDirSection(
             EtaIcon(
                 imageVector = EtaIcons.Remove2,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = colors.onSurfaceVariantSummary,
             )
             Spacer(Modifier.width(6.dp))
@@ -399,7 +400,7 @@ private fun PathField(
             EtaIcon(
                 imageVector = EtaIcons.Folder,
                 contentDescription = browseDescription,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = colors.onSurface,
             )
         }

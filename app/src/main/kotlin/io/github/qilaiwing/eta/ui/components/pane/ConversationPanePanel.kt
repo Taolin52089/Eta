@@ -1,6 +1,7 @@
-﻿package io.github.qilaiwing.eta.ui.components.pane
+package io.github.qilaiwing.eta.ui.components.pane
 
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -134,7 +135,6 @@ internal fun ConversationPanePanel(
     isRevealed: Boolean,
     hasPermissionAttention: Boolean,
     onSearchChange: (String) -> Unit,
-    onNewConversation: () -> Unit,
     onConversationSelected: (String) -> Unit,
     onConversationTogglePin: (ConversationSummaryUi) -> Unit,
     onConversationRename: (ConversationSummaryUi) -> Unit,
@@ -499,7 +499,7 @@ internal fun ConversationPanePanel(
                                                         EtaIcon(
                                                             imageVector = EtaIcons.AddFolder,
                                                             contentDescription = createLabel,
-                                                            modifier = Modifier.size(18.dp),
+                                                            modifier = Modifier.size(EtaIconSizes.Inline),
                                                             tint = EtaTheme.colors.onSurfaceVariantSummary,
                                                         )
                                                     }
@@ -685,7 +685,6 @@ internal fun ConversationPanePanel(
                     }
                     ConversationPaneTopBar(
                         containerColor = containerColor,
-                                    onNewConversation = onNewConversation,
                         backdropAlpha = topBlurAlphaProvider,
                         selectionMode = selectionMode,
                         keepBothBarsMounted = isSelectionTransitionActive,
@@ -807,7 +806,7 @@ private fun PaneShortcutsSection(
                 EtaIcon(
                     imageVector = (entry.icon),
                     contentDescription = null,
-                    modifier = Modifier.size(ConversationPanelMetrics.ShortcutIconSize),
+                    modifier = Modifier.size(EtaIconSizes.ListAction),
                     tint = colors.onSurface.copy(alpha = 0.88f),
                 )
                 Spacer(Modifier.width(ConversationPanelMetrics.ShortcutIconGap))
@@ -823,7 +822,7 @@ private fun PaneShortcutsSection(
                 EtaIcon(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = colors.onSurfaceVariantActions,
                 )
             }
@@ -955,7 +954,7 @@ private fun PaneSectionHeader(
                     imageVector = EtaIcons.ExpandList,
                     contentDescription = null,
                     modifier = Modifier
-                        .size(13.dp)
+                        .size(EtaIconSizes.Meta)
                         .graphicsLayer { rotationZ = chevronRotation },
                     tint = headerColor.copy(alpha = headerColor.alpha * 0.85f),
                 )
@@ -1000,7 +999,7 @@ private fun PaneCreateProjectRow(
             EtaIcon(
                 imageVector = EtaIcons.AddFolder,
                 contentDescription = null,
-                modifier = Modifier.size(ConversationPanelMetrics.ShortcutIconSize),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = colors.onSurface.copy(alpha = 0.82f),
             )
             Spacer(Modifier.width(ConversationPanelMetrics.ShortcutIconGap))
@@ -1131,7 +1130,7 @@ private fun PaneProjectRow(
             EtaIcon(
                 imageVector = EtaIcons.Folder,
                 contentDescription = null,
-                modifier = Modifier.size(ConversationPanelMetrics.ShortcutIconSize),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = folderTint,
             )
             Spacer(Modifier.width(ConversationPanelMetrics.ShortcutIconGap))
@@ -1160,7 +1159,7 @@ private fun PaneProjectRow(
                     EtaIcon(
                         imageVector = EtaIcons.More,
                         contentDescription = moreLabel,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = actionTint,
                     )
                 }
@@ -1181,7 +1180,7 @@ private fun PaneProjectRow(
                 EtaIcon(
                     imageVector = EtaIcons.Add,
                     contentDescription = newChatLabel,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = actionTint,
                 )
             }
@@ -1526,7 +1525,7 @@ private fun ConversationHistoryRow(
                     EtaIcon(
                         imageVector = EtaIcons.More,
                         contentDescription = moreLabel,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = summaryColor,
                     )
                 }
@@ -1560,14 +1559,14 @@ private fun EmptyConversations(isSearching: Boolean) {
                 EtaIcon(
                     imageVector = EtaIcons.Search,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(EtaIconSizes.Standard),
                     tint = secondaryTextColor,
                 )
             } else {
                 EtaIcon(
                     imageVector = ConversationPaneIcons.BrandEta,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(EtaIconSizes.ListAction),
                     tint = secondaryTextColor,
                 )
             }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
@@ -12,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,15 @@ import kotlinx.coroutines.delay
  * - [EtaBottomSheet]：常驻组合的 COUI `BottomSheet`，保留 Boolean 与 `MutableState<Boolean>` 两种显隐入口；
  * - 材质在 API 33+ 且具备窗口源时自动启用；Robolectric 下无 GPU 着色器/网格能力，强制回退不透明表面。
  */
+
+/**
+ * Eta 浮层（Dialog/Sheet）内容表面色，供内部搜索栏/分类标签的局部 backdrop 源匹配容器底色；
+ * null 表示当前不在 Eta 浮层内（落到页面背景色）。
+ */
+internal val LocalEtaOverlaySurfaceColor = staticCompositionLocalOf<Color?> { null }
+
+/** 当前位于 EtaBottomSheet 内容中：COUI BottomSheet 已提供容器 backdrop，SearchBar/ChipTabRow 可直接省略显式源。 */
+internal val LocalEtaInBottomSheet = staticCompositionLocalOf { false }
 
 /** 大屏（窗口宽度 ≥ 600dp）使用居中弹层，手机使用底部弹层，与 COUI 推荐一致。 */
 internal fun etaDialogPlacementForWidth(width: Dp): CouiDialogPlacement =
@@ -116,6 +128,7 @@ fun EtaDialog(
             }
         }
     }
+    val dialogSurface = CouiDialogDefaults.themeColors(CouiTheme.isDark).surface
     Dialog(
         modifier = modifier,
         visible = visible,
@@ -129,7 +142,11 @@ fun EtaDialog(
         placement = placement,
         material = material,
         backdrop = backdrop,
-        content = content,
+        content = {
+            CompositionLocalProvider(LocalEtaOverlaySurfaceColor provides dialogSurface) {
+                content()
+            }
+        },
     )
 }
 
@@ -255,6 +272,7 @@ fun EtaBottomSheet(
     // 触发 android.graphics.MeshSpecification 失败；测试环境把文字按钮降级为正文操作行，真机保持原样。
     val robolectric = isRobolectricRuntime()
     val useFallbackButtons = robolectric && (leadingButton != null || trailingButton != null)
+    val sheetSurface = CouiDialogDefaults.themeColors(CouiTheme.isDark).surface
     BottomSheet(
         modifier = modifier,
         visible = visible,
@@ -280,7 +298,12 @@ fun EtaBottomSheet(
         },
         trailingButton = if (useFallbackButtons) null else trailingButton,
         content = {
-            content()
+            CompositionLocalProvider(
+                LocalEtaOverlaySurfaceColor provides sheetSurface,
+                LocalEtaInBottomSheet provides true,
+            ) {
+                content()
+            }
             if (useFallbackButtons) {
                 androidx.compose.foundation.layout.Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -289,7 +312,7 @@ fun EtaBottomSheet(
                     listOfNotNull(leadingButton, trailingButton).forEach { button ->
                         val label = button.label?.takeIf { it.isNotBlank() }
                         if (label != null) {
-                            com.itos.coui.button.Button(
+                            EtaButton(
                                 modifier = Modifier.weight(1f),
                                 onClick = button.onClick,
                                 enabled = button.enabled,

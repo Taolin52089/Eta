@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.characters
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.background
@@ -97,7 +98,7 @@ internal fun CharacterPortraitCard(
                     contentDescription = stringResource(
                         if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite,
                     ),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = if (card.favorite) FavoriteColor else Color.White,
                 )
             }
@@ -181,7 +182,7 @@ internal fun CharacterAddTile(
                 EtaIcon(
                     imageVector = EtaIcons.Add,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(EtaIconSizes.Standard),
                     tint = colors.primary,
                 )
             }
@@ -205,7 +206,7 @@ internal fun CharacterAddTile(
             EtaIcon(
                 imageVector = EtaIcons.Import,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = colors.onSurfaceVariantSummary,
             )
             Spacer(Modifier.width(6.dp))

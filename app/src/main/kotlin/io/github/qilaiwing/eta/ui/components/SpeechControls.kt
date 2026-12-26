@@ -60,6 +60,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -76,6 +79,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -95,6 +99,9 @@ import io.github.qilaiwing.eta.ui.model.SystemNoticeCode
 import io.github.qilaiwing.eta.ui.model.SystemNoticeMessageUi
 import io.github.qilaiwing.eta.ui.components.chat.AnswerActionButton
 import io.github.qilaiwing.eta.ui.components.chat.ChatActionIcons
+import io.github.qilaiwing.eta.ui.components.chat.ChatInputActionPressFeedbackAlpha
+import io.github.qilaiwing.eta.ui.components.chat.chatInputDisabledTint
+import io.github.qilaiwing.eta.ui.components.chat.chatInputPressFeedbackDiameterDp
 import io.github.qilaiwing.eta.ui.components.StatusError
 import kotlin.math.PI
 import kotlin.math.sin
@@ -175,17 +182,105 @@ internal fun rememberSpeechPermission(onGranted: () -> Unit): () -> Unit {
 
 private const val HOLD_TO_TALK_THRESHOLD_MS = 150L
 private val HoldCancelMargin = 36.dp
-private val HoldMaxMagneticOffset = 5.dp
+// 磁吸位移上限 3dp：外环最大直径 42dp（半径 21dp）叠加 3dp 位移后恰好落在 48dp 槽位内，
+// 同时保证斜向拖出时圆环不越过胶囊圆角。
+private val HoldMaxMagneticOffset = 3.dp
 private val PressDownSpring = spring<Float>(dampingRatio = 0.78f, stiffness = 860f)
 private val ReleaseSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 520f)
 private val MagneticReturnSpring = spring<Float>(dampingRatio = 0.68f, stiffness = 480f)
 
-private enum class MicGlyphState {
+// —— 语音听写按钮视觉规格（48dp 槽位内的 24dp 图标体系） ——
+/** 根容器占满 48dp 主操作槽，提供完整命中区与唯一无障碍节点。 */
+internal val SpeechDictationSlotSize: Dp = 48.dp
+/** 语音 glyph 固定 24dp：按住说话/取消/识别中均不改变尺寸。 */
+internal val SpeechDictationGlyphSize: Dp = 24.dp
+/** 轻点激活（两步听写）的着色圆底上限 40dp。 */
+internal val SpeechDictationTapContainerSize: Dp = 40.dp
+/** 按住说话实心 primary 圆底 40dp。 */
+internal val SpeechDictationHoldFillSize: Dp = 40.dp
+/** 按住说话柔和脉冲环外径上限 42dp（小于 48dp 槽位，叠加 3dp 磁吸位移仍在槽内）。 */
+internal val SpeechDictationHoldHaloMaxSize: Dp = 42.dp
+/** 识别中进度环外径 36dp，配 40dp 淡色圆底。 */
+internal val SpeechDictationRecognizingContainerSize: Dp = 40.dp
+internal val SpeechDictationRecognizingRingSize: Dp = 36.dp
+/** 普通按压缩放 0.94（0.92–0.96 区间）；按住说话时回到 1.0，绝不放大控件。 */
+internal const val SpeechDictationPressScale: Float = 0.94f
+/** 取消态实心圆收缩比例：40dp → 36dp。 */
+internal const val SpeechDictationCancelFillShrink: Float = 0.10f
+internal const val SpeechDictationHaloStrokeDp: Float = 1.75f
+/** 轻点/识别中圆底过渡 200ms；glyph 交叉淡入缩放 160–200ms，退出 140–160ms。 */
+internal const val SpeechDictationContainerMillis: Int = 200
+internal const val SpeechDictationGlyphFadeInMillis: Int = 160
+internal const val SpeechDictationGlyphEnterMillis: Int = 200
+internal const val SpeechDictationGlyphFadeOutMillis: Int = 140
+internal const val SpeechDictationGlyphExitMillis: Int = 160
+internal const val SpeechDictationTintMillis: Int = 180
+internal const val SpeechDictationRecognizingMillis: Int = 200
+
+internal enum class MicGlyphState {
     IDLE,
     TAP_FINISH,
     HOLD_TALKING,
     HOLD_CANCEL,
     RECOGNIZING,
+}
+
+/** 语音按钮视觉状态映射：按住取消 > 按住说话 > 识别中 > 轻点激活 > 空闲。 */
+internal fun speechDictationGlyphState(
+    holdVisualActive: Boolean,
+    holdCancelling: Boolean,
+    recognizing: Boolean,
+    tapActive: Boolean,
+): MicGlyphState = when {
+    holdVisualActive && holdCancelling -> MicGlyphState.HOLD_CANCEL
+    holdVisualActive -> MicGlyphState.HOLD_TALKING
+    recognizing -> MicGlyphState.RECOGNIZING
+    tapActive -> MicGlyphState.TAP_FINISH
+    else -> MicGlyphState.IDLE
+}
+
+/** 语音 glyph 目标色调：按住用 onPrimary，轻点激活 primary，识别中变淡，空闲与相邻操作图标同色。 */
+internal fun speechDictationGlyphTint(
+    glyphState: MicGlyphState,
+    contentColor: Color,
+    primaryColor: Color,
+    onPrimaryColor: Color,
+    enabled: Boolean,
+): Color = when (glyphState) {
+    MicGlyphState.HOLD_TALKING, MicGlyphState.HOLD_CANCEL -> onPrimaryColor
+    MicGlyphState.TAP_FINISH -> primaryColor
+    MicGlyphState.RECOGNIZING -> primaryColor.copy(alpha = primaryColor.alpha * 0.56f)
+    MicGlyphState.IDLE -> if (enabled) contentColor else chatInputDisabledTint(contentColor)
+}
+
+/** 普通按压/听写激活时整控件缩放：仅从 1 收拢到 0.94（长按阶段回到 1.0，不放大）。 */
+internal fun speechDictationPressedScale(pressAmount: Float): Float =
+    1f - (1f - SpeechDictationPressScale) * pressAmount.coerceIn(0f, 1f)
+
+/** 按住说话实心圆直径（dp）：40dp 随按住进度展开，取消时收缩到 36dp。 */
+internal fun speechDictationHoldFillDiameterDp(holdProgress: Float, cancelProgress: Float): Float {
+    val hold = holdProgress.coerceIn(0f, 1f)
+    val cancel = cancelProgress.coerceIn(0f, 1f)
+    return SpeechDictationHoldFillSize.value * hold * (1f - SpeechDictationCancelFillShrink * cancel)
+}
+
+/** 按住说话脉冲环外径（dp）：40dp → 42dp 随电平/相位轻微呼吸，取消时收缩淡出，上限 42dp ≤ 48dp 槽位。 */
+internal fun speechDictationHoldHaloOuterDiameterDp(
+    holdProgress: Float,
+    pulseLevel: Float,
+    wave: Float,
+    cancelProgress: Float,
+): Float {
+    val growth = 0.5f * pulseLevel.coerceIn(0f, 1f) + 0.5f * wave.coerceIn(0f, 1f)
+    val base = SpeechDictationHoldFillSize.value +
+        (SpeechDictationHoldHaloMaxSize.value - SpeechDictationHoldFillSize.value) * growth
+    return base * holdProgress.coerceIn(0f, 1f) * (1f - 0.65f * cancelProgress.coerceIn(0f, 1f))
+}
+
+/** 轻点激活圆底直径（dp）：36dp → 40dp 随激活进度展开，始终留在槽位内。 */
+internal fun speechDictationTapContainerDiameterDp(tapProgress: Float): Float {
+    val progress = tapProgress.coerceIn(0f, 1f)
+    return SpeechDictationTapContainerSize.value * (0.90f + 0.10f * progress)
 }
 
 internal fun isInHoldCancelZone(
@@ -208,6 +303,7 @@ internal fun SpeechDictationButton(
     onHoldCancellingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     includeSemantics: Boolean = true,
+    contentColor: Color = EtaTheme.colors.onSurface,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -237,7 +333,7 @@ internal fun SpeechDictationButton(
     )
     val tapActiveProgress by animateFloatAsState(
         targetValue = if (tapActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = SpeechDictationContainerMillis, easing = FastOutSlowInEasing),
         label = "mic_tap_active_progress",
     )
     val cancelProgress by animateFloatAsState(
@@ -245,11 +341,16 @@ internal fun SpeechDictationButton(
         animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
         label = "mic_cancel_progress",
     )
+    val recognizingProgress by animateFloatAsState(
+        targetValue = if (recognizing) 1f else 0f,
+        animationSpec = tween(durationMillis = SpeechDictationRecognizingMillis, easing = FastOutSlowInEasing),
+        label = "mic_recognizing_progress",
+    )
 
     var pulseLevel by remember { mutableFloatStateOf(0f) }
     var pulsePhase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(holdVisualActive, holdProgress > 0.01f) {
-        if (!holdVisualActive && holdProgress <= 0.01f) {
+    LaunchedEffect(holdVisualActive, holdProgress > 0.01f, recognizing) {
+        if (!holdVisualActive && holdProgress <= 0.01f && !recognizing) {
             pulseLevel = 0f
             pulsePhase = 0f
             return@LaunchedEffect
@@ -270,22 +371,22 @@ internal fun SpeechDictationButton(
     val primaryColor = EtaTheme.colors.primary
     val onPrimaryColor = EtaTheme.colors.onPrimary
     val errorColor = StatusError
-    val holdFillColor = lerp(primaryColor, errorColor, cancelProgress)
-    val glyphState = when {
-        holdVisualActive && holdCancelling -> MicGlyphState.HOLD_CANCEL
-        holdVisualActive -> MicGlyphState.HOLD_TALKING
-        recognizing -> MicGlyphState.RECOGNIZING
-        tapActive -> MicGlyphState.TAP_FINISH
-        else -> MicGlyphState.IDLE
-    }
+    val holdFillColor = lerp(primaryColor, errorColor, cancelProgress.coerceIn(0f, 1f))
+    val glyphState = speechDictationGlyphState(
+        holdVisualActive = holdVisualActive,
+        holdCancelling = holdCancelling,
+        recognizing = recognizing,
+        tapActive = tapActive,
+    )
     val iconTint by animateColorAsState(
-        targetValue = when (glyphState) {
-            MicGlyphState.HOLD_TALKING, MicGlyphState.HOLD_CANCEL -> onPrimaryColor
-            MicGlyphState.TAP_FINISH -> primaryColor
-            MicGlyphState.RECOGNIZING -> primaryColor.copy(alpha = 0.56f)
-            MicGlyphState.IDLE -> EtaTheme.colors.onSurface.copy(alpha = if (enabled) 0.68f else 0.34f)
-        },
-        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+        targetValue = speechDictationGlyphTint(
+            glyphState = glyphState,
+            contentColor = contentColor,
+            primaryColor = primaryColor,
+            onPrimaryColor = onPrimaryColor,
+            enabled = enabled,
+        ),
+        animationSpec = tween(durationMillis = SpeechDictationTintMillis, easing = FastOutSlowInEasing),
         label = "mic_icon_tint",
     )
     val contentDesc = stringResource(
@@ -301,37 +402,106 @@ internal fun SpeechDictationButton(
 
     Box(
         modifier = modifier
-            .size(34.dp)
+            .size(SpeechDictationSlotSize)
             .graphicsLayer {
-                val scale = pressScale.value * (1f + 0.18f * holdProgress - 0.06f * cancelProgress)
+                // 只允许轻微按压缩放（1 → 0.94），长按/取消阶段回到 1.0；绝不放大图标或控件。
+                val scale = pressScale.value.coerceIn(0.90f, 1.02f)
                 scaleX = scale
                 scaleY = scale
                 translationX = dragOffsetX.value
                 translationY = dragOffsetY.value
             }
             .drawBehind {
-                val radius = size.minDimension / 2f
-                if (tapActiveProgress > 0.005f) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val pressAmount = if (SpeechDictationPressScale < 1f) {
+                    ((1f - pressScale.value) / (1f - SpeechDictationPressScale)).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+                val hold = holdProgress.coerceIn(0f, 1f)
+                // 1) 普通按压：中性 40dp 圆底 + 轻微缩放，位于图标之下，不改变布局。
+                val pressAlpha = ChatInputActionPressFeedbackAlpha * pressAmount * (1f - hold)
+                if (pressAlpha > 0.002f) {
+                    val pressDiameter = chatInputPressFeedbackDiameterDp(pressAmount)
                     drawCircle(
-                        color = primaryColor.copy(alpha = 0.12f * tapActiveProgress),
-                        radius = radius * (0.84f + 0.16f * tapActiveProgress),
+                        color = contentColor.copy(alpha = pressAlpha),
+                        radius = (pressDiameter / 2f).dp.toPx(),
+                        center = center,
                     )
                 }
-                if (holdProgress > 0.005f) {
+                // 2) 轻点激活（两步听写）：primary 着色 40dp 圆底，tint primary。
+                val tap = tapActiveProgress.coerceIn(0f, 1f)
+                if (tap > 0.005f) {
+                    val tapDiameter = speechDictationTapContainerDiameterDp(tap)
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.14f * tap),
+                        radius = (tapDiameter / 2f).dp.toPx(),
+                        center = center,
+                    )
+                }
+                // 3) 识别中：40dp 淡色圆底 + 36dp 旋转进度弧，保持 glyph 24dp 不变。
+                val recognizingAmount = recognizingProgress.coerceIn(0f, 1f)
+                if (recognizingAmount > 0.005f) {
+                    val containerDiameter = SpeechDictationRecognizingContainerSize.value *
+                        (0.94f + 0.06f * recognizingAmount)
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.08f * recognizingAmount),
+                        radius = (containerDiameter / 2f).dp.toPx(),
+                        center = center,
+                    )
+                    val ringStrokePx = 2.dp.toPx()
+                    val ringOuterRadiusPx = (SpeechDictationRecognizingRingSize.value / 2f).dp.toPx()
+                    val ringRadius = (ringOuterRadiusPx - ringStrokePx / 2f).coerceAtLeast(0f)
+                    drawCircle(
+                        color = primaryColor.copy(alpha = 0.18f * recognizingAmount),
+                        radius = ringRadius,
+                        center = center,
+                        style = Stroke(width = ringStrokePx),
+                    )
+                    rotate(
+                        degrees = pulsePhase * 57.29578f * 1.8f,
+                        pivot = center,
+                    ) {
+                        drawArc(
+                            color = primaryColor.copy(alpha = 0.72f * recognizingAmount),
+                            startAngle = -90f,
+                            sweepAngle = 110f,
+                            useCenter = false,
+                            topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                            size = Size(ringRadius * 2f, ringRadius * 2f),
+                            style = Stroke(width = ringStrokePx, cap = StrokeCap.Round),
+                        )
+                    }
+                }
+                // 4) 按住说话：40dp 实心 primary 圆底（取消时红移并收缩到 36dp）+
+                //    外径 40→42dp 的柔和脉冲环；所有半径被钳制在 48dp 槽位内，glyph 不缩放。
+                if (hold > 0.005f) {
+                    val cancel = cancelProgress.coerceIn(0f, 1f)
                     val wave = 0.5f + 0.5f * sin(pulsePhase)
-                    val outerRadius = radius * (1.24f + 0.34f * pulseLevel + 0.06f * wave) * holdProgress
-                    val outerAlpha = (0.16f + 0.20f * pulseLevel) * holdProgress * (1f - 0.18f * cancelProgress)
-                    drawCircle(
-                        color = holdFillColor.copy(alpha = outerAlpha),
-                        radius = outerRadius,
+                    val haloOuterDp = speechDictationHoldHaloOuterDiameterDp(
+                        holdProgress = hold,
+                        pulseLevel = pulseLevel,
+                        wave = wave,
+                        cancelProgress = cancel,
                     )
+                    if (haloOuterDp > 0.05f) {
+                        val strokePx = SpeechDictationHaloStrokeDp.dp.toPx()
+                        val outerRadiusPx = (haloOuterDp / 2f).dp.toPx()
+                        val haloRadius = (outerRadiusPx - strokePx / 2f).coerceAtLeast(0f)
+                        val haloAlpha = (0.22f + 0.20f * pulseLevel.coerceIn(0f, 1f)) * hold *
+                            (1f - 0.65f * cancel)
+                        drawCircle(
+                            color = holdFillColor.copy(alpha = haloAlpha),
+                            radius = haloRadius,
+                            center = center,
+                            style = Stroke(width = strokePx),
+                        )
+                    }
+                    val fillDp = speechDictationHoldFillDiameterDp(hold, cancel)
                     drawCircle(
-                        color = holdFillColor.copy(alpha = (0.24f + 0.12f * pulseLevel) * holdProgress),
-                        radius = radius * (1.06f + 0.16f * pulseLevel) * holdProgress,
-                    )
-                    drawCircle(
-                        color = holdFillColor.copy(alpha = holdProgress),
-                        radius = radius * (0.76f + 0.24f * holdProgress),
+                        color = holdFillColor.copy(alpha = hold),
+                        radius = (fillDp / 2f).dp.toPx(),
+                        center = center,
                     )
                 }
             }
@@ -363,7 +533,7 @@ internal fun SpeechDictationButton(
                     }
                     // 轻点听写进行中：按下微缩反馈，抬起仍在控件周边即完成识别。
                     if (initialSnapshot.active && !initialSnapshot.holdToTalk) {
-                        animScope.launch { pressScale.animateTo(0.88f, PressDownSpring) }
+                        animScope.launch { pressScale.animateTo(SpeechDictationPressScale, PressDownSpring) }
                         var finishedByTap = false
                         try {
                             while (true) {
@@ -392,7 +562,7 @@ internal fun SpeechDictationButton(
 
                     if (initialSnapshot.active) return@awaitEachGesture
 
-                    animScope.launch { pressScale.animateTo(0.88f, PressDownSpring) }
+                    animScope.launch { pressScale.animateTo(SpeechDictationPressScale, PressDownSpring) }
                     val holdTriggered = withTimeoutOrNull(HOLD_TO_TALK_THRESHOLD_MS) {
                         var aborted = false
                         while (true) {
@@ -498,21 +668,25 @@ internal fun SpeechDictationButton(
         AnimatedContent(
             targetState = glyphState,
             transitionSpec = {
-                (fadeIn(tween(130)) + scaleIn(tween(170, easing = FastOutSlowInEasing), initialScale = 0.70f))
-                    .togetherWith(
-                        fadeOut(tween(90)) + scaleOut(tween(110), targetScale = 0.70f),
-                    )
+                (fadeIn(tween(SpeechDictationGlyphFadeInMillis)) +
+                    scaleIn(
+                        tween(SpeechDictationGlyphEnterMillis, easing = FastOutSlowInEasing),
+                        initialScale = 0.72f,
+                    )).togetherWith(
+                    fadeOut(tween(SpeechDictationGlyphFadeOutMillis)) +
+                        scaleOut(tween(SpeechDictationGlyphExitMillis), targetScale = 0.72f),
+                )
             },
             label = "mic_glyph_transition",
         ) { targetGlyph ->
             EtaIcon(
                 imageVector = when (targetGlyph) {
-                        MicGlyphState.HOLD_CANCEL -> EtaIcons.Close1
-                        MicGlyphState.TAP_FINISH -> EtaIcons.Ok
-                        MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> EtaIcons.Mic
-                    },
+                    MicGlyphState.HOLD_CANCEL -> EtaIcons.Close1
+                    MicGlyphState.TAP_FINISH -> EtaIcons.Ok
+                    MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> EtaIcons.Mic
+                },
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(SpeechDictationGlyphSize),
                 tint = iconTint,
             )
         }

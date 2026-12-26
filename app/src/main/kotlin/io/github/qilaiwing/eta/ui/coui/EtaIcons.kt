@@ -8,9 +8,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * - 前 97 项保持与旧 `MiuixIcons.Symbol.*` 名称兼容，现有调用方无需改名；
  * - 其余为从主源码直接 Material Icons 引用迁移而来的语义化条目（如 [AccountCircle]、[Code]、
  *   [Warning]、[Refresh]、[Shield] 等）；
- * - 全部图形由 [EtaIconVectors] 以 COUI/ColorOS 17 风格自研重绘：24×24 viewport、2dp 圆角描边、
- *   线面结合，成对图标（[Favorites]/[FavoritesFill]、[Show]/[Hide]、[VolumeUp]/[VolumeOff] 等）
- *   造型互补；有方向语义的条目启用 `autoMirror`，由 Compose 自动处理 RTL 镜像；
+ * - 全部图形由 [EtaIconVectors] 按 Lucide / COUI（ColorOS 17）圆润线条语言统一重绘：
+ *   24×24 viewport、主体光学尺寸约 16–19.5 单位、视觉重心居中、描边统一 2dp Round；
+ *   实心填充仅用于成对状态图标（[FavoritesFill]/[Bookmark]）、媒体控制（[Play]/[Pause]/[NextForward]）
+ *   与少量点/小窗/星芒强调；成对图标（[Favorites]/[FavoritesFill]、[Show]/[Hide]、
+ *   [VolumeUp]/[VolumeOff]、[BookmarkBorder]/[Bookmark]/[BookmarkAdded] 等）共享轮廓；
+ *   有方向语义的条目启用 `autoMirror`，由 Compose 自动处理 RTL 镜像；
  * - COUI 专属系统图标（返回、下一步、搜索、更多等）在组合上下文中仍可直接使用 `CouiIcons` 配合
  *   [EtaIcon] 渲染，但本目录不依赖 Composable 资源读取，也不依赖 Material Icons。
  */

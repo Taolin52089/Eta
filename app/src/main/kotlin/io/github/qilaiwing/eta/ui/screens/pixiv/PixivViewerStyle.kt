@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.pixiv
+package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -59,7 +60,7 @@ internal fun ViewerPillButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (enabled) 1f else 0.5f),
-                modifier = Modifier.size(if (compact) 15.dp else 16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
             )
             Spacer(modifier = Modifier.width(if (compact) 4.dp else 6.dp))
         }

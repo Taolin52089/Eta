@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.layout.Item
 import com.itos.coui.text.CouiTextKind
@@ -208,7 +208,7 @@ private fun HealthBannerCard(
                 lineHeight = 18.sp,
                 color = EtaTheme.colors.onSurfaceVariantSummary,
             )
-            Button(
+            EtaButton(
                 onClick = onFix,
                 modifier = Modifier.fillMaxWidth(),
                 style = CouiButtonStyle.Primary,

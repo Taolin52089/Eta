@@ -12,6 +12,8 @@ import com.itos.coui.theme.CouiTheme
  * 默认着色取当前 COUI 内容色（随 COUI 组件内容槽与 Eta 主题同步）。
  *
  * 图标来源统一从 [EtaIcons] 或 `CouiIcons`（COUI 专属系统图标）获取。
+ * 未传 `size` 时沿用 COUI `Icon` 的 24dp 默认尺寸（对应 [EtaIconSizes.Standard]）；
+ * 需要其他语义档位时通过 `modifier = Modifier.size(EtaIconSizes.*)` 指定，不要为单个图标补偿尺寸。
  */
 @Composable
 fun EtaIcon(

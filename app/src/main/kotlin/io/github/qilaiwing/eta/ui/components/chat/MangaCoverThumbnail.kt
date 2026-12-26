@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -105,7 +106,7 @@ internal fun MangaCoverThumbnailContent(
                         imageVector = EtaIcons.BookCourseSchedule,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                     )
                 }
             }
@@ -114,7 +115,7 @@ internal fun MangaCoverThumbnailContent(
                     imageVector = EtaIcons.BookCourseSchedule,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(EtaIconSizes.ListAction),
                 )
             }
             MangaCoverUiState.Failed -> {
@@ -129,7 +130,7 @@ internal fun MangaCoverThumbnailContent(
                         imageVector = EtaIcons.Refresh,
                         contentDescription = stringResource(R.string.manga_card_retry),
                         tint = EtaTheme.colors.primary.copy(alpha = 0.85f),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                     )
                 }
             }

@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -35,6 +36,7 @@ import io.github.qilaiwing.eta.ui.state.displayName
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBackground
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -107,43 +109,15 @@ private fun EnvironmentSegments(
     selected: TerminalEnvironment,
     onSelect: (TerminalEnvironment) -> Unit,
 ) {
-    val colors = EtaTheme.colors
-    Row(
-        modifier = Modifier
-            .etaBackground(colors.surfaceContainer, 12.dp)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            val background by animateColorAsState(
-                targetValue = if (isSelected) colors.surface else Color.Transparent,
-                label = "segmentBackground",
-            )
-            Box(
-                modifier = Modifier
-                    .etaBackground(background, 9.dp)
-                    .semantics {
-                        role = Role.Tab
-                        this.selected = isSelected
-                    }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { onSelect(option) },
-                    )
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                EtaText(
-                    text = option.displayName,
-                    style = EtaTheme.textStyles.footnote1,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) colors.onSurface else colors.onSurfaceVariantSummary,
-                )
-            }
-        }
-    }
+    if (options.isEmpty()) return
+    val selectedIndex = options.indexOf(selected).coerceIn(options.indices)
+    EtaSegmentedControl(
+        labels = options.map { it.displayName },
+        selectedIndex = selectedIndex,
+        onSelected = { index -> options.getOrNull(index)?.let(onSelect) },
+        small = true,
+        textStyle = EtaTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
+    )
 }
 
 @Composable
@@ -159,7 +133,7 @@ private fun ToolbarIcon(
             EtaIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = EtaTheme.colors.onSurfaceVariantActions,
             )
             when {
@@ -212,7 +186,7 @@ internal fun RowIconAction(
         EtaIcon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(EtaIconSizes.ListAction),
             tint = tint,
         )
     }

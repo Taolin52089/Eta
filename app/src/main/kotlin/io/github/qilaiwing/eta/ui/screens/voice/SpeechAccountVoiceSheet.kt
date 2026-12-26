@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -30,11 +31,13 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.provider.AccountVoice
 import io.github.qilaiwing.eta.data.provider.AccountVoiceCategory
 import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
-import io.github.qilaiwing.eta.ui.components.ChoiceChip
+import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
+import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -146,7 +149,7 @@ private fun SpeechAccountVoiceSheetContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(end = 16.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -163,25 +166,25 @@ private fun SpeechAccountVoiceSheetContent(
                     )
                 }
                 if (availableCategories.size > 1) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        item(key = "all") {
-                            ChoiceChip(
-                                text = stringResource(R.string.speech_account_voice_cat_all),
-                                selected = activeCategory == null,
-                                onClick = { selectedCategory = null },
-                            )
-                        }
-                        items(availableCategories, key = { it.name }) { category ->
-                            ChoiceChip(
-                                text = category.label(),
-                                selected = activeCategory == category,
-                                onClick = { selectedCategory = category },
-                            )
+                    val categoryItems = buildList {
+                        add(
+                            EtaChipTabItem(
+                                key = "__all__",
+                                label = stringResource(R.string.speech_account_voice_cat_all),
+                            ),
+                        )
+                        availableCategories.forEach { category ->
+                            add(EtaChipTabItem(key = category.name, label = category.label()))
                         }
                     }
+                    EtaChipTabRow(
+                        items = categoryItems,
+                        selectedKey = activeCategory?.name ?: "__all__",
+                        onSelectedKeyChange = { key ->
+                            selectedCategory = availableCategories.firstOrNull { it.name == key }
+                        },
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
                 }
                 if (filtered.isEmpty()) {
                     Box(
@@ -232,6 +235,7 @@ private fun SpeechAccountVoiceSheetContent(
                                 trailing = {
                                     if (selected) {
                                         EtaIcon(
+                                            modifier = Modifier.size(EtaIconSizes.ListAction),
                                             imageVector = EtaIcons.Ok,
                                             contentDescription = stringResource(R.string.speech_account_voice_selected),
                                             tint = colors.primary,

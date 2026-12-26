@@ -48,7 +48,7 @@ import io.github.qilaiwing.eta.data.provider.supportsModelProtocolOverride
 import io.github.qilaiwing.eta.data.repository.ModelRepository
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.layout.Item
 import com.itos.coui.text.CouiTextKind
@@ -131,7 +131,7 @@ internal fun ProviderModelEditScreen(
                         color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(
+                    EtaButton(
                         onClick = onBack,
                         style = CouiButtonStyle.Secondary,
                     ) {

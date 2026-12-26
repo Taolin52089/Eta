@@ -48,6 +48,7 @@ import io.github.qilaiwing.eta.agent.roleplay.CharacterProfile
 import io.github.qilaiwing.eta.ui.app.LocalHorizontalCutoutSides
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.layout.MaxPageContentWidth
 import io.github.qilaiwing.eta.ui.layout.adaptiveGridColumnCount
@@ -134,31 +135,12 @@ internal fun CharacterLibraryScreen(
             },
         ) {
             item(key = "search") {
-                val searchState = rememberDraftTextFieldState(store.query) { store.query = it }
-                EtaTextFieldSurface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = CharacterCardPadding)
-                        .padding(top = 4.dp, bottom = 12.dp),
-                ) {
-                    TextField(
-                        state = searchState,
-                        minLines = 1,
-                        maxLines = 1,
-                        placeholder = searchHint,
-                        leading = {
-                            EtaIcon(
-                                imageVector = EtaIcons.Search,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = EtaTheme.colors.onSurfaceVariantActions,
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = searchHint },
-                    )
-                }
+                SettingsSearchField(
+                    label = searchHint,
+                    value = store.query,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                    onChange = { store.query = it },
+                )
             }
             when {
                 (store.isLoadingLibrary || store.busy) && store.characters.isEmpty() -> {

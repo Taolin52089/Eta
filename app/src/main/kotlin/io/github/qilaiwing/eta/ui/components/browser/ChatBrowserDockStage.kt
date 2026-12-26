@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedContent
@@ -452,7 +453,7 @@ private fun MicroBrowserCapsuleContent(
             imageVector = EtaIcons.ChevronForward,
             contentDescription = stringResource(R.string.browser_stage_expand),
             modifier = Modifier
-                .size(13.dp)
+                .size(EtaIconSizes.Meta)
                 .graphicsLayer { rotationZ = -90f },
             tint = colors.onSurfaceVariantActions,
         )
@@ -568,7 +569,7 @@ private fun ExpandedBrowserStageContent(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = stringResource(R.string.browser_stage_collapse),
                     modifier = Modifier
-                        .size(14.dp)
+                        .size(EtaIconSizes.Meta)
                         .graphicsLayer { rotationZ = 90f },
                     tint = colors.onSurfaceVariantActions,
                 )

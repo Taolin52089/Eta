@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.chat.shell.ChatGlassCornerRadius
+import io.github.qilaiwing.eta.ui.coui.EtaCheckboxVisual
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaRadioButtonVisual
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
 import io.github.qilaiwing.eta.ui.coui.etaSurface
@@ -122,7 +124,7 @@ internal fun Modifier.userFormGlassSurface(
     )
 }
 
-/** 单选圆点 / 多选勾选框，可独立复用于后续控件统一。 */
+/** 单选圆环 / 多选勾选框：复用 COUI Checkbox / RadioButton 绘制，整行提供点击与语义。 */
 @Composable
 internal fun UserFormChoiceIndicator(
     selected: Boolean,
@@ -130,43 +132,22 @@ internal fun UserFormChoiceIndicator(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val colors = EtaTheme.colors
-    val active = colors.primary
-    val idleBorder = colors.outline.copy(alpha = 0.55f)
-    val shape = if (multiSelect) RoundedCornerShape(5.dp) else CircleShape
-    val background = when {
-        selected -> active
-        else -> Color.Transparent
-    }
-    val borderColor = when {
-        !enabled && !selected -> colors.outline.copy(alpha = 0.28f)
-        selected -> active
-        else -> idleBorder
-    }
     Box(
-        modifier = modifier
-            .size(UserFormCardStyle.IndicatorSize)
-            .clip(shape)
-            .background(background, shape)
-            .border(width = if (selected) 0.dp else 1.5.dp, color = borderColor, shape = shape),
+        modifier = modifier.size(UserFormCardStyle.IndicatorSize),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) {
-            if (multiSelect) {
-                EtaIcon(
-                    imageVector = EtaIcons.Ok,
-                    contentDescription = null,
-                    modifier = Modifier.size(11.dp),
-                    tint = colors.onPrimary,
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(colors.onPrimary),
-                )
-            }
+        if (multiSelect) {
+            EtaCheckboxVisual(
+                checked = selected,
+                enabled = enabled,
+                modifier = Modifier.size(UserFormCardStyle.IndicatorSize),
+            )
+        } else {
+            EtaRadioButtonVisual(
+                selected = selected,
+                enabled = enabled,
+                modifier = Modifier.size(UserFormCardStyle.IndicatorSize),
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.screens.imagegen
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.widget.Toast
@@ -313,7 +314,7 @@ private fun GalleryImageTile(
                     imageVector = EtaIcons.Delete,
                     contentDescription = deleteImageDesc,
                     tint = Color.White,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                 )
             }
         }

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -91,7 +92,7 @@ internal fun ReaderErrorView(
                 imageVector = EtaIcons.NoNetwork1,
                 contentDescription = null,
                 tint = ReaderAccent,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(EtaIconSizes.Emphasis),
             )
             EtaText(
                 text = message.take(300),
@@ -143,7 +144,7 @@ internal fun ReaderIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = ReaderTextPrimary,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(EtaIconSizes.ListAction),
         )
     }
 }
@@ -183,7 +184,7 @@ internal fun ReaderPillButton(
             imageVector = icon,
             contentDescription = null,
             tint = fg,
-            modifier = Modifier.size(if (compact) 14.dp else 16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
         )
         EtaText(
             text = label,

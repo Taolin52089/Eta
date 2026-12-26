@@ -50,6 +50,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
@@ -58,7 +59,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.screens.imagegen.comfy.ComfyUiConnectionCard
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -482,6 +483,7 @@ internal fun ImageGenSettingsScreen(
                             trailingIcon = {
                                 EtaIconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
                                     EtaIcon(
+                                        modifier = Modifier.size(EtaIconSizes.Standard),
                                         imageVector = if (apiKeyVisible) EtaIcons.Hide else EtaIcons.Show,
                                         contentDescription = stringResource(R.string.imagegen_toggle_api_key_visibility),
                                     )
@@ -562,7 +564,7 @@ internal fun ImageGenSettingsScreen(
                     .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Button(
+                EtaButton(
                     onClick = store::testGenerate,
                     enabled = !store.testing && !store.saving,
                     modifier = Modifier.weight(1f),
@@ -575,7 +577,7 @@ internal fun ImageGenSettingsScreen(
                         kind = CouiTextKind.Button,
                     )
                 }
-                Button(
+                EtaButton(
                     onClick = store::save,
                     enabled = !store.saving && !store.testing,
                     modifier = Modifier.weight(1f),
@@ -671,6 +673,7 @@ private fun ImageGenFeedbackBlock(
                         )
                     } else {
                         EtaIcon(
+                            modifier = Modifier.size(EtaIconSizes.Standard),
                             imageVector = EtaIcons.Ai,
                             contentDescription = null,
                             tint = EtaTheme.colors.primary,

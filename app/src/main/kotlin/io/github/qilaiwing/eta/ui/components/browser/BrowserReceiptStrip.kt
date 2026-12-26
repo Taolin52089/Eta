@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.Canvas
@@ -131,7 +132,7 @@ internal fun BrowserReceiptStrip(
                                 EtaIcon(
                                     imageVector = if (receipt.sensitiveSkipped) EtaIcons.Lock else EtaIcons.GlobalVpn,
                                     contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Meta),
                                     tint = colors.onSurfaceVariantSummary,
                                 )
                                 if (receipt.sensitiveSkipped) {

@@ -53,6 +53,7 @@ import io.github.qilaiwing.eta.ui.components.chat.shell.ChatGlassCornerRadius
 import io.github.qilaiwing.eta.ui.components.chat.shell.chatGlassSurface
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -128,7 +129,7 @@ private fun LiveTaskListCard(
             EtaIcon(
                 imageVector = EtaIcons.MultiSelect,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = progressColor,
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -156,7 +157,7 @@ private fun LiveTaskListCard(
                     if (expanded) R.string.task_list_collapse else R.string.task_list_expand,
                 ),
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(EtaIconSizes.Inline)
                     .graphicsLayer { rotationZ = arrowRotation },
                 tint = palette.textSecondary,
             )

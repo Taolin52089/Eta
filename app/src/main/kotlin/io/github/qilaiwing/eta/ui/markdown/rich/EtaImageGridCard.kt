@@ -47,6 +47,7 @@ import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
 import io.github.qilaiwing.eta.ui.components.chat.ChatNetworkImageLoader
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -400,7 +401,7 @@ internal fun ImageTileFrame(
                         imageVector = EtaIcons.BrokenImage,
                         contentDescription = null,
                         tint = style.secondaryColor,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                     )
                     EtaText(
                         text = stringResource(R.string.rich_image_load_failed),

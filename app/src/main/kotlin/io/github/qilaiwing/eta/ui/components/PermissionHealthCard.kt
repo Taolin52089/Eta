@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -105,20 +106,20 @@ private fun PermissionStatusIcon(status: PermissionStatusUi) {
         PermissionStatusUi.Available -> EtaIcon(
             imageVector = EtaIcons.Ok,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = tint,
         )
         PermissionStatusUi.Warning -> EtaIcon(
             imageVector = EtaIcons.Error2,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = tint,
         )
         PermissionStatusUi.Missing,
         PermissionStatusUi.Disabled -> EtaIcon(
             imageVector = EtaIcons.Close1,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = tint,
         )
     }

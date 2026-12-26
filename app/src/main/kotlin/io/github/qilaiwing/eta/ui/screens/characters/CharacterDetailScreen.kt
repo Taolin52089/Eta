@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.characters
 
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
@@ -428,7 +429,7 @@ private fun WideCharacterHero(
                     EtaIcon(
                         imageVector = EtaIcons.TakePhoto,
                         contentDescription = stringResource(R.string.character_action_change_avatar),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = colors.onSurface,
                     )
                 }
@@ -450,7 +451,7 @@ private fun WideCharacterHero(
                             contentDescription = stringResource(
                                 if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite,
                             ),
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(EtaIconSizes.ListAction),
                             tint = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
                         )
                     }

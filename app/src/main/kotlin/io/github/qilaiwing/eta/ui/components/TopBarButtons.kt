@@ -23,6 +23,7 @@ import com.itos.coui.topappbar.TopAppBarButton
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.app.LocalShowTopBarBackButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 
 /**
  * COUI 顶栏按钮统一入口：真机优先使用 COUI [TopAppBarButton]（原生浮动材质、按压与光效）；
@@ -84,7 +85,7 @@ internal fun EtaTopBarIconButton(
         EtaIcon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(EtaIconSizes.Standard),
             tint = if (enabled) resolvedTint else resolvedTint.copy(alpha = 0.38f),
         )
     }

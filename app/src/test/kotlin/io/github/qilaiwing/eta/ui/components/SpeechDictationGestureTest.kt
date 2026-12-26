@@ -21,6 +21,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
@@ -45,6 +46,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,8 +74,93 @@ class SpeechDictationGestureTest {
     }
 
     @Test
+    fun speechVisualMetricsStayWithinFortyEightDpSlotAndNeverEnlargeGlyph() {
+        assertEquals(48.dp, SpeechDictationSlotSize)
+        assertEquals(24.dp, SpeechDictationGlyphSize)
+        assertEquals(40.dp, SpeechDictationHoldFillSize)
+        assertEquals(40.dp, SpeechDictationTapContainerSize)
+        assertEquals(40.dp, SpeechDictationRecognizingContainerSize)
+        assertEquals(36.dp, SpeechDictationRecognizingRingSize)
+        assertTrue("halo max must stay inside the 48dp slot", SpeechDictationHoldHaloMaxSize <= SpeechDictationSlotSize)
+        assertEquals(42.dp, SpeechDictationHoldHaloMaxSize)
+
+        // 普通按压缩放落在温和区间 0.92–0.96，绝不放大。
+        assertEquals(1f, speechDictationPressedScale(0f), 0.0001f)
+        val pressedScale = speechDictationPressedScale(1f)
+        assertTrue("press scale=$pressedScale must be in 0.92..0.96", pressedScale in 0.92f..0.96f)
+        assertEquals(SpeechDictationPressScale, pressedScale, 0.0001f)
+        assertEquals(1f, speechDictationPressedScale(-1f), 0.0001f)
+        assertEquals(pressedScale, speechDictationPressedScale(2f), 0.0001f)
+
+        var maxHalo = 0f
+        var maxFill = 0f
+        val levels = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+        for (hold in levels) {
+            for (pulse in levels) {
+                for (wave in levels) {
+                    for (cancel in levels) {
+                        val halo = speechDictationHoldHaloOuterDiameterDp(hold, pulse, wave, cancel)
+                        val fill = speechDictationHoldFillDiameterDp(hold, cancel)
+                        maxHalo = maxOf(maxHalo, halo)
+                        maxFill = maxOf(maxFill, fill)
+                        assertTrue("halo=$halo must stay within 48dp slot", halo <= SpeechDictationSlotSize.value)
+                        assertTrue("fill=$fill must stay within 48dp slot", fill <= SpeechDictationSlotSize.value)
+                        assertTrue("halo=$halo must never exceed 42dp", halo <= SpeechDictationHoldHaloMaxSize.value + 0.0001f)
+                        assertTrue("fill=$fill must never exceed 40dp", fill <= SpeechDictationHoldFillSize.value + 0.0001f)
+                    }
+                }
+            }
+        }
+        assertEquals(42f, maxHalo, 0.0001f)
+        assertEquals(40f, maxFill, 0.0001f)
+
+        // 移出取消：实心圆收缩、外环收缩淡出，不放大。
+        assertTrue(speechDictationHoldFillDiameterDp(1f, 1f) < speechDictationHoldFillDiameterDp(1f, 0f))
+        assertEquals(36f, speechDictationHoldFillDiameterDp(1f, 1f), 0.0001f)
+        assertTrue(
+            speechDictationHoldHaloOuterDiameterDp(1f, 1f, 1f, 1f) <
+                speechDictationHoldHaloOuterDiameterDp(1f, 1f, 1f, 0f),
+        )
+
+        // 轻点激活圆底 36dp → 40dp，不超过 40dp 上限。
+        assertEquals(40f, speechDictationTapContainerDiameterDp(1f), 0.0001f)
+        assertTrue(speechDictationTapContainerDiameterDp(0.5f) in 36f..40f)
+        assertTrue(speechDictationTapContainerDiameterDp(1f) <= SpeechDictationSlotSize.value)
+
+        // 磁吸位移 3dp + 外环半径 21dp = 24dp = 48dp 槽位半径：拖到最远也不溢出槽位。
+        assertEquals(SpeechDictationSlotSize.value / 2f, SpeechDictationHoldHaloMaxSize.value / 2f + 3f, 0.0001f)
+    }
+
+    @Test
+    fun speechVisualStateMappingAndTintFollowInputIconLanguage() {
+        assertEquals(MicGlyphState.HOLD_CANCEL, speechDictationGlyphState(true, true, false, false))
+        assertEquals(MicGlyphState.HOLD_TALKING, speechDictationGlyphState(true, false, false, false))
+        assertEquals(MicGlyphState.RECOGNIZING, speechDictationGlyphState(false, false, true, false))
+        assertEquals(MicGlyphState.RECOGNIZING, speechDictationGlyphState(false, false, true, true))
+        assertEquals(MicGlyphState.TAP_FINISH, speechDictationGlyphState(false, false, false, true))
+        assertEquals(MicGlyphState.IDLE, speechDictationGlyphState(false, false, false, false))
+
+        val content = Color(0xFF202020)
+        val primary = Color(0xFF3482FF)
+        val onPrimary = Color(0xFFFFFFFF)
+        assertEquals(onPrimary, speechDictationGlyphTint(MicGlyphState.HOLD_TALKING, content, primary, onPrimary, true))
+        assertEquals(onPrimary, speechDictationGlyphTint(MicGlyphState.HOLD_CANCEL, content, primary, onPrimary, true))
+        assertEquals(primary, speechDictationGlyphTint(MicGlyphState.TAP_FINISH, content, primary, onPrimary, true))
+        val recognizing = speechDictationGlyphTint(MicGlyphState.RECOGNIZING, content, primary, onPrimary, true)
+        assertEquals(0.56f, recognizing.alpha, 0.01f)
+        assertEquals(primary.red, recognizing.red, 0.0001f)
+        assertEquals(content, speechDictationGlyphTint(MicGlyphState.IDLE, content, primary, onPrimary, true))
+        val disabled = speechDictationGlyphTint(MicGlyphState.IDLE, content, primary, onPrimary, false)
+        assertEquals(content.red, disabled.red, 0.0001f)
+        assertEquals(0.38f, disabled.alpha, 0.01f)
+    }
+
+    @Test
     fun tapStartsTwoStepDictationAndRoutesToDraftCallback() = withHarness { harness ->
-        val center = harness.micBounds().center
+        val initialBounds = harness.micBounds()
+        assertEquals("speech button must fill the 48dp action slot", harness.dp(48f), initialBounds.width, 1f)
+        assertEquals("speech button must fill the 48dp action slot", harness.dp(48f), initialBounds.height, 1f)
+        val center = initialBounds.center
         val downTime = SystemClock.uptimeMillis()
         harness.dispatchTouch(MotionEvent.ACTION_DOWN, downTime, center.x, center.y)
         harness.advance(2) // ~32ms < 150ms
@@ -84,8 +172,11 @@ class SpeechDictationGestureTest {
         assertFalse(harness.controller.state.value.holdToTalk)
         assertEquals(EtaSpeechPhase.LISTENING, harness.controller.state.value.phase)
 
-        // 再轻点一次按钮完成两步听写
-        val finishCenter = harness.micBounds(R.string.speech_dictation_finish).center
+        // 轻点激活态：同一 48dp 槽位内切换为完成（speech_dictation_finish）语义，尺寸不变。
+        val finishBounds = harness.micBounds(R.string.speech_dictation_finish)
+        assertEquals(harness.dp(48f), finishBounds.width, 1f)
+        assertEquals(harness.dp(48f), finishBounds.height, 1f)
+        val finishCenter = finishBounds.center
         val finishDownTime = SystemClock.uptimeMillis()
         harness.dispatchTouch(MotionEvent.ACTION_DOWN, finishDownTime, finishCenter.x, finishCenter.y)
         harness.advance(2)
@@ -93,11 +184,25 @@ class SpeechDictationGestureTest {
         harness.advance(4)
 
         assertTrue(session.finished)
+        // 识别中：禁用语义 + 保持 48dp 布局尺寸，不放大。
+        val recognizingNode = harness.speechNode()
+        assertNotNull("speech button must remain mounted while recognizing", recognizingNode)
+        assertEquals(EtaSpeechPhase.RECOGNIZING, harness.controller.state.value.phase)
+        assertNotNull(
+            "recognizing speech button must advertise disabled state",
+            recognizingNode!!.config.getOrNull(SemanticsProperties.Disabled),
+        )
+        assertEquals(harness.dp(48f), recognizingNode.boundsInRoot.width, 1f)
+        assertEquals(harness.dp(48f), recognizingNode.boundsInRoot.height, 1f)
         session.complete("草稿文字")
         harness.advance(6)
 
         assertEquals(listOf("草稿文字"), harness.tapResults)
         assertTrue(harness.holdResults.isEmpty())
+        val restored = harness.speechNode()
+        assertNotNull(restored)
+        assertNull("recognizing completes back to enabled idle entry", restored!!.config.getOrNull(SemanticsProperties.Disabled))
+        assertEquals(harness.dp(48f), restored.boundsInRoot.width, 1f)
     }
 
     @Test
@@ -141,6 +246,10 @@ class SpeechDictationGestureTest {
         harness.advance(6)
         assertTrue(harness.holdCancelling)
         assertTrue(harness.hasText(harness.activity.getString(R.string.speech_hold_release_to_cancel)))
+        val cancelNode = harness.speechNode()
+        assertNotNull(cancelNode)
+        assertEquals(harness.dp(48f), cancelNode!!.boundsInRoot.width, 1f)
+        assertEquals(harness.dp(48f), cancelNode.boundsInRoot.height, 1f)
 
         harness.dispatchTouch(MotionEvent.ACTION_UP, downTime, center.x, cancelY)
         harness.advance(6)
@@ -150,6 +259,35 @@ class SpeechDictationGestureTest {
         assertFalse(harness.controller.state.value.active)
         assertTrue(harness.holdResults.isEmpty())
         assertTrue(harness.tapResults.isEmpty())
+        assertEquals(R.string.speech_dictation, harness.speechDescriptionRes())
+    }
+
+    @Test
+    fun speechEntryWithoutMicPermissionDoesNotStartSessionOnTapOrHold() = withHarness(grantMicPermission = false) { harness ->
+        val initial = harness.micBounds()
+        assertEquals(harness.dp(48f), initial.width, 1f)
+        assertEquals(harness.dp(48f), initial.height, 1f)
+        val center = initial.center
+
+        // 轻点：无权限时只发权限请求，不建立录音会话。
+        val tapTime = SystemClock.uptimeMillis()
+        harness.dispatchTouch(MotionEvent.ACTION_DOWN, tapTime, center.x, center.y)
+        harness.advance(2)
+        harness.dispatchTouch(MotionEvent.ACTION_UP, tapTime, center.x, center.y)
+        harness.advance(6)
+        assertTrue("tap without permission must not start dictation", harness.sessions.isEmpty())
+        assertFalse(harness.controller.state.value.active)
+
+        // 按住超过阈值：同样只请求权限，不进入按住说话。
+        val holdTime = SystemClock.uptimeMillis()
+        harness.dispatchTouch(MotionEvent.ACTION_DOWN, holdTime, center.x, center.y)
+        harness.advance(14)
+        harness.dispatchTouch(MotionEvent.ACTION_UP, holdTime, center.x, center.y)
+        harness.advance(6)
+        assertTrue("hold without permission must not start dictation", harness.sessions.isEmpty())
+        assertFalse(harness.controller.state.value.active)
+        assertFalse(harness.holdCancelling)
+        assertEquals(R.string.speech_dictation, harness.speechDescriptionRes())
     }
 
     @Test
@@ -180,11 +318,13 @@ class SpeechDictationGestureTest {
         assertEquals(listOf("滑回后再发送"), harness.holdResults)
     }
 
-    private fun withHarness(block: (Harness) -> Unit) {
+    private fun withHarness(grantMicPermission: Boolean = true, block: (Harness) -> Unit) {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val activity = controller.get()
-        shadowOf(activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        shadowOf(activity).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        if (grantMicPermission) {
+            shadowOf(activity.application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+            shadowOf(activity).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        }
         val harness = Harness(activity)
         try {
             harness.advance(20)
@@ -285,6 +425,26 @@ class SpeechDictationGestureTest {
             requireNotNull(findByDescription(activity.getString(descRes))) {
                 "未找到描述为 ${activity.getString(descRes)} 的麦克风节点"
             }.boundsInRoot
+
+        fun speechNode(): SemanticsNode? {
+            val descriptions = listOf(
+                R.string.speech_dictation,
+                R.string.speech_dictation_finish,
+                R.string.voice_release_to_send,
+                R.string.speech_hold_release_to_cancel,
+            ).map(activity::getString)
+            return descriptions.firstNotNullOfOrNull { findByDescription(it) }
+        }
+
+        fun speechDescriptionRes(): Int {
+            val descriptions = listOf(
+                R.string.speech_dictation,
+                R.string.speech_dictation_finish,
+                R.string.voice_release_to_send,
+                R.string.speech_hold_release_to_cancel,
+            )
+            return descriptions.first { findByDescription(activity.getString(it)) != null }
+        }
 
         fun hasText(text: String): Boolean {
             fun find(node: SemanticsNode): Boolean {

@@ -34,6 +34,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaSearchOrder
 import io.github.qilaiwing.eta.agent.manga.MangaSearchScope
 import io.github.qilaiwing.eta.agent.manga.MangaTimeRange
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
@@ -137,7 +138,7 @@ internal fun MangaSearchCardHost(
                     imageVector = if (isBrowse) EtaIcons.Leaderboard else EtaIcons.Search,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     EtaText(

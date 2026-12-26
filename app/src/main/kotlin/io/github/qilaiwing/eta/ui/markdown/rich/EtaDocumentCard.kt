@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlinx.coroutines.delay
@@ -107,7 +108,7 @@ internal fun EtaDocumentCard(
             EtaIcon(
                 imageVector = EtaIcons.Document,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.primary,
             )
             Spacer(modifier = Modifier.width(7.dp))
@@ -177,7 +178,7 @@ internal fun EtaDocumentCard(
                 EtaIcon(
                     imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = if (copied) EtaTheme.colors.primary else style.secondaryColor,
                 )
                 EtaText(
@@ -210,7 +211,7 @@ internal fun EtaDocumentCard(
                 EtaIcon(
                     imageVector = if (spec.editable) EtaIcons.Edit else EtaIcons.Show,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = style.codeBackground,
                 )
                 EtaText(

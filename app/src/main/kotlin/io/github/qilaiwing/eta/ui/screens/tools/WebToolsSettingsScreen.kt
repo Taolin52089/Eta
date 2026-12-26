@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -40,6 +41,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaFooter
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
@@ -373,7 +375,7 @@ private fun ExpandableHeaderRow(
                     if (expanded) R.string.speech_collapse else R.string.speech_expand,
                 ),
                 tint = colors.onSurfaceVariantActions,
-                modifier = Modifier.rotate(chevronRotation),
+                modifier = Modifier.size(EtaIconSizes.ListAction).rotate(chevronRotation),
             )
         },
     )
@@ -450,7 +452,7 @@ private fun WebToolsSaveBlock(store: WebToolsSettingsStore) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val text = stringResource(if (store.saving) R.string.speech_saving else R.string.speech_save)
-        Button(
+        EtaButton(
             modifier = Modifier.fillMaxWidth(),
             text = text,
             enabled = store.loaded && !store.saving,

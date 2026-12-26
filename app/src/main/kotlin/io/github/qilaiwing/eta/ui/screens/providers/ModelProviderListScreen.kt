@@ -88,6 +88,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -396,7 +397,6 @@ internal fun ModelProviderListScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
                             .padding(top = 8.dp, bottom = 4.dp),
                     ) {
                         SettingsSearchField(
@@ -688,7 +688,7 @@ private fun CollapsibleSectionHeader(
                     if (expanded) R.string.ui_misc_collapse_description else R.string.ui_misc_expand_description,
                 ),
                 modifier = Modifier
-                    .size(14.dp)
+                    .size(EtaIconSizes.Meta)
                     .graphicsLayer { rotationZ = chevronRotation },
                 tint = labelColor.copy(alpha = 0.85f),
             )
@@ -799,7 +799,7 @@ private fun ProviderRow(
                             EtaIcon(
                                 imageVector = EtaIcons.CollapseList,
                                 contentDescription = stringResource(R.string.provider_i18n_move_up),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(EtaIconSizes.ListAction),
                                 tint = if (canMoveUp) {
                                     EtaTheme.colors.onSurfaceVariantActions
                                 } else {
@@ -811,7 +811,7 @@ private fun ProviderRow(
                             EtaIcon(
                                 imageVector = EtaIcons.ExpandList,
                                 contentDescription = stringResource(R.string.provider_i18n_move_down),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(EtaIconSizes.ListAction),
                                 tint = if (canMoveDown) {
                                     EtaTheme.colors.onSurfaceVariantActions
                                 } else {
@@ -828,7 +828,7 @@ private fun ProviderRow(
                             EtaIcon(
                                 imageVector = EtaIcons.ListView,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(EtaIconSizes.ListAction),
                                 tint = EtaTheme.colors.onSurfaceVariantActions,
                             )
                         }

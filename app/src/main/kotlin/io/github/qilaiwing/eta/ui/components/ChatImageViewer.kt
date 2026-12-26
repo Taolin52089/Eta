@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -469,7 +470,7 @@ private fun ViewerActionPill(
             imageVector = icon,
             contentDescription = label,
             tint = Color.White.copy(alpha = if (enabled) 0.94f else 0.45f),
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
         )
         EtaText(
             text = label,

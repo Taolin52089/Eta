@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedVisibility
@@ -205,7 +206,7 @@ internal fun SubagentActivityRow(
                 contentDescription = stringResource(R.string.subagent_view_details),
                 modifier = Modifier
                     .padding(start = 6.dp, end = 8.dp)
-                    .size(14.dp),
+                    .size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.onSurfaceVariantActions,
             )
         }

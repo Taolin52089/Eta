@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.roundToInt
@@ -65,7 +66,7 @@ internal fun EtaTaskStatusCard(
             EtaIcon(
                 imageVector = spec.status.icon,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = accent,
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -189,7 +190,7 @@ private fun TaskStepRow(
             contentDescription = null,
             modifier = Modifier
                 .padding(top = 2.dp)
-                .size(14.dp),
+                .size(EtaIconSizes.Meta),
             tint = accent,
         )
         Spacer(modifier = Modifier.width(8.dp))

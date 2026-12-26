@@ -478,7 +478,7 @@ class LocaleResourcesTest {
 
     @Test
     fun virtualDisplayPresentationAndStageStringsFollowLocale() {
-        assertEquals("Virtual display display", localizedString("en-US", R.string.settings_virtual_display_mode_title))
+        assertEquals("Virtual display", localizedString("en-US", R.string.settings_virtual_display_mode_title))
         assertEquals("虚拟屏显示方式", localizedString("zh-CN", R.string.settings_virtual_display_mode_title))
         assertEquals("虛擬螢幕顯示方式", localizedString("zh-TW", R.string.settings_virtual_display_mode_title))
         assertEquals("Fluid cloud (recommended)", localizedString("en-US", R.string.settings_virtual_display_mode_fluid_cloud))

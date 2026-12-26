@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
@@ -177,7 +178,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                                 EtaIcon(
                                     imageVector = EtaIcons.Close1,
                                     contentDescription = stringResource(R.string.action_close),
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Inline),
                                     tint = EtaTheme.colors.onSurfaceVariantActions,
                                 )
                             }

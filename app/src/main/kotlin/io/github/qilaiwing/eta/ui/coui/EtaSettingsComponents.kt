@@ -268,7 +268,7 @@ private fun EtaItemLeadingIcon(
     EtaIcon(
         imageVector = icon,
         contentDescription = null,
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(EtaIconSizes.ListAction),
         tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
     )
 }
@@ -278,7 +278,7 @@ private fun EtaItemChevron(enabled: Boolean) {
     EtaIcon(
         imageVector = EtaIcons.ChevronForward,
         contentDescription = null,
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(EtaIconSizes.Inline),
         tint = if (enabled) EtaTheme.colors.onSurfaceVariantActions else EtaTheme.colors.disabledOnSurface,
     )
 }

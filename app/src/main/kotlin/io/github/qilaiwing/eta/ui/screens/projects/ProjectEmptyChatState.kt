@@ -43,6 +43,7 @@ import io.github.qilaiwing.eta.agent.terminal.TerminalExecutionContext
 import io.github.qilaiwing.eta.data.model.Project
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -124,7 +125,7 @@ internal fun ProjectEmptyChatState(
                     EtaIcon(
                         imageVector = EtaIcons.Folder,
                         contentDescription = null,
-                        modifier = Modifier.size(if (isCompactHeight) 21.dp else 24.dp),
+                        modifier = Modifier.size(EtaIconSizes.Standard),
                         tint = colors.primary,
                     )
                 }
@@ -183,7 +184,7 @@ internal fun ProjectEmptyChatState(
                                 EtaIcon(
                                     imageVector = EtaIcons.Folder,
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Meta),
                                     tint = colors.onSurfaceVariantSummary,
                                 )
                             },
@@ -196,7 +197,7 @@ internal fun ProjectEmptyChatState(
                                 EtaIcon(
                                     imageVector = EtaIcons.Computer,
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Meta),
                                     tint = colors.onSurfaceVariantSummary,
                                 )
                             },

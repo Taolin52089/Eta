@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -213,7 +214,7 @@ private fun GeneratingPlaceholderCard(
                         imageVector = EtaIcons.Ai,
                         contentDescription = null,
                         tint = accent.copy(alpha = pulse),
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(EtaIconSizes.Standard),
                     )
                 }
                 val requestedCount = payload?.requestedCount ?: 1
@@ -452,7 +453,7 @@ private fun GeneratedImagesGalleryCard(
                             imageVector = if (promptExpanded) EtaIcons.CollapseList else EtaIcons.ExpandList,
                             contentDescription = null,
                             tint = summaryColor,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                         )
                     }
                 }
@@ -540,7 +541,7 @@ private fun GeneratedImageTile(
                         imageVector = EtaIcons.Image,
                         contentDescription = null,
                         tint = EtaTheme.colors.onSurfaceVariantSummary,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(EtaIconSizes.Standard),
                     )
                     EtaText(
                         text = stringResource(R.string.imagegen_card_image_missing),
@@ -582,7 +583,7 @@ private fun ImageCardChipButton(
             imageVector = icon,
             contentDescription = label,
             tint = contentColor.copy(alpha = if (enabled) 0.85f else 0.4f),
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
         )
         EtaText(
             text = label,
@@ -625,7 +626,7 @@ private fun GeneratedImageStatusNotice(
             tint = tint,
             modifier = Modifier
                 .padding(top = 1.dp)
-                .size(18.dp),
+                .size(EtaIconSizes.Inline),
         )
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             EtaText(

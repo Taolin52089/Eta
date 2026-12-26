@@ -13,6 +13,9 @@ import androidx.compose.ui.text.AnnotatedString
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
+import io.github.qilaiwing.eta.ui.components.ChoiceChip
+import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
+import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -389,6 +392,222 @@ class EtaControlsTest {
             val visiblePasswordNode = h.allNodes.firstOrNull { it.config.contains(SemanticsProperties.Password) }
             assertNotNull(visiblePasswordNode)
             assertFalse(visiblePasswordNode!!.config.getOrNull(SemanticsProperties.IsPasswordObfuscated) ?: true)
+        }
+    }
+
+    @Test
+    fun etaSearchBar_robolectricFallbackExpandsEditsClearsAndCancels() {
+        assertEquals(
+            EtaSearchBarBackend.Fallback,
+            etaSearchBarBackend(robolectric = true, rendererAvailable = true),
+        )
+        assertEquals(
+            EtaSearchBarBackend.Coui,
+            etaSearchBarBackend(robolectric = false, rendererAvailable = true),
+        )
+        assertEquals(
+            EtaSearchBarBackend.Fallback,
+            etaSearchBarBackend(robolectric = false, rendererAvailable = false),
+        )
+        ComposeTestHarness().use { h ->
+            var query by mutableStateOf("")
+            var canceled = 0
+            var expandedEvents = mutableListOf<Boolean>()
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
+                    Column {
+                        EtaSearchBar(
+                            query = query,
+                            onQueryChange = { query = it },
+                            placeholder = "SEARCH_HINT",
+                            onExpandedChange = { expandedEvents += it },
+                            onCancel = { canceled++ },
+                        )
+                    }
+                }
+            }
+            h.pump()
+            val root = h.allNodes.firstOrNull {
+                it.config.getOrNull(SemanticsProperties.TestTag) == "eta_search_bar"
+            } ?: error("未找到降级搜索栏容器：${h.allTexts}")
+            val density = h.activity.resources.displayMetrics.density
+            assertTrue("降级搜索栏高度应为 COUI 52dp：${root.boundsInRoot.height}", root.boundsInRoot.height >= 50f * density)
+
+            fun collapsedNode() = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("SEARCH_HINT")
+            }
+            assertNotNull("收起态应提供含 placeholder 的描述语义", collapsedNode())
+            assertTrue(h.onClick(collapsedNode()!!))
+            h.pump()
+            assertEquals(listOf(true), expandedEvents)
+
+            fun editableNode() = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.SetText) &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("SEARCH_HINT")
+            } ?: error("未找到展开后的输入框：${h.allTexts}")
+            assertTrue(editableNode().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("hello")))
+            h.pump()
+            assertEquals("hello", query)
+            // 重新展开状态保持（清空后仍为展开态）
+            val clearDescription = h.activity.getString(R.string.page_clear_84fcd7)
+            val clearNode = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(clearDescription)
+            } ?: error("未找到清除按钮：${h.allTexts}")
+            assertTrue(h.onClick(clearNode))
+            h.pump()
+            assertEquals("", query)
+            assertNotNull("清除后应仍可输入", editableNode())
+
+            editableNode().config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("world"))
+            h.pump()
+            assertEquals("world", query)
+            val cancelText = h.activity.getString(R.string.action_cancel)
+            val cancelNode = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == cancelText }
+            } ?: error("未找到取消按钮：${h.allTexts}")
+            assertTrue(h.onClick(cancelNode))
+            h.pump()
+            assertEquals("", query)
+            assertEquals(1, canceled)
+            assertEquals(listOf(true, false), expandedEvents)
+            assertNotNull("取消后应回到收起态", collapsedNode())
+            assertTrue(h.allNodes.none { it.config.contains(SemanticsActions.SetText) })
+        }
+    }
+
+    @Test
+    fun choiceChipAndChipTabRow_fallbackKeepSelectionAndClickSemantics() {
+        ComposeTestHarness().use { h ->
+            var selected by mutableStateOf("a")
+            var clicks = 0
+            val items = listOf(
+                EtaChipTabItem("a", "TAB_A"),
+                EtaChipTabItem("b", "TAB_B"),
+                EtaChipTabItem("c", "TAB_C", enabled = false),
+            )
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
+                    Column {
+                        ChoiceChip(
+                            text = "CHIP_STANDALONE",
+                            selected = true,
+                            onClick = { clicks++ },
+                        )
+                        EtaChipTabRow(
+                            items = items,
+                            selectedKey = selected,
+                            onSelectedKeyChange = { key ->
+                                selected = key as String
+                                clicks++
+                            },
+                        )
+                    }
+                }
+            }
+            h.pump()
+            val standalone = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "CHIP_STANDALONE" } &&
+                    node.config.contains(SemanticsActions.OnClick)
+            } ?: error("未找到独立 ChoiceChip：${h.allTexts}")
+            assertTrue(standalone.config.getOrNull(SemanticsProperties.Selected) == true)
+            assertTrue(h.onClick(standalone))
+            h.pump()
+            assertEquals(1, clicks)
+
+            fun tab(label: String) = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } &&
+                    node.config.contains(SemanticsActions.OnClick)
+            } ?: error("未找到分类项 $label：${h.allTexts}")
+            assertTrue(tab("TAB_A").config.getOrNull(SemanticsProperties.Selected) == true)
+            assertFalse(tab("TAB_B").config.getOrNull(SemanticsProperties.Selected) == true)
+            assertTrue(h.onClick(tab("TAB_B")))
+            h.pump()
+            assertEquals("b", selected)
+            assertTrue(tab("TAB_B").config.getOrNull(SemanticsProperties.Selected) == true)
+            // 禁用项不可点击
+            val disabledTab = tab("TAB_C")
+            assertTrue(disabledTab.config.contains(SemanticsProperties.Disabled))
+            assertFalse(h.onClick(disabledTab))
+            h.pump()
+            assertEquals("b", selected)
+        }
+    }
+
+    @Test
+    fun etaButtons_useCouiButtonAndKeepDisabledSemanticsUnderRobolectric() {
+        ComposeTestHarness().use { h ->
+            var textClicks = 0
+            var iconClicks = 0
+            var enabled by mutableStateOf(true)
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
+                    Column {
+                        EtaTextButton(
+                            text = "TEXT_BTN",
+                            onClick = { textClicks++ },
+                            primary = true,
+                        )
+                        EtaIconButton(
+                            onClick = { iconClicks++ },
+                            enabled = enabled,
+                        ) {
+                            EtaIcon(
+                                imageVector = EtaIcons.Close1,
+                                contentDescription = "ICON_BTN",
+                            )
+                        }
+                        EtaButton(
+                            text = "SLOT_BTN",
+                            onClick = { textClicks++ },
+                            style = com.itos.coui.button.CouiButtonStyle.Secondary,
+                        )
+                    }
+                }
+            }
+            h.pump()
+            h.clickByText("TEXT_BTN")
+            h.pump()
+            assertEquals(1, textClicks)
+            h.clickByText("SLOT_BTN")
+            h.pump()
+            assertEquals(2, textClicks)
+
+            fun iconNode() = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("ICON_BTN")
+            } ?: error("未找到图标按钮语义节点：${h.allTexts}")
+            assertTrue(h.onClick(iconNode()))
+            h.pump()
+            assertEquals(1, iconClicks)
+            enabled = false
+            h.pump()
+            val disabledNode = iconNode()
+            assertTrue(disabledNode.config.contains(SemanticsProperties.Disabled))
+            assertFalse(h.onClick(disabledNode))
+            h.pump()
+            assertEquals(1, iconClicks)
+        }
+    }
+
+    @Test
+    fun etaCheckboxAndRadioVisuals_areDecorativeWithoutOwnClickSemantics() {
+        ComposeTestHarness().use { h ->
+            h.setContent {
+                AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
+                    Column {
+                        EtaCheckboxVisual(checked = true, modifier = androidx.compose.ui.Modifier)
+                        EtaRadioButtonVisual(selected = true)
+                    }
+                }
+            }
+            h.pump()
+            assertTrue(
+                "纯绘制视觉件不应暴露独立 OnClick 语义（点击由外层整行提供）",
+                h.allNodes.none { it.config.contains(SemanticsActions.OnClick) },
+            )
         }
     }
 }

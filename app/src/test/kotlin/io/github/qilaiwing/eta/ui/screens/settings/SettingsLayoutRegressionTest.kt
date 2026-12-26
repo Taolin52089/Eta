@@ -60,7 +60,7 @@ class SettingsLayoutRegressionTest {
         }
 
     @Test
-    fun settingsSearchFieldHasVisibleCardSurfaceAndEdits() {
+    fun settingsSearchFieldUsesCouiSearchBarFallbackExpandEditClearAndCancel() {
         ComposeTestHarness().use { h ->
             var query by mutableStateOf("")
             h.setContent {
@@ -76,22 +76,94 @@ class SettingsLayoutRegressionTest {
             }
             h.pump()
             val density = h.activity.resources.displayMetrics.density
+            val searchRoot = h.allNodes.firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.TestTag) == "eta_search_bar"
+            } ?: error("未找到 COUI SearchBar 降级容器语义节点：${h.allTexts}")
+            val rootBounds = searchRoot.boundsInRoot
+            assertTrue("搜索栏宽度应大于 0：$rootBounds", rootBounds.width > 0f)
+            assertTrue(
+                "搜索栏高度应保持 COUI 52dp 行高：${rootBounds.height}px @ ${density}x",
+                rootBounds.height >= 50f * density,
+            )
+
+            // 收起态：点击胶囊展开（COUI SearchBar 语义：点击收起态胶囊触发 onExpandedChange(true)）
+            val collapsed = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)
+                        .orEmpty().any { it == "Search providers" }
+            } ?: error("未找到收起态搜索胶囊：${h.allTexts}")
+            assertTrue(h.onClick(collapsed))
+            h.pump()
+
             val editable = h.allNodes.firstOrNull { node ->
                 node.config.contains(SemanticsActions.SetText) &&
                     node.config.getOrNull(SemanticsProperties.ContentDescription)
                         .orEmpty().any { it == "Search providers" }
-            } ?: error("未找到可见的搜索输入框语义节点：${h.allTexts}")
-            val bounds = editable.boundsInRoot
-            assertTrue("搜索框宽度应大于 0：$bounds", bounds.width > 0f)
+            } ?: error("未找到展开后的搜索输入框语义节点：${h.allTexts}")
+            val editableBounds = editable.boundsInRoot
             assertTrue(
-                "搜索框高度应至少保持 COUI 52dp 行高：${bounds.height}px @ ${density}x",
-                bounds.height >= 50f * density,
+                "展开后输入框应保持可读的单行高度：${editableBounds.height}px @ ${density}x",
+                editableBounds.height >= 30f * density,
             )
             val invoked = editable.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("OpenAI"))
             assertEquals(true, invoked)
             h.pump()
             assertEquals("OpenAI", query)
+
+            // 清除按钮清空查询但保持展开
+            val clearDescription = h.activity.getString(R.string.page_clear_84fcd7)
+            val clearNode = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(clearDescription)
+            } ?: error("未找到搜索清除按钮：$clearDescription / ${h.allTexts}")
+            assertTrue(h.onClick(clearNode))
+            h.pump()
+            assertEquals("", query)
+            assertTrue(
+                "清除后应保持展开可继续输入",
+                h.allNodes.any { it.config.contains(SemanticsActions.SetText) },
+            )
+
+            // 输入后点击取消：COUI 语义收起并清空 query
+            val editableAgain = h.allNodes.firstOrNull { it.config.contains(SemanticsActions.SetText) }
+                ?: error("清除后未找到输入框")
+            editableAgain.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("Anthropic"))
+            h.pump()
+            assertEquals("Anthropic", query)
+            val cancelText = h.activity.getString(R.string.action_cancel)
+            val cancelNode = h.allNodes.firstOrNull { node ->
+                node.config.contains(SemanticsActions.OnClick) &&
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == cancelText }
+            } ?: error("未找到取消按钮：$cancelText / ${h.allTexts}")
+            assertTrue(h.onClick(cancelNode))
+            h.pump()
+            assertEquals("", query)
+            assertTrue(
+                "取消后应回到收起态",
+                h.allNodes.none { it.config.contains(SemanticsActions.SetText) } &&
+                    h.allNodes.any { node ->
+                        node.config.contains(SemanticsActions.OnClick) &&
+                            node.config.getOrNull(SemanticsProperties.ContentDescription)
+                                .orEmpty().any { it == "Search providers" }
+                    },
+            )
         }
+    }
+
+    @Test
+    fun searchBarBackendUsesCouiOnDeviceAndFallbackUnderRobolectric() {
+        assertEquals(
+            io.github.qilaiwing.eta.ui.coui.EtaSearchBarBackend.Fallback,
+            io.github.qilaiwing.eta.ui.coui.etaSearchBarBackend(robolectric = true, rendererAvailable = true),
+        )
+        assertEquals(
+            io.github.qilaiwing.eta.ui.coui.EtaSearchBarBackend.Coui,
+            io.github.qilaiwing.eta.ui.coui.etaSearchBarBackend(robolectric = false, rendererAvailable = true),
+        )
+        assertEquals(
+            io.github.qilaiwing.eta.ui.coui.EtaSearchBarBackend.Fallback,
+            io.github.qilaiwing.eta.ui.coui.etaSearchBarBackend(robolectric = false, rendererAvailable = false),
+        )
     }
 
     @Test

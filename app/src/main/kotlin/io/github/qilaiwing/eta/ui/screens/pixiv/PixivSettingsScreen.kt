@@ -48,6 +48,7 @@ import com.itos.coui.layout.Item
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.screens.browser.AgentBrowserActivity
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SecureTextField
@@ -282,7 +283,7 @@ internal fun PixivSettingsScreen(
                                     },
                                     contentDescription = null,
                                     tint = EtaTheme.colors.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(EtaIconSizes.ListAction),
                                 )
                             }
                         },
@@ -651,7 +652,7 @@ private fun PixivSettingsLeadingIcon(
         imageVector = imageVector,
         contentDescription = null,
         tint = tint.takeIf { it.isSpecified } ?: colors.onSurfaceVariantActions,
-        modifier = Modifier.padding(end = 12.dp).size(22.dp),
+        modifier = Modifier.padding(end = 12.dp).size(EtaIconSizes.ListAction),
     )
 }
 
@@ -674,7 +675,7 @@ private fun PixivSettingsRow(
             EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = resolvedTint,
             )
         },
@@ -703,7 +704,7 @@ private fun PixivSettingsRow(
                 EtaIcon(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
                 )
             }

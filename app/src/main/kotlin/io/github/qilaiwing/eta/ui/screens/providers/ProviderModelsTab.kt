@@ -70,7 +70,7 @@ import io.github.qilaiwing.eta.data.provider.supportsModelProtocolOverride
 import io.github.qilaiwing.eta.data.repository.ModelRepository
 import io.github.qilaiwing.eta.data.repository.catalog.RemoteModelFetcher
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
@@ -85,6 +85,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -283,7 +284,6 @@ internal fun ProviderModelsTab(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
                         .padding(top = 4.dp, bottom = 8.dp),
                 ) {
                     SettingsSearchField(
@@ -586,14 +586,14 @@ private fun ModelDeleteBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Button(
+            EtaButton(
                 onClick = onCancel,
                 style = CouiButtonStyle.Secondary,
             ) {
                 Text(text = stringResource(R.string.action_cancel), kind = CouiTextKind.Button)
             }
             val destructiveColors = CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
-            Button(
+            EtaButton(
                 onClick = onDelete,
                 enabled = active,
                 style = CouiButtonStyle.Primary,
@@ -687,7 +687,7 @@ private fun ModelListItem(
                 EtaIcon(
                     imageVector = EtaIcons.Tune,
                     contentDescription = stringResource(R.string.ui_edit_model_parameters_ba4864),
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(EtaIconSizes.ListAction),
                     tint = EtaTheme.colors.onSurfaceVariantActions,
                 )
             }

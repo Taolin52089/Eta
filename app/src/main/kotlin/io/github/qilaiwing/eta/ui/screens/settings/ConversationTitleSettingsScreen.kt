@@ -25,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
@@ -37,6 +37,7 @@ import com.itos.coui.layout.Item
 import com.itos.coui.layout.Scaffold
 import com.itos.coui.menu.couiMenuAnchor
 import com.itos.coui.menu.rememberCouiMenuAnchor
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaMenu
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import com.itos.coui.scroll.couiVerticalScroll
@@ -222,7 +223,7 @@ internal fun ConversationTitleSettingsScreen(
 
     val navigationIcon: @Composable () -> Unit = {
         // 顶栏槽位内的 COUI 透明圆形按钮：使用 COUI Button + coui-icons 返回图标。
-        Button(
+        EtaButton(
             modifier = Modifier.size(48.dp),
             onClick = onBack,
             dark = dark,
@@ -332,7 +333,7 @@ internal fun ConversationTitleSettingsScreen(
                             EtaIcon(
                                 imageVector = EtaIcons.ChevronForward,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(EtaIconSizes.Inline),
                                 tint = if (titleSettings.enabled) pageColors.summary else pageColors.disabled,
                             )
                         },
@@ -368,7 +369,7 @@ internal fun ConversationTitleSettingsScreen(
                                         contentDescription = null,
                                         modifier = Modifier
                                             .padding(start = 4.dp)
-                                            .size(18.dp),
+                                            .size(EtaIconSizes.Inline),
                                         tint = if (titleSettings.enabled) pageColors.summary else pageColors.disabled,
                                     )
                                 }

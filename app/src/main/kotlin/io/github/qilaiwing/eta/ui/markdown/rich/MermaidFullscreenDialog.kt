@@ -54,6 +54,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.chat.shell.FlatCircleIconButton
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
@@ -141,7 +142,7 @@ internal fun MermaidFullscreenDialog(
                     EtaIcon(
                         imageVector = EtaIcons.Close1,
                         contentDescription = null,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = palette.textPrimary,
                     )
                 }
@@ -177,7 +178,7 @@ internal fun MermaidFullscreenDialog(
                         contentDescription = stringResource(
                             if (showSource) R.string.rich_mermaid_view_diagram else R.string.rich_mermaid_view_source,
                         ),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = palette.textPrimary,
                     )
                 }
@@ -196,7 +197,7 @@ internal fun MermaidFullscreenDialog(
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.copy_code,
                         ),
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = if (copied) EtaTheme.colors.primary else palette.textPrimary,
                     )
                 }

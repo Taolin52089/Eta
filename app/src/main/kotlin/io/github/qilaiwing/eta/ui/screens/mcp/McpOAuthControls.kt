@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.mcp
+package io.github.qilaiwing.eta.ui.screens.mcp
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -39,13 +39,14 @@ import io.github.qilaiwing.eta.ui.components.SecretVisibilityToggleButton
 import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.layout.Item
@@ -123,7 +124,7 @@ internal fun McpOAuthAdvancedFields(
             EtaIcon(
                 imageVector = if (expanded) EtaIcons.CollapseList else EtaIcons.ExpandList,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.primary,
             )
         }
@@ -238,7 +239,7 @@ internal fun McpOAuthAccountControls(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (authorizing) {
-            Button(
+            EtaButton(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f),
                 style = CouiButtonStyle.Secondary,
@@ -246,7 +247,7 @@ internal fun McpOAuthAccountControls(
                 Text(text = stringResource(R.string.action_cancel), kind = CouiTextKind.Button)
             }
             if (pendingAuthUrl != null) {
-                Button(
+                EtaButton(
                     onClick = onOpenBrowser,
                     modifier = Modifier.weight(1f),
                     style = CouiButtonStyle.Primary,
@@ -255,7 +256,7 @@ internal fun McpOAuthAccountControls(
                 }
             }
         } else if (authorized) {
-            Button(
+            EtaButton(
                 onClick = onClear,
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
@@ -263,7 +264,7 @@ internal fun McpOAuthAccountControls(
             ) {
                 Text(text = stringResource(R.string.mcp_oauth_action_clear), kind = CouiTextKind.Button)
             }
-            Button(
+            EtaButton(
                 onClick = onAuthorize,
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
@@ -272,7 +273,7 @@ internal fun McpOAuthAccountControls(
                 Text(text = stringResource(R.string.mcp_oauth_action_reauthorize), kind = CouiTextKind.Button)
             }
         } else {
-            Button(
+            EtaButton(
                 onClick = onAuthorize,
                 enabled = enabled,
                 modifier = Modifier.weight(1f),

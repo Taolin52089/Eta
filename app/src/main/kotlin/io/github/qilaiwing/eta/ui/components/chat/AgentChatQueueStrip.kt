@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedVisibility
@@ -139,7 +140,7 @@ internal fun AgentChatQueueStrip(
                         imageVector = EtaIcons.ExpandList,
                         contentDescription = null,
                         modifier = Modifier
-                            .size(14.dp)
+                            .size(EtaIconSizes.Meta)
                             .rotate(chevronRotation),
                         tint = EtaTheme.colors.primary,
                     )
@@ -273,7 +274,7 @@ private fun QueuedMessageItemActions(
                 EtaIcon(
                     imageVector = (if (isStreaming) EtaIcons.Rocket else EtaIcons.Send),
                     contentDescription = stringResource(R.string.chat_queue_steer_now),
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = EtaTheme.colors.primary,
                 )
             }
@@ -286,7 +287,7 @@ private fun QueuedMessageItemActions(
             EtaIcon(
                 imageVector = EtaIcons.Close1,
                 contentDescription = stringResource(R.string.chat_queue_remove),
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.onSurfaceVariantActions,
             )
         }

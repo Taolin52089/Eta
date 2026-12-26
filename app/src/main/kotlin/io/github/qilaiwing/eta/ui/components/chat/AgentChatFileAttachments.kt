@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.content.Intent
@@ -83,7 +84,7 @@ internal val ChatInputPopupMargin = 8.dp
 internal val ChatInputPopupSafeMargin = 12.dp
 internal val ChatInputPopupMaxHeight = 420.dp
 internal val ChatInputActionSize = 40.dp
-internal val ChatInputActionIconSize = 24.dp
+internal val ChatInputActionIconSize = EtaIconSizes.Standard
 
 internal data class InputBarPopupLayout(
     val gap: Dp,
@@ -306,7 +307,7 @@ internal fun AgentAttachmentPickerButton(
             EtaIcon(
                 imageVector = EtaIcons.Add,
                 contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
-                modifier = Modifier.size(23.dp),
+                modifier = Modifier.size(EtaIconSizes.Standard),
                 tint = EtaTheme.colors.onSurface.copy(alpha = 0.72f),
             )
         }
@@ -371,7 +372,7 @@ internal fun PendingFileReferenceStrip(
                             EtaIcons.File
                         },
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = EtaTheme.colors.primary,
                 )
                 EtaText(
@@ -393,7 +394,7 @@ internal fun PendingFileReferenceStrip(
                     EtaIcon(
                         imageVector = EtaIcons.Close1,
                         contentDescription = stringResource(R.string.ui_remove_file_reference_04bbfc),
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = EtaTheme.colors.onSurfaceVariantActions,
                     )
                 }
@@ -476,7 +477,7 @@ internal fun SentFileReferenceFlow(
                             EtaIcons.File
                         },
                     contentDescription = null,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = iconTint,
                 )
                 EtaText(

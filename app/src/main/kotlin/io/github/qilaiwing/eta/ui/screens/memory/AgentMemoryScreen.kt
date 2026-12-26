@@ -50,7 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.text.CouiTextKind
@@ -64,6 +64,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
@@ -235,7 +236,7 @@ private fun MemoryDocumentCard(
                 EtaIcon(
                     imageVector = EtaIcons.Notes,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = colors.primary,
                 )
                 Spacer(Modifier.width(8.dp))
@@ -422,14 +423,14 @@ private fun MemorySaveBar(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Button(
+            EtaButton(
                 modifier = Modifier.heightIn(min = 40.dp),
                 text = stringResource(R.string.memory_discard),
                 enabled = !state.isSaving,
                 onClick = onDiscard,
                 style = CouiButtonStyle.Secondary,
             )
-            Button(
+            EtaButton(
                 modifier = Modifier.heightIn(min = 40.dp),
                 text = stringResource(if (state.isSaving) R.string.memory_saving else R.string.memory_save),
                 enabled = state.canSave,

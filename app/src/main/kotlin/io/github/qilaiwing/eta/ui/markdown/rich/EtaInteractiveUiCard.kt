@@ -43,11 +43,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaCheckboxVisual
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaRadioButtonVisual
+import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -466,7 +470,7 @@ private fun LinkActionRow(
             imageVector = EtaIcons.OpenInNew,
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
         )
     }
 }
@@ -502,7 +506,7 @@ private fun OptionList(
                     .padding(horizontal = 11.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SelectionIndicator(checked = checked, multiSelect = multiSelect, style = style)
+                SelectionIndicator(checked = checked, multiSelect = multiSelect)
                 Spacer(modifier = Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     EtaText(
@@ -533,52 +537,26 @@ private fun OptionList(
     }
 }
 
-/** 单选圆环 / 复选方块，纯自绘，避免依赖 Material 图标包。 */
+/** 单选圆环 / 复选方块：复用 COUI Checkbox / RadioButton 绘制。 */
 @Composable
 private fun SelectionIndicator(
     checked: Boolean,
     multiSelect: Boolean,
-    style: MarkdownStyle,
 ) {
-    val accent = EtaTheme.colors.primary
-    val shape = if (multiSelect) RoundedCornerShape(4.dp) else CircleShape
-    Box(
-        modifier = Modifier
-            .size(16.dp)
-            .clip(shape)
-            .background(if (checked) accent else style.codeBackground, shape)
-            .border(
-                width = if (checked) 0.dp else 1.dp,
-                color = if (checked) accent else style.subtleBorderColor,
-                shape = shape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (checked) {
-            Canvas(modifier = Modifier.size(9.dp)) {
-                val stroke = size.minDimension * 0.22f
-                val w = size.width
-                val h = size.height
-                drawLine(
-                    color = style.codeBackground,
-                    start = Offset(w * 0.10f, h * 0.52f),
-                    end = Offset(w * 0.40f, h * 0.82f),
-                    strokeWidth = stroke,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                )
-                drawLine(
-                    color = style.codeBackground,
-                    start = Offset(w * 0.40f, h * 0.82f),
-                    end = Offset(w * 0.92f, h * 0.20f),
-                    strokeWidth = stroke,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                )
-            }
-        }
+    if (multiSelect) {
+        EtaCheckboxVisual(
+            checked = checked,
+            modifier = Modifier.size(18.dp),
+        )
+    } else {
+        EtaRadioButtonVisual(
+            selected = checked,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
-/** 分段胶囊条：一行均分，2~4 个短选项之间平滑切换。 */
+/** 分段胶囊条：直接复用 COUI SegmentedControl（主题同步，受控单选）。 */
 @Composable
 private fun SegmentedRow(
     control: UiControlSpec,
@@ -586,41 +564,21 @@ private fun SegmentedRow(
     style: MarkdownStyle,
     onSelect: (String) -> Unit,
 ) {
-    val containerShape = RoundedCornerShape(9.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(containerShape)
-            .background(style.quoteBackground, containerShape)
-            .border(0.5.dp, style.subtleBorderColor, containerShape)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        control.options.forEach { option ->
-            val active = selected.contains(option.value)
-            val segmentShape = RoundedCornerShape(7.dp)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(segmentShape)
-                    .background(if (active) style.strongColor else style.quoteBackground)
-                    .clickable { onSelect(option.value) }
-                    .padding(vertical = 7.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                EtaText(
-                    text = option.label,
-                    style = EtaTheme.textStyles.footnote2.copy(
-                        fontSize = 12.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    ),
-                    color = if (active) style.codeBackground else style.secondaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    val labels = control.options.map { it.label }
+    if (labels.isEmpty()) return
+    val selectedIndex = control.options.indexOfFirst { selected.contains(it.value) }.coerceAtLeast(0)
+    EtaSegmentedControl(
+        labels = labels,
+        selectedIndex = selectedIndex,
+        onSelected = { index ->
+            control.options.getOrNull(index)?.let { option -> onSelect(option.value) }
+        },
+        modifier = Modifier.fillMaxWidth(),
+        textStyle = EtaTheme.textStyles.footnote2.copy(
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+        ),
+    )
 }
 
 /** Canvas 自绘水平滑块：按 min/max/step 对齐，实时显示数值与单位。 */

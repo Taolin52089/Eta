@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedVisibility
@@ -510,7 +511,7 @@ private fun UserFormOverlayCard(
                 EtaIcon(
                     imageVector = EtaIcons.Annotation,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = colors.primary,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1075,7 +1076,7 @@ private fun UserFormSummaryCard(
                 EtaIcon(
                     imageVector = EtaIcons.MultiSelect,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = statusColor,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1283,7 +1284,7 @@ private fun UserFormFallbackSummary(
                 EtaIcon(
                     imageVector = EtaIcons.MultiSelect,
                     contentDescription = null,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = colors.onSurfaceVariantSummary,
                 )
                 Spacer(modifier = Modifier.width(8.dp))

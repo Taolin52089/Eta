@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.os.SystemClock
@@ -613,7 +614,7 @@ private fun BrowserPagePreview(
                 EtaIcon(
                     imageVector = EtaIcons.GlobalVpn,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(EtaIconSizes.ListAction),
                     tint = EtaTheme.colors.outline,
                 )
             }
@@ -691,7 +692,7 @@ private fun ToolCommandBlock(
                     contentDescription = stringResource(
                         if (copied) R.string.copy_copied else R.string.copy_command,
                     ),
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = if (copied) {
                         EtaTheme.colors.primary
                     } else {

@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.background
@@ -294,7 +295,7 @@ internal fun FileActivityInlineCard(
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.file_activity_copy_content,
                         ),
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = if (copied) colors.primary else colors.onSurfaceVariantActions,
                     )
                 }
@@ -399,7 +400,7 @@ internal fun FileActivityInlineCard(
                 EtaIcon(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = colors.primary,
                 )
             }
@@ -523,7 +524,7 @@ private fun FileActivitySheetHeader(
                     EtaIcon(
                         imageVector = (if (copied) EtaIcons.Ok else EtaIcons.Copy),
                         contentDescription = null,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = if (copied) colors.primary else colors.onSurfaceSecondary,
                     )
                     EtaText(
@@ -924,7 +925,7 @@ private fun GrepResultBlock(
                         EtaIcon(
                             imageVector = EtaIcons.Document,
                             contentDescription = null,
-                            modifier = Modifier.size(12.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                             tint = colors.onSurfaceVariantActions,
                         )
                         EtaText(
@@ -1042,7 +1043,7 @@ private fun FileEntriesBlock(items: List<InlineEntryItem>) {
                         EtaIcon(
                             imageVector = if (isDir) EtaIcons.Folder else EtaIcons.File,
                             contentDescription = null,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                             tint = if (isDir) colors.primary.copy(alpha = 0.85f) else colors.onSurfaceVariantActions,
                         )
                         EtaText(

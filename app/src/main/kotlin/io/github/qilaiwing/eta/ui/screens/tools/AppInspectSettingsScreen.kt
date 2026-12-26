@@ -68,7 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
@@ -87,7 +87,10 @@ import io.github.qilaiwing.eta.agent.inspect.AppInspectTier
 import io.github.qilaiwing.eta.agent.inspect.AppInspectToolExecutor
 import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.ui.components.DialogActions
+import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
+import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
@@ -100,10 +103,13 @@ import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaFooter
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import io.github.qilaiwing.eta.ui.coui.EtaRadioButtonVisual
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -404,7 +410,7 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Button(
+                    EtaButton(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         text = if (calibrating) {
                             stringResource(R.string.app_inspect_calibrating)
@@ -502,7 +508,7 @@ private fun StatusLine(
             tint = tint,
             modifier = Modifier
                 .padding(top = 1.dp)
-                .size(18.dp),
+                .size(EtaIconSizes.Inline),
         )
         EtaCouiText(
             text = text,
@@ -540,20 +546,10 @@ private fun ModeOptionCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .border(2.dp, if (selected) colors.primary else colors.outline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(colors.primary, CircleShape),
-                    )
-                }
-            }
+            EtaRadioButtonVisual(
+                selected = selected,
+                modifier = Modifier.size(22.dp),
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 EtaCouiText(
@@ -612,7 +608,7 @@ private fun AppListCard(
                         tint = StatusWarning,
                         modifier = Modifier
                             .padding(top = 1.dp)
-                            .size(16.dp),
+                            .size(EtaIconSizes.Meta),
                     )
                     EtaCouiText(
                         text = it,
@@ -627,13 +623,13 @@ private fun AppListCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
+                EtaButton(
                     text = stringResource(R.string.app_inspect_list_choose),
                     onClick = onChoose,
                     style = CouiButtonStyle.Primary,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 )
-                Button(
+                EtaButton(
                     text = stringResource(R.string.app_inspect_list_clear),
                     onClick = onClear,
                     enabled = hasSelection,
@@ -668,7 +664,7 @@ private fun InspectStatusBanner(
             tint = tint,
             modifier = Modifier
                 .padding(top = 1.dp)
-                .size(18.dp),
+                .size(EtaIconSizes.Inline),
         )
         EtaCouiText(
             text = text,
@@ -754,66 +750,23 @@ private fun AppInspectAppPickerSheet(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 4.dp),
             )
-            // 紧凑筛选胶囊：全部 / 用户应用 / 系统应用 / 已选，单行横向滚动
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                filters.forEach { (item, labelRes) ->
-                    FilterPill(
-                        text = stringResource(labelRes),
-                        selected = filter == item,
-                        onClick = { filter = item },
-                    )
-                }
+            // 紧凑筛选分类：全部 / 用户应用 / 系统应用 / 已选，COUI ChipTabRow（降级为 ChoiceChip 滚动行）
+            val filterItems = filters.map { (item, labelRes) ->
+                EtaChipTabItem(key = item, label = stringResource(labelRes))
             }
+            EtaChipTabRow(
+                items = filterItems,
+                selectedKey = filter,
+                onSelectedKeyChange = { key -> filter = key as AppInspectAppFilter },
+                modifier = Modifier.padding(vertical = 2.dp),
+            )
             // 固定搜索框
-            EtaTextFieldSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 8.dp, bottom = 4.dp),
-            ) {
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    state = rememberDraftTextFieldState(query) { query = it },
-                    minLines = 1,
-                    maxLines = 1,
-                    title = stringResource(R.string.app_inspect_picker_search_hint),
-                    leading = {
-                        EtaIcon(
-                            imageVector = EtaIcons.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = colors.onSurfaceVariantActions,
-                        )
-                    },
-                    trailing = if (query.isNotEmpty()) {
-                        {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .clickable(role = Role.Button) { query = "" },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                EtaIcon(
-                                    imageVector = EtaIcons.Close1,
-                                    contentDescription = stringResource(R.string.app_inspect_picker_clear_search),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = colors.onSurfaceVariantActions,
-                                )
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
+            SettingsSearchField(
+                label = stringResource(R.string.app_inspect_picker_search_hint),
+                value = query,
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                onChange = { query = it },
+            )
             // 固定批量操作区
             Row(
                 modifier = Modifier
@@ -852,17 +805,11 @@ private fun AppInspectAppPickerSheet(
                         }
                     },
                 ) { openMenu ->
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = openMenu),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    EtaIconButton(onClick = openMenu, minWidth = 40.dp, minHeight = 40.dp) {
                         EtaIcon(
                             imageVector = EtaIcons.More,
                             contentDescription = actionsButtonDescription,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(EtaIconSizes.ListAction),
                             tint = colors.onSurface,
                         )
                     }
@@ -917,7 +864,7 @@ private fun AppInspectAppPickerSheet(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Button(
+                        EtaButton(
                             text = stringResource(R.string.app_inspect_picker_retry),
                             onClick = onRetry,
                             style = CouiButtonStyle.Secondary,
@@ -983,35 +930,6 @@ private enum class PickerBatchAction {
 }
 
 @Composable
-private fun FilterPill(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = EtaTheme.colors
-    val container = if (selected) colors.primary else colors.onSurface.copy(alpha = 0.08f)
-    val contentColor = if (selected) colors.onPrimary else colors.onSurfaceSecondary
-    Box(
-        modifier = modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(container)
-            .semantics { this.selected = selected }
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            kind = CouiTextKind.ItemValue,
-            color = contentColor,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
 private fun AppPickerRow(
     entry: AppInspectAppEntry,
     icon: Bitmap?,
@@ -1071,7 +989,7 @@ private fun AppIcon(icon: Bitmap?) {
                 imageVector = EtaIcons.GridView,
                 contentDescription = null,
                 tint = EtaTheme.colors.onSurfaceVariantSummary,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
             )
         }
     }

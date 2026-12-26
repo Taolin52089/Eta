@@ -51,7 +51,7 @@ import io.github.qilaiwing.eta.data.provider.OfficialModelCatalog
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.catalog.RemoteModelFetcher
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
@@ -139,7 +139,7 @@ internal fun ModelProviderDetailScreen(
                         color = EtaTheme.colors.onSurface,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Button(
+                    EtaButton(
                         onClick = onBack,
                         style = CouiButtonStyle.Secondary,
                     ) {
@@ -483,7 +483,7 @@ private fun ProviderConfigTab(
                     .padding(top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Button(
+                EtaButton(
                     onClick = onSaveOrCreate,
                     enabled = !isWorking && !loginState.isBusy && !creationCommitted,
                     modifier = Modifier.fillMaxWidth(),
@@ -494,7 +494,7 @@ private fun ProviderConfigTab(
                 if (!isNew) {
                     Spacer(modifier = Modifier.height(12.dp))
                     val destructiveColors = CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
-                    Button(
+                    EtaButton(
                         onClick = {
                             if (provider.isBuiltIn) showResetDialog = true else showDeleteDialog = true
                         },

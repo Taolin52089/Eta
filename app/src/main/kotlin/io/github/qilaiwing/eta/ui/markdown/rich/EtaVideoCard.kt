@@ -88,6 +88,7 @@ import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
 import io.github.qilaiwing.eta.ui.components.chat.ChatNetworkImageLoader
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import java.io.File
@@ -480,7 +481,7 @@ internal fun EtaVideoCard(
                             contentDescription = stringResource(
                                 if (directPlayable) R.string.rich_video_play else R.string.rich_video_open_external,
                             ),
-                            modifier = Modifier.size(if (directPlayable) 30.dp else 22.dp),
+                            modifier = Modifier.size(if (directPlayable) EtaIconSizes.Emphasis else EtaIconSizes.ListAction),
                             tint = Color.White,
                         )
                     }
@@ -518,7 +519,7 @@ internal fun EtaVideoCard(
                                 EtaIcon(
                                     imageVector = EtaIcons.FullScreen,
                                     contentDescription = stringResource(R.string.rich_video_fullscreen),
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Inline),
                                     tint = Color.White,
                                 )
                             }
@@ -575,7 +576,7 @@ internal fun EtaVideoCard(
                     EtaIcon(
                         imageVector = EtaIcons.OpenInNew,
                         contentDescription = stringResource(R.string.rich_video_open_external),
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = style.secondaryColor,
                     )
                 }
@@ -644,7 +645,7 @@ private fun InlineVideoControlsOverlay(
                 contentDescription = stringResource(
                     if (isPlaying) R.string.rich_video_pause else R.string.rich_video_play,
                 ),
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(EtaIconSizes.Emphasis),
                 tint = Color.White,
             )
         }
@@ -687,7 +688,7 @@ private fun InlineVideoControlsOverlay(
                         contentDescription = stringResource(
                             if (isMuted) R.string.rich_video_unmute else R.string.rich_video_mute,
                         ),
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = Color.White,
                     )
                 }
@@ -702,7 +703,7 @@ private fun InlineVideoControlsOverlay(
                     EtaIcon(
                         imageVector = EtaIcons.FullScreen,
                         contentDescription = stringResource(R.string.rich_video_fullscreen),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = Color.White,
                     )
                 }
@@ -867,7 +868,7 @@ private fun EtaVideoFullscreenDialog(
                             EtaIcon(
                                 imageVector = EtaIcons.Close1,
                                 contentDescription = stringResource(R.string.action_close),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(EtaIconSizes.ListAction),
                                 tint = Color.White,
                             )
                         }
@@ -890,7 +891,7 @@ private fun EtaVideoFullscreenDialog(
                             EtaIcon(
                                 imageVector = EtaIcons.OpenInNew,
                                 contentDescription = stringResource(R.string.rich_video_open_external),
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(EtaIconSizes.Inline),
                                 tint = Color.White,
                             )
                         }
@@ -915,7 +916,7 @@ private fun EtaVideoFullscreenDialog(
                                 contentDescription = stringResource(
                                     if (isPlaying) R.string.rich_video_pause else R.string.rich_video_play,
                                 ),
-                                modifier = Modifier.size(34.dp),
+                                modifier = Modifier.size(EtaIconSizes.Emphasis),
                                 tint = Color.White,
                             )
                         }
@@ -989,7 +990,7 @@ private fun EtaVideoFullscreenDialog(
                                     contentDescription = stringResource(
                                         if (isMuted) R.string.rich_video_unmute else R.string.rich_video_mute,
                                     ),
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Inline),
                                     tint = Color.White,
                                 )
                             }
@@ -1005,7 +1006,7 @@ private fun EtaVideoFullscreenDialog(
                                 EtaIcon(
                                     imageVector = EtaIcons.FullscreenExit,
                                     contentDescription = stringResource(R.string.action_close),
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Inline),
                                     tint = Color.White,
                                 )
                             }
@@ -1036,7 +1037,7 @@ private fun VideoPillAction(
         EtaIcon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = Color.White,
         )
         EtaText(

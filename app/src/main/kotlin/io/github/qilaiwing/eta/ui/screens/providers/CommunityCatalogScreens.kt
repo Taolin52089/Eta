@@ -40,7 +40,8 @@ import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.state.CommunityCatalogStore
-import io.github.qilaiwing.eta.ui.components.ChoiceChip
+import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
+import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
@@ -101,7 +102,7 @@ internal fun CommunityCatalogScreen(
         },
     ) {
         item(key = "search") {
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 SettingsSearchField(
                     label = stringResource(R.string.catalog_i18n_search_providers),
                     value = query,
@@ -332,7 +333,6 @@ internal fun CommunityCatalogProviderScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
                     .padding(top = 4.dp, bottom = 8.dp),
             ) {
                 SettingsSearchField(
@@ -344,28 +344,31 @@ internal fun CommunityCatalogProviderScreen(
         }
         if (availableProtocols.size > 1) {
             item(key = "protocol_filters") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "all") {
-                        ChoiceChip(
-                            text = stringResource(R.string.catalog_i18n_filter_all, provider.models.size),
-                            selected = selectedProtocol == null,
-                            onClick = { selectedProtocolWire = null },
-                        )
-                    }
-                    items(availableProtocols, key = { it.wireId }) { protocol ->
+                val filterItems = buildList {
+                    add(
+                        EtaChipTabItem(
+                            key = "__all__",
+                            label = stringResource(R.string.catalog_i18n_filter_all, provider.models.size),
+                        ),
+                    )
+                    availableProtocols.forEach { protocol ->
                         val count = protocolCounts[protocol] ?: 0
-                        ChoiceChip(
-                            text = "${protocol.shortLabel} ($count)",
-                            selected = selectedProtocol == protocol,
-                            onClick = {
-                                selectedProtocolWire = if (selectedProtocol == protocol) null else protocol.wireId
-                            },
+                        add(
+                            EtaChipTabItem(
+                                key = protocol.wireId,
+                                label = "${protocol.shortLabel} ($count)",
+                            ),
                         )
                     }
                 }
+                EtaChipTabRow(
+                    items = filterItems,
+                    selectedKey = selectedProtocol?.wireId ?: "__all__",
+                    onSelectedKeyChange = { key ->
+                        selectedProtocolWire = (key as? String)?.takeIf { it != "__all__" }
+                    },
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
             }
         }
         item(key = "models_title") {

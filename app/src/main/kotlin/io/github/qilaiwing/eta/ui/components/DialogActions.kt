@@ -8,12 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
@@ -50,7 +50,7 @@ fun DialogActions(
     ) {
         if (showCancel) {
             val cancelColors = CouiButtonDefaults.secondaryColors()
-            Button(
+            EtaButton(
                 modifier = Modifier.weight(1f),
                 onClick = onCancel,
                 enabled = cancelEnabled,
@@ -71,7 +71,7 @@ fun DialogActions(
         } else {
             CouiButtonDefaults.primaryColors()
         }
-        Button(
+        EtaButton(
             modifier = Modifier.weight(1f),
             onClick = onConfirm,
             enabled = confirmEnabled,

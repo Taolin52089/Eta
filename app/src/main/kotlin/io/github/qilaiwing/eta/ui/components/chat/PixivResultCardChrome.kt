@@ -25,6 +25,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivActivityPayload
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import java.util.Locale
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -80,7 +81,7 @@ internal fun PixivCardHeader(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
         )
         Column(modifier = Modifier.weight(1f)) {
             EtaText(
@@ -148,7 +149,7 @@ internal fun CardActionButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = fg,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
             )
             Spacer(modifier = Modifier.width(6.dp))
         }

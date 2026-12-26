@@ -56,7 +56,7 @@ DexKit 的 JVM 接口等非 `Core/` 代码采用 [Apache License 2.0](https://gi
 
 ## Eta UI 图标（EtaIcons）
 
-Eta 的通用界面图标由 `ui/coui/EtaIcons.kt` 与 `ui/coui/EtaIconVectors.kt` 以纯 `ImageVector` 自研定义，不再依赖 AndroidX Compose Material Icons（已从 `app/build.gradle.kts` 与 `gradle/libs.versions.toml` 移除 `material-icons-extended`）。图标造型参考 COUI-Kit demo app 与 `coui-icons` 的 ColorOS 17 圆角线条语言（COUI-Kit 采用 MPL-2.0，声明见上文），以及 [Lucide Icons](https://github.com/lucide-icons/lucide) 的通用线条造型（ISC License）。部分路径几何改写自 Lucide 图标，Lucide 的 ISC 许可全文随 APK 保存在 [`assets/licenses/lucide-ISC.txt`](../app/src/main/assets/licenses/lucide-ISC.txt)，并同时列于下方 “Lucide Atom” 章节。品牌/服务商 logo、角色头像与封面、插画及 launcher icon 不在该体系内，仍沿用各自来源声明。
+Eta 的通用界面图标（139 项 `EtaIcons`）由 `ui/coui/EtaIcons.kt` 与 `ui/coui/EtaIconVectors.kt` 以纯 `ImageVector` 定义，不再依赖 AndroidX Compose Material Icons（已从 `app/build.gradle.kts` 与 `gradle/libs.versions.toml` 移除 `material-icons-extended`）。主体路径几何大量采用或改写自 [Lucide Icons](https://github.com/lucide-icons/lucide) 的标准 24×24 线条图标（ISC License），并在 2026 年 12 月的 v2 光学统一重设计中按 16–19.5 单位光学主体、`(12, 12)` 视觉重心、2dp Round 描边与成对共享轮廓规则重新缩放、居中或局部重绘（例如 `Hide` 改为复用 `Show` 眼部轮廓并追加斜杠，`VolumeUp`/`VolumeOff` 与 `Bookmark*` 共享轮廓子路径）。造型语言同时参考 COUI-Kit demo app 与 `coui-icons` 的 ColorOS 17 圆润线条风格（COUI-Kit 采用 MPL-2.0，声明见上文）。Lucide 的 ISC 许可全文随 APK 保存在 [`assets/licenses/lucide-ISC.txt`](../app/src/main/assets/licenses/lucide-ISC.txt)，并同时列于下方 “Lucide Atom” 章节；不包含 Material Icons 路径。品牌/服务商 logo、角色头像与封面、插画及 launcher icon 不在该体系内，仍沿用各自来源声明。
 
 ## 应用图标
 

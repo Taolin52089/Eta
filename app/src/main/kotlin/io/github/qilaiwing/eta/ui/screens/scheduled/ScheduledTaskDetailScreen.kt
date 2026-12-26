@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.layout.Item
@@ -302,7 +302,7 @@ internal fun ScheduledTaskDetailScreen(
                         .padding(horizontal = 12.dp, vertical = 16.dp),
                 ) {
                     val destructiveColors = CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
-                    Button(
+                    EtaButton(
                         onClick = { showDeleteConfirm = true },
                         modifier = Modifier.fillMaxWidth(),
                         style = CouiButtonStyle.Primary,
@@ -390,7 +390,7 @@ private fun TaskControlCard(
             } else {
                 CouiButtonDefaults.primaryColors()
             }
-            Button(
+            EtaButton(
                 onClick = onRunOrStop,
                 modifier = Modifier.fillMaxWidth(),
                 style = CouiButtonStyle.Primary,

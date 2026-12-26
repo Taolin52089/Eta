@@ -37,7 +37,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaReadingMode
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.agent.manga.MangaVaultLoadFailure
 import androidx.compose.ui.text.style.TextOverflow
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.layout.Item
@@ -56,6 +56,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -308,7 +309,7 @@ internal fun MangaSettingsScreen(
                                         },
                                     ),
                                     tint = EtaTheme.colors.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(EtaIconSizes.ListAction),
                                 )
                             }
                         },
@@ -438,7 +439,7 @@ internal fun MangaSettingsScreen(
                         )
                     }
                     if (domainTextState.text.isNotBlank()) {
-                        Button(
+                        EtaButton(
                             onClick = {
                                 val target = editingTarget
                                 if (target != null) {
@@ -783,7 +784,7 @@ private fun MangaSettingsRow(
             EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = resolvedTint,
             )
         },
@@ -812,7 +813,7 @@ private fun MangaSettingsRow(
                 EtaIcon(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                     tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
                 )
             }

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import kotlinx.coroutines.delay
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -101,7 +102,7 @@ internal fun MangaLoadingCard(
                 },
                 contentDescription = null,
                 tint = accent.copy(alpha = pulse),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

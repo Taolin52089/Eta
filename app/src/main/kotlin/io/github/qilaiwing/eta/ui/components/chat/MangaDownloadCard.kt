@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaDownloadSummary
 import io.github.qilaiwing.eta.agent.manga.MangaExportFormat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import java.util.Locale
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -93,7 +94,7 @@ internal fun MangaDownloadCard(
                 imageVector = EtaIcons.CheckCircle,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
             )
             EtaText(
                 text = stringResource(R.string.manga_card_download_done),
@@ -192,7 +193,7 @@ internal fun MangaDownloadCard(
                     imageVector = EtaIcons.OpenInNew,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                 )
                 EtaText(
                     text = stringResource(R.string.manga_card_download_open_file),

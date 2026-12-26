@@ -132,7 +132,7 @@ private fun RemoteModelImportContent(
         SettingsSearchField(
             label = stringResource(R.string.ui_search_model_df5586),
             value = query,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
             onChange = { query = it },
         )
         LazyColumn(

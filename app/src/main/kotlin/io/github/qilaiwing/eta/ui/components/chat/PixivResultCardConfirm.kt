@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
@@ -114,7 +115,7 @@ internal fun PixivRemoveBookmarkConfirmBody(
                         imageVector = EtaIcons.CheckCircle,
                         contentDescription = null,
                         tint = StatusSuccess,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                     )
                     EtaText(
                         text = execState.message,

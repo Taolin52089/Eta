@@ -112,7 +112,7 @@ class ConversationTitleSettingsScreenUiTest {
             "io.github.qilaiwing.eta.ui.coui.EtaMenuItem",
             "com.itos.coui.topappbar.LargeTopAppBar",
             "com.itos.coui.topappbar.TopAppBar",
-            "com.itos.coui.button.Button",
+            "io.github.qilaiwing.eta.ui.coui.EtaButton",
             "com.itos.coui.icons.CouiIcons",
             "io.github.qilaiwing.eta.ui.coui.EtaTheme",
             "io.github.qilaiwing.eta.ui.coui.EtaIcons",

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaReadingMode
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import kotlin.math.roundToInt
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -121,7 +122,7 @@ internal fun ReaderTopBar(
                 imageVector = modeIcon,
                 contentDescription = null,
                 tint = ReaderTextPrimary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
             )
             EtaText(
                 text = modeLabel,

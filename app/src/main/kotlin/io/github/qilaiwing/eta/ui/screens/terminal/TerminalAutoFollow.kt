@@ -3,6 +3,7 @@ package io.github.qilaiwing.eta.ui.screens.terminal
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.shadow
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.core.Transition
@@ -303,7 +304,7 @@ internal fun TerminalScrollToBottomButton(
             EtaIcon(
                 imageVector = EtaIcons.ArrowDown,
                 contentDescription = stringResource(R.string.ui_back_to_bottom_32282e),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
                 tint = EtaTheme.colors.onSurface.copy(alpha = 0.85f),
             )
         }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -432,8 +434,59 @@ internal fun AgentChatInputBar(
             density = density.density,
         )
     }
+    val leadingBounds = remember(barSize, remainingNavBottomPx, density) {
+        computeChatInputLeadingActionBounds(
+            barWidthPx = barSize.width.toFloat(),
+            barHeightPx = barSize.height.toFloat(),
+            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
+            density = density.density,
+        )
+    }
+    val trailingBounds = remember(barSize, remainingNavBottomPx, density, primaryPresence) {
+        computeChatInputTrailingActionBounds(
+            barWidthPx = barSize.width.toFloat(),
+            barHeightPx = barSize.height.toFloat(),
+            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
+            density = density.density,
+            primaryPresence = primaryPresence,
+        )
+    }
     val latestShowStreamingSend by rememberUpdatedState(showStreamingSend)
     val latestPrimaryBounds by rememberUpdatedState(primaryBounds)
+    val latestLeadingBounds by rememberUpdatedState(leadingBounds)
+    val latestTrailingBounds by rememberUpdatedState(trailingBounds)
+    var pressedSlot by remember { mutableStateOf(ChatInputSlot.None) }
+    // 按压反馈只在输入栏父 Box 上观察（Initial pass，不消费事件），避免 overlay 上的 pointerInput
+    // 以兄弟节点身份抢走 COUI/fallback 透明槽位的点击命中；坐标几何与 COUI/fallback 槽位完全一致。
+    val slotPressModifier = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val slot = when {
+                latestPrimaryBounds.contains(down.position) -> ChatInputSlot.Primary
+                latestTrailingBounds.contains(down.position) -> ChatInputSlot.Trailing
+                latestLeadingBounds.contains(down.position) -> ChatInputSlot.Leading
+                else -> ChatInputSlot.None
+            }
+            if (slot == ChatInputSlot.None) return@awaitEachGesture
+            pressedSlot = slot
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    if (change == null || change.isConsumed || !change.pressed) break
+                    val bounds = when (slot) {
+                        ChatInputSlot.Primary -> latestPrimaryBounds
+                        ChatInputSlot.Trailing -> latestTrailingBounds
+                        ChatInputSlot.Leading -> latestLeadingBounds
+                        ChatInputSlot.None -> Rect.Zero
+                    }
+                    if (!bounds.contains(change.position)) break
+                }
+            } finally {
+                pressedSlot = ChatInputSlot.None
+            }
+        }
+    }
     val longPressModifier = Modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -625,6 +678,7 @@ internal fun AgentChatInputBar(
                     .fillMaxWidth()
                     .onConsumedWindowInsetsChanged { consumedInsets = it }
                     .onSizeChanged { barSize = it }
+                    .then(slotPressModifier)
                     .then(longPressModifier),
             ) {
                 // 1dp 焦点哨兵位于胶囊之前；外部同步/进入编辑态时借此把焦点移入 COUI 输入框。
@@ -679,6 +733,9 @@ internal fun AgentChatInputBar(
                     leadingState = leadingOverlayState,
                     trailingState = trailingOverlayState,
                     primaryState = primaryOverlayState,
+                    leadingPressed = pressedSlot == ChatInputSlot.Leading,
+                    trailingPressed = pressedSlot == ChatInputSlot.Trailing,
+                    primaryPressed = pressedSlot == ChatInputSlot.Primary,
                     primaryPresence = primaryPresence,
                     textStart = textStart,
                     textEnd = textEnd,
@@ -707,6 +764,13 @@ internal fun AgentChatInputBar(
     }
 }
 
+private enum class ChatInputSlot {
+    None,
+    Leading,
+    Trailing,
+    Primary,
+}
+
 private enum class ChatInputLeadingOverlay {
     Attach,
     CancelEdit,
@@ -727,19 +791,97 @@ private enum class ChatInputPrimaryOverlay {
     ContextRing,
 }
 
+/**
+ * 操作槽按压反馈容器：只负责绘制（按压状态由输入栏父 Box 的单一指针观察器下发，overlay 自身不挂 pointerInput，
+ * 不会抢走下方 COUI/fallback 透明操作位的点击命中）。按下时整槽轻微缩放到 0.94 并在图标后绘制 40dp 中性圆底
+ * （不透明度 0.08），松手弹性回弹，不改变布局；COUI 真机路径与 Robolectric fallback 共用同一份按压/回弹视觉。
+ */
 @Composable
-private fun ChatInputSlotIcon(icon: ImageVector, tint: Color) {
-    EtaIcon(
-        imageVector = icon,
-        contentDescription = null,
-        modifier = Modifier.size(24.dp),
-        tint = tint,
+private fun ChatInputSlotPressVisual(
+    pressed: Boolean,
+    feedbackColor: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val pressProgress by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = if (pressed) {
+            tween(durationMillis = ChatInputActionPressDownMillis, easing = ChatInputActionEasing)
+        } else {
+            ChatInputActionReleaseSpring
+        },
+        label = "chat_input_slot_press_progress",
+    )
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                val scale = chatInputPressedScale(pressProgress)
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                val amount = pressProgress.coerceIn(0f, 1f)
+                if (amount > 0.005f) {
+                    val diameterPx = chatInputPressFeedbackDiameterDp(amount).dp.toPx()
+                    drawCircle(
+                        color = feedbackColor.copy(
+                            alpha = feedbackColor.alpha * ChatInputActionPressFeedbackAlpha * amount,
+                        ),
+                        radius = diameterPx / 2f,
+                    )
+                }
+            },
+        contentAlignment = Alignment.Center,
+        content = content,
     )
 }
 
 @Composable
-private fun ChatInputSlotRing(usage: AgentContextUsageUi) {
-    ContextUsageRingIndicator(usage = usage, modifier = Modifier.size(18.dp))
+private fun ChatInputSlotIcon(
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    pressed: Boolean = false,
+    interactive: Boolean = true,
+) {
+    if (interactive) {
+        ChatInputSlotPressVisual(pressed = pressed, modifier = modifier, feedbackColor = tint) {
+            EtaIcon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(ChatInputActionIconSize),
+                tint = tint,
+            )
+        }
+    } else {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            EtaIcon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(ChatInputActionIconSize),
+                tint = tint,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatInputSlotRing(
+    usage: AgentContextUsageUi,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    pressed: Boolean = false,
+    interactive: Boolean = true,
+) {
+    if (interactive) {
+        ChatInputSlotPressVisual(pressed = pressed, modifier = modifier, feedbackColor = tint) {
+            ContextUsageRingIndicator(usage = usage, modifier = Modifier.size(ChatInputContextRingSize))
+        }
+    } else {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            ContextUsageRingIndicator(usage = usage, modifier = Modifier.size(ChatInputContextRingSize))
+        }
+    }
 }
 
 /**
@@ -751,6 +893,9 @@ private fun ChatInputActionOverlays(
     leadingState: ChatInputLeadingOverlay,
     trailingState: ChatInputTrailingOverlay,
     primaryState: ChatInputPrimaryOverlay,
+    leadingPressed: Boolean,
+    trailingPressed: Boolean,
+    primaryPressed: Boolean,
     primaryPresence: Float,
     textStart: Dp,
     textEnd: Dp,
@@ -792,9 +937,24 @@ private fun ChatInputActionOverlays(
                 label = "chat_input_leading_slot",
             ) { state ->
                 when (state) {
-                    ChatInputLeadingOverlay.Attach -> ChatInputSlotIcon(EtaIcons.Add, contentColor)
-                    ChatInputLeadingOverlay.CancelEdit -> ChatInputSlotIcon(EtaIcons.Close1, contentColor)
-                    ChatInputLeadingOverlay.ContextRing -> ChatInputSlotRing(contextUsage)
+                    ChatInputLeadingOverlay.Attach -> ChatInputSlotIcon(
+                        icon = EtaIcons.Add,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatInputLeadingActionSize),
+                        pressed = leadingPressed,
+                    )
+                    ChatInputLeadingOverlay.CancelEdit -> ChatInputSlotIcon(
+                        icon = EtaIcons.Close1,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatInputLeadingActionSize),
+                        pressed = leadingPressed,
+                    )
+                    ChatInputLeadingOverlay.ContextRing -> ChatInputSlotRing(
+                        usage = contextUsage,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatInputLeadingActionSize),
+                        pressed = leadingPressed,
+                    )
                 }
             }
         }
@@ -819,8 +979,18 @@ private fun ChatInputActionOverlays(
                 label = "chat_input_trailing_slot",
             ) { state ->
                 when (state) {
-                    ChatInputTrailingOverlay.Stop -> ChatInputSlotIcon(EtaIcons.Close1, contentColor)
-                    ChatInputTrailingOverlay.ContextRing -> ChatInputSlotRing(contextUsage)
+                    ChatInputTrailingOverlay.Stop -> ChatInputSlotIcon(
+                        icon = EtaIcons.Close1,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatCapsuleActionSize),
+                        pressed = trailingPressed,
+                    )
+                    ChatInputTrailingOverlay.ContextRing -> ChatInputSlotRing(
+                        usage = contextUsage,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatCapsuleActionSize),
+                        pressed = trailingPressed,
+                    )
                     ChatInputTrailingOverlay.None -> Unit
                 }
             }
@@ -836,11 +1006,27 @@ private fun ChatInputActionOverlays(
                 label = "chat_input_primary_slot",
             ) { state ->
                 when (state) {
-                    ChatInputPrimaryOverlay.Send -> ChatInputSlotIcon(EtaIcons.Send, contentColor)
-                    ChatInputPrimaryOverlay.Stop -> ChatInputSlotIcon(EtaIcons.Close1, contentColor)
-                    ChatInputPrimaryOverlay.ContextRing -> ChatInputSlotRing(contextUsage)
+                    ChatInputPrimaryOverlay.Send -> ChatInputSlotIcon(
+                        icon = EtaIcons.Send,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatCapsuleActionSize),
+                        pressed = primaryPressed,
+                    )
+                    ChatInputPrimaryOverlay.Stop -> ChatInputSlotIcon(
+                        icon = EtaIcons.Close1,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatCapsuleActionSize),
+                        pressed = primaryPressed,
+                    )
+                    ChatInputPrimaryOverlay.ContextRing -> ChatInputSlotRing(
+                        usage = contextUsage,
+                        tint = contentColor,
+                        modifier = Modifier.size(ChatCapsuleActionSize),
+                        pressed = primaryPressed,
+                    )
                     // 仅当前语音槽位挂载真实 SpeechDictationButton；退场阶段改为无手势的纯视觉图标，
                     // 避免顶层淡出的 pointerInput 节点在 280ms 过渡期间拦截下方新发送/停止按钮的点击命中。
+                    // 退场图标沿用与语音按钮相同的 24dp glyph 与 content 色调，交叉过渡中尺寸不跳变。
                     ChatInputPrimaryOverlay.Speech -> if (state == primaryState) {
                         SpeechDictationButton(
                             controller = dictation,
@@ -848,13 +1034,14 @@ private fun ChatInputActionOverlays(
                             holdCancelling = holdCancelling,
                             onHoldCancellingChange = onHoldCancellingChange,
                             includeSemantics = false,
+                            contentColor = contentColor,
                         )
                     } else {
-                        EtaIcon(
-                            imageVector = EtaIcons.Mic,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                        ChatInputSlotIcon(
+                            icon = EtaIcons.Mic,
                             tint = contentColor,
+                            modifier = Modifier.size(ChatCapsuleActionSize),
+                            interactive = false,
                         )
                     }
                     ChatInputPrimaryOverlay.None -> Unit

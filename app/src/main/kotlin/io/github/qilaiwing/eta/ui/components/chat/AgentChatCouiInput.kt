@@ -4,6 +4,8 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -108,6 +110,35 @@ internal val ChatInputTextActionSpacing: Dp = 8.dp
 internal const val ChatInputActionAnimationMillis: Int = 280
 internal const val ChatInputHiddenActionScale: Float = 0.8f
 internal val ChatInputActionEasing: Easing = FastOutSlowInEasing
+
+// —— 输入栏操作图标统一设计规格（与 COUI MessageInputBar iconSize=24dp 对齐；ChatInputActionIconSize=24dp 见 AgentChatFileAttachments.kt） ——
+/** 上下文用量圆环 20dp：细线环与 24dp 线性图标视觉重量一致，居中于 48dp 槽位。 */
+internal val ChatInputContextRingSize: Dp = 20.dp
+/** 按压背景圆直径上限：留在 48dp（前置 40dp）槽内，不改变布局也不触碰相邻槽。 */
+internal val ChatInputActionPressFeedbackSize: Dp = 40.dp
+/** 普通按压轻微缩放（0.92–0.96 区间）；长按/激活态不再叠加放大。 */
+internal const val ChatInputActionPressScale: Float = 0.94f
+/** 按压背景反馈不透明度（中性 content 色）。 */
+internal const val ChatInputActionPressFeedbackAlpha: Float = 0.08f
+/** 禁用态沿用 COUI fallback 的 38% 不透明度。 */
+internal const val ChatInputDisabledAlpha: Float = 0.38f
+/** 按下收拢 90ms，松手回弹由 [ChatInputActionReleaseSpring] 驱动。 */
+internal const val ChatInputActionPressDownMillis: Int = 90
+internal val ChatInputActionReleaseSpring: SpringSpec<Float> = spring(dampingRatio = 0.68f, stiffness = 520f)
+
+/** 普通按压缩放：pressAmount 0→1 对应 1→0.94，绝不放大。 */
+internal fun chatInputPressedScale(pressAmount: Float): Float =
+    1f - (1f - ChatInputActionPressScale) * pressAmount.coerceIn(0f, 1f)
+
+/** 按压背景圆直径（dp）：从 92% 展开到 40dp 上限，始终小于槽位。 */
+internal fun chatInputPressFeedbackDiameterDp(pressAmount: Float): Float {
+    val amount = pressAmount.coerceIn(0f, 1f)
+    return ChatInputActionPressFeedbackSize.value * (0.92f + 0.08f * amount)
+}
+
+/** 禁用态图标/文字色调：保持色相并按 COUI 38% 不透明度变淡。 */
+internal fun chatInputDisabledTint(base: Color): Color =
+    base.copy(alpha = base.alpha * ChatInputDisabledAlpha)
 
 /** 输入框上方胶囊/提示条统一水平边距：与 COUI 胶囊外缘（16dp）对齐。 */
 internal val ChatInputAboveCapsuleHorizontalPadding: Dp = ChatInputCapsuleHorizontalMargin

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivDownloadProgress
 import io.github.qilaiwing.eta.agent.pixiv.PixivIllust
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -109,6 +111,7 @@ internal fun PixivViewerTopBar(
         ) {
             EtaIconButton(onClick = onClose) {
                 EtaIcon(
+                    modifier = Modifier.size(EtaIconSizes.Standard),
                     imageVector = EtaIcons.Back,
                     contentDescription = stringResource(R.string.pixiv_viewer_close),
                     tint = Color.White,
@@ -145,6 +148,7 @@ internal fun PixivViewerTopBar(
                 enabled = !bookmarkBusy,
             ) {
                 EtaIcon(
+                    modifier = Modifier.size(EtaIconSizes.Standard),
                     imageVector = if (isBookmarked) EtaIcons.Bookmark else EtaIcons.BookmarkBorder,
                     contentDescription = stringResource(
                         if (isBookmarked) R.string.pixiv_viewer_bookmark_remove else R.string.pixiv_viewer_bookmark_add,

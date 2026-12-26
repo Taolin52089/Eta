@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.mcp
+package io.github.qilaiwing.eta.ui.screens.mcp
 
 import android.app.NotificationManager
 import android.content.ClipData
@@ -63,6 +63,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -291,7 +292,7 @@ internal fun McpServerHostScreen(
                         EtaIcon(
                             imageVector = EtaIcons.Copy,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(EtaIconSizes.Inline),
                             tint = EtaTheme.colors.onSurfaceVariantActions,
                         )
                     },
@@ -479,7 +480,7 @@ private fun TokenRow(
                     EtaIcon(
                         imageVector = EtaIcons.More,
                         contentDescription = title,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = EtaTheme.colors.onSurfaceVariantActions,
                     )
                 }

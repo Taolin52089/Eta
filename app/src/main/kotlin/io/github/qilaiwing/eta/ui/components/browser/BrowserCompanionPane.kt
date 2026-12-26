@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.background
@@ -92,7 +93,7 @@ internal fun BrowserCompanionPane(
                     EtaIcon(
                         imageVector = EtaIcons.Back,
                         contentDescription = stringResource(R.string.browser_back),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = if (snapshot.canGoBack) colors.onSurface else colors.disabledOnSecondaryVariant,
                     )
                 }
@@ -105,7 +106,7 @@ internal fun BrowserCompanionPane(
                     EtaIcon(
                         imageVector = EtaIcons.NextForward,
                         contentDescription = stringResource(R.string.browser_forward),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = if (snapshot.canGoForward) colors.onSurface else colors.disabledOnSecondaryVariant,
                     )
                 }
@@ -120,7 +121,7 @@ internal fun BrowserCompanionPane(
                     EtaIcon(
                         imageVector = if (snapshot.url.startsWith("https://")) EtaIcons.Lock else EtaIcons.GlobalVpn,
                         contentDescription = null,
-                        modifier = Modifier.size(13.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = colors.onSurfaceVariantSummary,
                     )
                     Spacer(Modifier.width(6.dp))
@@ -144,7 +145,7 @@ internal fun BrowserCompanionPane(
                     EtaIcon(
                         imageVector = (if (snapshot.isLoading) EtaIcons.Close1 else EtaIcons.Refresh),
                         contentDescription = stringResource(if (snapshot.isLoading) R.string.browser_stop_loading else R.string.browser_refresh),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = colors.onSurface,
                     )
                 }
@@ -163,7 +164,7 @@ internal fun BrowserCompanionPane(
                         contentDescription = stringResource(
                             if (isDesktop) R.string.browser_stage_mobile_mode else R.string.browser_stage_desktop_mode,
                         ),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = if (isDesktop) colors.primary else colors.onSurfaceVariantActions,
                     )
                 }
@@ -175,7 +176,7 @@ internal fun BrowserCompanionPane(
                     EtaIcon(
                         imageVector = EtaIcons.FullScreen,
                         contentDescription = stringResource(R.string.browser_stage_fullscreen),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = colors.onSurfaceVariantActions,
                     )
                 }
@@ -187,7 +188,7 @@ internal fun BrowserCompanionPane(
                     EtaIcon(
                         imageVector = EtaIcons.Close1,
                         contentDescription = stringResource(R.string.browser_stage_dismiss),
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = colors.onSurfaceVariantActions,
                     )
                 }

@@ -35,6 +35,7 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivCardArtist
 import io.github.qilaiwing.eta.agent.pixiv.PixivPagingMeta
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -231,7 +232,7 @@ private fun PixivDeckThumb(
                         imageVector = EtaIcons.Error2,
                         contentDescription = null,
                         tint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.65f),
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(EtaIconSizes.Standard),
                     )
                     if (thumbUrl.isNotBlank()) {
                         EtaText(
@@ -249,7 +250,7 @@ private fun PixivDeckThumb(
                     imageVector = EtaIcons.Palette,
                     contentDescription = null,
                     tint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.35f),
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(EtaIconSizes.Standard),
                 )
             }
         }

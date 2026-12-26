@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.components
 
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.animateColorAsState
@@ -467,7 +468,7 @@ private fun ModelPopupItem(
             contentDescription = null,
             modifier = Modifier
                 .padding(start = ModelPopupItemIconGap)
-                .size(ModelPopupItemTickSize),
+                .size(EtaIconSizes.Meta),
             tint = if (selected) selectedColor else Color.Transparent,
         )
     }
@@ -520,7 +521,7 @@ private fun NewConversationModelPill(
             EtaIcon(
                 imageVector = EtaIcons.ExpandList,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = chevronColor,
             )
         }
@@ -560,7 +561,7 @@ private fun ModelSubtitleRow(
             EtaIcon(
                 imageVector = EtaIcons.ExpandList,
                 contentDescription = null,
-                modifier = Modifier.size(13.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = chevronColor,
             )
         }
@@ -683,33 +684,29 @@ internal fun ModelPickerSheetContent(
             value = query,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
                 .padding(top = 4.dp, bottom = 8.dp),
             onChange = { query = it },
         )
         if (pickerState.providerGroups.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 8.dp),
-            ) {
-                item(key = "all") {
-                    ChoiceChip(
-                        text = stringResource(R.string.model_picker_filter_all),
-                        selected = providerFilter == null,
-                        onClick = { providerFilter = null },
-                    )
-                }
-                items(pickerState.providerGroups, key = { it.providerId }) { group ->
-                    ChoiceChip(
-                        text = group.providerName,
-                        selected = providerFilter == group.providerId,
-                        onClick = {
-                            providerFilter = if (providerFilter == group.providerId) null else group.providerId
-                        },
-                    )
+            val filterItems = buildList {
+                add(
+                    EtaChipTabItem(
+                        key = "__all__",
+                        label = stringResource(R.string.model_picker_filter_all),
+                    ),
+                )
+                pickerState.providerGroups.forEach { group ->
+                    add(EtaChipTabItem(key = group.providerId, label = group.providerName))
                 }
             }
+            EtaChipTabRow(
+                items = filterItems,
+                selectedKey = providerFilter ?: "__all__",
+                onSelectedKeyChange = { key ->
+                    providerFilter = (key as? String)?.takeIf { it != "__all__" }
+                },
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
         }
         if (reasoningEffort != null && availableReasoningEfforts.isNotEmpty()) {
             ReasoningEffortSliderSection(
@@ -888,7 +885,7 @@ private fun ModelPickerOptionRow(
             EtaIcon(
                 imageVector = EtaIcons.Ok,
                 contentDescription = stringResource(R.string.ui_current_model_a0af8f),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
                 tint = contentColor,
             )
         }
@@ -1102,7 +1099,7 @@ private val ModelPopupItemPressRadius = 12.dp
 private val ModelPopupItemPaddingHorizontal = 12.dp
 private val ModelPopupItemPaddingVertical = 8.dp
 private val ModelPopupItemIconGap = 8.dp
-private val ModelPopupItemTickSize = 16.dp
+private val ModelPopupItemTickSize = EtaIconSizes.Meta
 private val ModelPopupDividerPaddingHorizontal = 12.dp
 private val ModelPopupDividerPaddingVertical = 4.dp
 private val ModelPopupDividerThickness = 0.5.dp

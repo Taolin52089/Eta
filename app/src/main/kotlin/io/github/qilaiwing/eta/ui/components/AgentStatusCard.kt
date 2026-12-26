@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -91,19 +92,19 @@ private fun StatusIndicator(status: RunStatusUi) {
         RunStatusUi.Success -> EtaIcon(
             imageVector = EtaIcons.Ok,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
             tint = StatusSuccess,
         )
         RunStatusUi.Failed -> EtaIcon(
             imageVector = EtaIcons.Close1,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
             tint = StatusError,
         )
         RunStatusUi.Cancelled -> EtaIcon(
             imageVector = EtaIcons.More,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
             tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }

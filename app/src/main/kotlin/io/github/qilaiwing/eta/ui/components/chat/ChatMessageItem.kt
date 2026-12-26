@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.content.ContentUris
@@ -939,7 +940,7 @@ private fun MessageTooltipAction(
             imageVector = icon,
             // 下方文字已经命名该操作，图标不再重复朗读。
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = EtaTheme.colors.onSurface,
         )
         EtaText(
@@ -1276,7 +1277,7 @@ internal fun AnswerActionButton(
         EtaIcon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = resolvedTint,
         )
     }
@@ -1425,7 +1426,7 @@ internal fun ThinkingRow(
                     imageVector = EtaIcons.MemoryFunction,
                     contentDescription = null,
                     modifier = Modifier
-                        .size(15.dp)
+                        .size(EtaIconSizes.Meta)
                         .graphicsLayer(alpha = if (message.isStreaming) pulseAlpha else 1f),
                     tint = if (message.isStreaming) {
                         EtaTheme.colors.primary
@@ -1590,7 +1591,7 @@ private fun RunTraceRow(
         EtaIcon(
             imageVector = EtaIcons.Ok,
             contentDescription = null,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = EtaTheme.colors.primary,
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -1603,7 +1604,7 @@ private fun RunTraceRow(
         EtaIcon(
             imageVector = EtaIcons.ChevronForward,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
@@ -1641,7 +1642,7 @@ private fun ToolSummaryInline(
                 EtaIcon(
                     imageVector = (iconForTool(tool)),
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = EtaTheme.colors.primary
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -1688,7 +1689,7 @@ private fun SuggestionChipsRow(
                 EtaIcon(
                     imageVector = EtaIcons.Ai,
                     contentDescription = null,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = EtaTheme.colors.primary
                 )
                 Spacer(modifier = Modifier.width(6.dp))

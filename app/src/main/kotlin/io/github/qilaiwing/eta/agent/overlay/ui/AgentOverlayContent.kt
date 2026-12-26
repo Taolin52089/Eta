@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTextButton
@@ -479,7 +480,7 @@ internal fun AgentResultCard(
                         EtaIcon(
                             imageVector = if (isFailed) EtaIcons.Close1 else EtaIcons.Ok,
                             contentDescription = null,
-                            modifier = Modifier.size(13.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                             tint = accent,
                         )
                     }
@@ -563,7 +564,7 @@ private fun ResultCardActions(
             EtaIcon(
                 imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                 contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
                 tint = EtaTheme.colors.onSurfaceVariantActions,
             )
         }

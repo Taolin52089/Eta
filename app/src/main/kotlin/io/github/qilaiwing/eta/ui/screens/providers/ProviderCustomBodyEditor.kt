@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +32,7 @@ import io.github.qilaiwing.eta.agent.model.provider.CustomBodyFilter
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -131,7 +133,7 @@ internal fun ProviderCustomBodySection(
                     imageVector = EtaIcons.ExpandList,
                     contentDescription = toggleDescription,
                     tint = EtaTheme.colors.onSurfaceVariantActions,
-                    modifier = Modifier.rotate(chevronRotation),
+                    modifier = Modifier.size(EtaIconSizes.ListAction).rotate(chevronRotation),
                 )
             },
             dark = CouiTheme.isDark,

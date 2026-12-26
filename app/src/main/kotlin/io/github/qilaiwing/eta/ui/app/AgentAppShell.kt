@@ -189,7 +189,6 @@ internal fun AgentAppShell(
                 paneState = conversationPaneController,
                 backHandlerEnabled = isCurrentRoute,
                 onSearchChange = onSearchConversations,
-                onNewConversation = onNewConversation,
                 onConversationSelected = onSelectConversation,
                 onConversationTogglePin = onConversationTogglePin,
                 onConversationRename = onConversationRename,
@@ -358,7 +357,7 @@ private enum class OverflowAction {
 }
 
 @Composable
-private fun TopBarOverflowMenu(
+internal fun TopBarOverflowMenu(
     isCurrentRoute: Boolean,
     onNewConversation: () -> Unit,
     onOpenTerminal: () -> Unit,

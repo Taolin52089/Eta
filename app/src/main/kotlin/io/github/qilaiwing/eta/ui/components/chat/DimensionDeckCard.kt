@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
@@ -672,7 +673,7 @@ private fun DeckBatchErrorRow(
             imageVector = EtaIcons.Error2,
             contentDescription = null,
             tint = StatusError,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
         )
         EtaText(
             text = message,

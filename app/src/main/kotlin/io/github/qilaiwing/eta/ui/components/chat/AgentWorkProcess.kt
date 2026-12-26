@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -209,7 +210,7 @@ private fun AgentWorkHeader(
             EtaIcon(
                 imageVector = (headerIcon),
                 contentDescription = null,
-                modifier = Modifier.size(14.5.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = if (working) colors.primary else iconInk,
             )
         }
@@ -402,7 +403,7 @@ private fun WorkNodeBadge(icon: ImageVector, tone: WorkNodeTone, isDark: Boolean
             EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = colors.primary,
             )
         }
@@ -416,14 +417,14 @@ private fun WorkNodeBadge(icon: ImageVector, tone: WorkNodeTone, isDark: Boolean
             EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = StatusError,
             )
         }
         WorkNodeTone.Done -> EtaIcon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(WorkDoneIconSize),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = colors.onSurfaceVariantActions,
         )
     }
@@ -511,7 +512,7 @@ internal fun ExpandChevron(
         imageVector = EtaIcons.ChevronForward,
         contentDescription = contentDescription,
         modifier = modifier
-            .size(13.dp)
+            .size(EtaIconSizes.Meta)
             .graphicsLayer { rotationZ = rotation },
         tint = EtaTheme.colors.onSurfaceVariantActions,
     )
@@ -522,7 +523,7 @@ internal val WorkRowHeight: Dp = 30.dp
 internal val WorkGutterWidth: Dp = 18.dp
 internal val WorkGutterGap: Dp = 8.dp
 private val WorkNodeHaloSize: Dp = 18.dp
-private val WorkDoneIconSize: Dp = 13.5.dp
+private val WorkDoneIconSize: Dp = EtaIconSizes.Meta
 
 /**
  * 工作过程内联卡片（命令块、结果块与归档任务清单）共用的外观规格。

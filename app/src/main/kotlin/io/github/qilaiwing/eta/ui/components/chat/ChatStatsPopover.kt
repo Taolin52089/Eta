@@ -50,6 +50,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.core.AppStrings
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
 import io.github.qilaiwing.eta.ui.model.TokenUsageUi
 import java.text.NumberFormat
@@ -118,7 +119,7 @@ internal fun TurnStatsPill(
             EtaIcon(
                 imageVector = ChatActionIcons.Gauge,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = restingTint,
             )
             EtaText(
@@ -455,7 +456,7 @@ private fun StatsSectionHeader(
             EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = primaryColor,
             )
             Spacer(Modifier.width(6.dp))

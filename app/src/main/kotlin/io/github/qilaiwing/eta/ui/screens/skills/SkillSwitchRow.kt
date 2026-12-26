@@ -29,6 +29,8 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
 import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -104,17 +106,16 @@ internal fun SkillSwitchRow(
             },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = openMenu),
-                        contentAlignment = Alignment.Center,
+                    EtaIconButton(
+                        onClick = openMenu,
+                        enabled = enabled,
+                        minWidth = 40.dp,
+                        minHeight = 40.dp,
                     ) {
                         EtaIcon(
                             imageVector = EtaIcons.More,
                             contentDescription = stringResource(R.string.skills_more_named, skill.name),
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(EtaIconSizes.ListAction),
                             tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
                         )
                     }

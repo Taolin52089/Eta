@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -51,12 +52,13 @@ import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.screens.imagegen.ImageGenSettingsStore
-import com.itos.coui.button.Button
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.text.CouiTextKind
@@ -179,7 +181,7 @@ internal fun ComfyUiConnectionCard(
                         fontSize = 12.sp,
                         color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
-                    Button(
+                    EtaButton(
                         onClick = requestLocalNetworkPermission,
                         style = CouiButtonStyle.Secondary,
                     ) {
@@ -225,6 +227,7 @@ internal fun ComfyUiConnectionCard(
                     trailingIcon = {
                         EtaIconButton(onClick = { secretVisible = !secretVisible }) {
                             EtaIcon(
+                                modifier = Modifier.size(EtaIconSizes.Standard),
                                 imageVector = if (secretVisible) EtaIcons.Hide else EtaIcons.Show,
                                 contentDescription = stringResource(R.string.comfyui_toggle_secret_visibility),
                             )
@@ -233,7 +236,7 @@ internal fun ComfyUiConnectionCard(
                 )
             }
 
-            Button(
+            EtaButton(
                 onClick = {
                     store.comfyProbe.probe(
                         comfy = comfy,
@@ -646,7 +649,7 @@ private fun WorkflowSlotBlock(
             }
             if (configured) {
                 val clearColors = CouiButtonDefaults.primaryColors(StatusError)
-                Button(
+                EtaButton(
                     onClick = onClear,
                     style = CouiButtonStyle.Primary,
                     colors = clearColors,
@@ -698,7 +701,7 @@ internal fun ComfySingleLineButton(
         destructive -> StatusError
         else -> colors.content
     }
-    Button(
+    EtaButton(
         onClick = onClick,
         enabled = enabled,
         style = style,

@@ -43,6 +43,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaProgress
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.screens.manga.MangaReaderActivity
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -145,7 +146,7 @@ internal fun MangaPrimaryReadPill(
             imageVector = EtaIcons.Play,
             contentDescription = null,
             tint = pillFg,
-            modifier = Modifier.size(if (compact) 17.dp else 18.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
         )
         Spacer(modifier = Modifier.width(5.dp))
         EtaText(
@@ -380,7 +381,7 @@ internal fun MangaDetailPosterCard(
                         imageVector = EtaIcons.Info,
                         contentDescription = null,
                         tint = onSurface.copy(alpha = 0.82f),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                     )
                     EtaText(
                         text = stringResource(R.string.manga_card_work_info),

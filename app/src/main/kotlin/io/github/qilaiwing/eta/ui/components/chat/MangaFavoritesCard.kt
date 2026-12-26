@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
@@ -206,7 +207,7 @@ internal fun MangaFavoritesCardHost(
                     imageVector = EtaIcons.Folder,
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(EtaIconSizes.Inline),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     EtaText(
@@ -282,7 +283,7 @@ internal fun MangaFavoritesCardHost(
                             imageVector = EtaIcons.Error2,
                             contentDescription = null,
                             tint = StatusError,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                         )
                         EtaText(
                             text = activeErr,

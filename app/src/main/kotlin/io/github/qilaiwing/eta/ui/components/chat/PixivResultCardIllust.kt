@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
@@ -141,7 +142,7 @@ internal fun PixivSingleIllustCardBody(
                             imageVector = EtaIcons.Error2,
                             contentDescription = null,
                             tint = EtaTheme.colors.onSurfaceVariantSummary,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(EtaIconSizes.Standard),
                         )
                         EtaText(
                             text = stringResource(R.string.pixiv_card_load_failed),
@@ -172,7 +173,7 @@ internal fun PixivSingleIllustCardBody(
                             imageVector = EtaIcons.Palette,
                             contentDescription = null,
                             tint = EtaTheme.colors.onSurfaceVariantSummary,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(EtaIconSizes.Standard),
                         )
                     }
                 }

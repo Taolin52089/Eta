@@ -28,6 +28,7 @@ import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
@@ -62,7 +63,7 @@ internal fun MangaErrorCard(
                 imageVector = EtaIcons.Error2,
                 contentDescription = null,
                 tint = StatusError,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
             )
             EtaText(
                 text = stringResource(R.string.manga_card_error_title),
@@ -89,7 +90,7 @@ internal fun MangaErrorCard(
                 imageVector = EtaIcons.Settings,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
             )
             EtaText(
                 text = stringResource(R.string.manga_card_open_settings),
@@ -129,7 +130,7 @@ internal fun MangaLoginRequiredCard(
                 imageVector = EtaIcons.Lock,
                 contentDescription = null,
                 tint = StatusWarning,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
             )
             EtaText(
                 text = stringResource(R.string.manga_card_login_required_title),
@@ -157,7 +158,7 @@ internal fun MangaLoginRequiredCard(
                 imageVector = EtaIcons.Login,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
             )
             EtaText(
                 text = stringResource(R.string.manga_card_go_login),
@@ -224,7 +225,7 @@ internal fun MangaFavoriteResultCard(
                 },
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
             )
         }
         Column(
@@ -281,7 +282,7 @@ internal fun MangaCheckinCard(
                 imageVector = EtaIcons.EventAvailable,
                 contentDescription = null,
                 tint = badgeColor,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(EtaIconSizes.Inline),
             )
         }
         Column(

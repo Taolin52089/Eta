@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -308,7 +309,7 @@ private fun KeyCap(
                 contentDescription = null,
                 tint = content,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(EtaIconSizes.ListAction)
                     .rotate(iconRotation),
             )
             label != null -> EtaText(

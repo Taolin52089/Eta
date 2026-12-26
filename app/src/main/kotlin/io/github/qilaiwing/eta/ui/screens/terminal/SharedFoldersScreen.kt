@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.etaSurface
 
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
@@ -234,7 +235,7 @@ internal fun SharedFoldersScreen(
                                 EtaIcon(
                                     imageVector = EtaIcons.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(EtaIconSizes.ListAction),
                                     tint = EtaTheme.colors.onSurfaceVariantActions,
                                 )
                             }
@@ -268,7 +269,7 @@ internal fun SharedFoldersScreen(
                                 EtaIcon(
                                     imageVector = EtaIcons.Close1,
                                     contentDescription = stringResource(R.string.action_close),
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Inline),
                                     tint = EtaTheme.colors.onSurfaceVariantActions,
                                 )
                             }
@@ -343,7 +344,7 @@ private fun SharedFolderRow(
                 imageVector = startIcon,
                 contentDescription = null,
                 tint = startIconTint,
-                modifier = Modifier.padding(end = 10.dp).size(20.dp),
+                modifier = Modifier.padding(end = 10.dp).size(EtaIconSizes.ListAction),
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -578,7 +579,7 @@ private fun PickerRow(label: String, onClick: () -> Unit) {
         EtaIcon(
             imageVector = EtaIcons.Folder,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
             tint = EtaTheme.colors.primary,
         )
         EtaText(

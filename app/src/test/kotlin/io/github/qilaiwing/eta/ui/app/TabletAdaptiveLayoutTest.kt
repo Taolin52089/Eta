@@ -154,7 +154,6 @@ class TabletAdaptiveLayoutTest {
                         paneState = rememberConversationPaneState(initialOpen = false),
                         backHandlerEnabled = true,
                         onSearchChange = {},
-                        onNewConversation = {},
                         onConversationSelected = { selectedConversationId = it },
                         onConversationTogglePin = {},
                         onConversationRename = {},

@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.characters
 
 import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
 import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.etaSurface
@@ -124,6 +125,7 @@ internal fun CharacterEditorScreen(
                         minHeight = 36.dp,
                     ) {
                         EtaIcon(
+                            modifier = Modifier.size(EtaIconSizes.Standard),
                             imageVector = EtaIcons.Close1,
                             contentDescription = stringResource(R.string.character_greeting_remove),
                             tint = EtaTheme.colors.onSurfaceVariantSummary,

@@ -48,6 +48,8 @@ import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.config.Prefs
+import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
+import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.PageBottomSpacer
 import io.github.qilaiwing.eta.ui.components.PageScaffold
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
@@ -260,56 +262,13 @@ private fun ToolCategoryFilterStrip(
         }
     }
 
-    val colors = EtaTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        chips.forEach { (key, label) ->
-            val selected = key == selectedGroupId
-            val bg = if (selected) colors.primary else colors.surfaceContainer
-            val fg = if (selected) colors.onPrimary else colors.onSurfaceVariantSummary
-            val source = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 32.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(bg)
-                    .then(
-                        if (selected) {
-                            Modifier
-                        } else {
-                            Modifier.border(
-                                width = 0.5.dp,
-                                color = colors.outline.copy(alpha = 0.28f),
-                                shape = RoundedCornerShape(18.dp),
-                            )
-                        },
-                    )
-                    .selectable(
-                        selected = selected,
-                        interactionSource = source,
-                        indication = null,
-                        enabled = true,
-                        role = Role.Tab,
-                        onClick = { onSelectGroup(key) },
-                    )
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    kind = CouiTextKind.ItemValue,
-                    color = fg,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
+    val items = chips.map { (key, label) -> EtaChipTabItem(key = key, label = label) }
+    EtaChipTabRow(
+        items = items,
+        selectedKey = selectedGroupId,
+        onSelectedKeyChange = { key -> onSelectGroup(key as String) },
+        modifier = Modifier.padding(vertical = 2.dp),
+    )
 }
 
 @Composable

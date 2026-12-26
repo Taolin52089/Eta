@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
@@ -123,7 +124,6 @@ class ConversationPanePanelTest {
         var composedQuery by mutableStateOf("")
         var composedAttention by mutableStateOf(true)
 
-        var newChatCount = 0
         var selectedConversation: String? = null
         var modelsClicks = 0
         var scheduledTasksClicks = 0
@@ -143,7 +143,6 @@ class ConversationPanePanelTest {
                         onSearchChange = { query ->
                             paneState = paneState.copy(searchQuery = query)
                         },
-                        onNewConversation = { newChatCount++ },
                         onConversationSelected = { selectedConversation = it },
                         onConversationTogglePin = {},
                         onConversationRename = {},
@@ -162,6 +161,7 @@ class ConversationPanePanelTest {
 
             val modelsLabel = activity.getString(R.string.conversation_dock_models)
             val scheduledLabel = activity.getString(R.string.route_scheduled_tasks)
+            val newConversationLabel = activity.getString(R.string.action_new_conversation)
             for (theme in listOf(AppearanceThemeMode.LIGHT, AppearanceThemeMode.DARK)) {
                 appearance = AppearanceSettings(themeMode = theme)
                 pumpFrames(activity, frameClock)
@@ -179,20 +179,22 @@ class ConversationPanePanelTest {
                     "Expected conversation title for $theme",
                     allTexts.any { it == "你好，你是谁呀" },
                 )
+                assertFalse(
+                    "Pane top bar new conversation button should be removed for $theme: $allTexts",
+                    allTexts.any { it == newConversationLabel },
+                )
             }
 
-            // 切回浅色验证快捷入口、底栏与新建按钮交互
+            // 切回浅色验证快捷入口、底栏与列表项交互
             appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)
             pumpFrames(activity, frameClock)
 
-            clickByLabel(activity, activity.getString(R.string.action_new_conversation))
             clickByLabel(activity, modelsLabel)
             clickByLabel(activity, scheduledLabel)
             clickByLabel(activity, activity.getString(R.string.conversation_permission_attention))
             clickByLabel(activity, activity.getString(R.string.route_settings))
             clickByLabel(activity, "置顶系统调试")
 
-            assertEquals(1, newChatCount)
             assertEquals(1, modelsClicks)
             assertEquals(1, scheduledTasksClicks)
             assertEquals(1, permissionsClicks)
@@ -227,15 +229,13 @@ class ConversationPanePanelTest {
                 restoredTexts.any { it == scheduledLabel },
             )
 
-            // 深色模式下同样验证新建对话、快捷入口与底栏圆形按钮点击
+            // 深色模式下同样验证快捷入口与底栏圆形按钮点击
             appearance = AppearanceSettings(themeMode = AppearanceThemeMode.DARK)
             pumpFrames(activity, frameClock)
-            clickByLabel(activity, activity.getString(R.string.action_new_conversation))
             clickByLabel(activity, modelsLabel)
             clickByLabel(activity, scheduledLabel)
             clickByLabel(activity, activity.getString(R.string.route_permissions))
             clickByLabel(activity, activity.getString(R.string.route_settings))
-            assertEquals(2, newChatCount)
             assertEquals(2, modelsClicks)
             assertEquals(2, scheduledTasksClicks)
             assertEquals(2, permissionsClicks)
@@ -283,7 +283,6 @@ class ConversationPanePanelTest {
                         paneState = rememberConversationPaneState(initialOpen = true),
                         backHandlerEnabled = true,
                         onSearchChange = {},
-                        onNewConversation = {},
                         onConversationSelected = {},
                         onConversationTogglePin = {},
                         onConversationRename = {},
@@ -362,7 +361,6 @@ class ConversationPanePanelTest {
                         paneState = rememberConversationPaneState(initialOpen = true),
                         backHandlerEnabled = true,
                         onSearchChange = {},
-                        onNewConversation = {},
                         onConversationSelected = {},
                         onConversationTogglePin = {},
                         onConversationRename = {},
@@ -441,7 +439,6 @@ class ConversationPanePanelTest {
                         paneState = paneController,
                         backHandlerEnabled = true,
                         onSearchChange = { query -> paneState = paneState.copy(searchQuery = query) },
-                        onNewConversation = {},
                         onConversationSelected = {},
                         onConversationTogglePin = {},
                         onConversationRename = {},
@@ -490,8 +487,14 @@ class ConversationPanePanelTest {
 
             assertEquals("Query should clear on cancel", "", paneState.searchQuery)
             val restoredTexts = collectAllTexts(activity)
-            assertTrue("Permissions button should return after cancel", restoredTexts.any { it == permissionsLabel })
-            assertTrue("Settings button should return after cancel", restoredTexts.any { it == settingsLabel })
+            assertTrue(
+                "Permissions button should return after cancel: $restoredTexts",
+                restoredTexts.any { it == permissionsLabel },
+            )
+            assertTrue(
+                "Settings button should return after cancel: $restoredTexts",
+                restoredTexts.any { it == settingsLabel },
+            )
 
             // 再次展开并用系统返回收起：返回优先关闭搜索，不关闭侧栏
             val searchInputAgain = collectActivitySemanticsNodes(activity).first { node ->
@@ -504,8 +507,14 @@ class ConversationPanePanelTest {
 
             assertTrue("Back while searching should not dismiss side pane", paneController.isOpen)
             val afterBackTexts = collectAllTexts(activity)
-            assertTrue("Permissions button should return after back", afterBackTexts.any { it == permissionsLabel })
-            assertTrue("Settings button should return after back", afterBackTexts.any { it == settingsLabel })
+            assertTrue(
+                "Permissions button should return after back: $afterBackTexts",
+                afterBackTexts.any { it == permissionsLabel },
+            )
+            assertTrue(
+                "Settings button should return after back: $afterBackTexts",
+                afterBackTexts.any { it == settingsLabel },
+            )
 
             assertEquals(0, permissionsClicks)
             assertEquals(0, settingsClicks)
@@ -516,6 +525,117 @@ class ConversationPanePanelTest {
             controller.pause().stop().destroy()
             ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
         }
+    }
+
+    @Test
+    fun sidePaneSearchShowsQueryTextAndClickableClearButton() = withPaneTest {
+            activity, frameClock, scope, recomposer ->
+        val allConversations = listOf(
+            conversationSummary("conv-1", "周末计划", FIXED_NOW_MILLIS - 10_000L),
+            conversationSummary("conv-2", "咖啡记录", FIXED_NOW_MILLIS - 20_000L),
+        )
+        var paneState by mutableStateOf(
+            ConversationPaneUiState(
+                conversations = allConversations,
+                selectedConversationId = "conv-1",
+                searchQuery = "",
+            ),
+        )
+        mountPaneForTest(
+            activity = activity,
+            frameClock = frameClock,
+            scope = scope,
+            recomposer = recomposer,
+            state = { paneState },
+            onSearchChange = { rawQuery ->
+                val query = rawQuery.trim()
+                paneState = paneState.copy(
+                    searchQuery = rawQuery,
+                    conversations = if (query.isBlank()) {
+                        allConversations
+                    } else {
+                        allConversations.filter { it.title.contains(query) || it.preview.contains(query) }
+                    },
+                )
+            },
+        )
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        val placeholder = activity.getString(R.string.conversation_search_hint)
+        val clearDescription = activity.getString(R.string.page_clear_84fcd7)
+        val cancelLabel = activity.getString(R.string.action_cancel)
+
+        // 收起态仅显示占位符，空查询时不渲染清除按钮。
+        val collapsedTexts = collectAllTexts(activity)
+        assertTrue("Expected placeholder before search: $collapsedTexts", collapsedTexts.contains(placeholder))
+        assertTrue(
+            "Clear button must stay hidden for empty query",
+            collectActivitySemanticsNodes(activity).none { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(clearDescription)
+            },
+        )
+
+        // 无障碍点击输入框展开搜索。
+        val collapsedField = collectActivitySemanticsNodes(activity).first { node ->
+            node.config.contains(SemanticsActions.SetText)
+        }
+        assertEquals(true, collapsedField.config[SemanticsActions.OnClick].action?.invoke())
+        repeat(8) { pumpFrames(activity, frameClock) }
+        assertTrue(
+            "Cancel button should appear when expanded",
+            collectAllTexts(activity).contains(cancelLabel),
+        )
+
+        // 输入查询：输入节点暴露真实文本、占位符隐藏、列表按查询过滤。
+        val expandedField = collectActivitySemanticsNodes(activity).first { node ->
+            node.config.contains(SemanticsActions.SetText)
+        }
+        assertEquals(
+            true,
+            expandedField.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("咖啡")),
+        )
+        repeat(6) { pumpFrames(activity, frameClock) }
+        assertEquals("咖啡", paneState.searchQuery)
+
+        val queryField = collectActivitySemanticsNodes(activity).first { node ->
+            node.config.contains(SemanticsActions.SetText)
+        }
+        assertEquals(
+            "Search field must expose the typed query text",
+            "咖啡",
+            queryField.config.getOrNull(SemanticsProperties.EditableText)?.text,
+        )
+        assertTrue(
+            "Search query text must be laid out with non-zero bounds: ${queryField.boundsInWindow}",
+            queryField.boundsInWindow.width > 0f && queryField.boundsInWindow.height > 0f,
+        )
+        val filteredTexts = collectAllTexts(activity)
+        assertFalse("Placeholder must hide once query is non-empty: $filteredTexts", filteredTexts.contains(placeholder))
+        assertTrue("Filtered result should remain visible: $filteredTexts", filteredTexts.contains("咖啡记录"))
+        assertFalse("Non-matching conversation should be filtered out: $filteredTexts", filteredTexts.contains("周末计划"))
+
+        // SearchBoxClear 必须可见、 bounds 非 0 且可点击清空。
+        val clearNode = collectActivitySemanticsNodes(activity).firstOrNull { node ->
+            node.config.contains(SemanticsActions.OnClick) &&
+                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == clearDescription }
+        } ?: error("Expected clickable clear button with description '$clearDescription'")
+        assertTrue(
+            "Clear button must have non-zero bounds (not clipped): ${clearNode.boundsInWindow}",
+            clearNode.boundsInWindow.width > 0f && clearNode.boundsInWindow.height > 0f,
+        )
+        assertEquals(true, clearNode.config[SemanticsActions.OnClick].action?.invoke())
+        repeat(6) { pumpFrames(activity, frameClock) }
+
+        assertEquals("Clear button must reset query", "", paneState.searchQuery)
+        val clearedField = collectActivitySemanticsNodes(activity).first { node ->
+            node.config.contains(SemanticsActions.SetText)
+        }
+        assertEquals("", clearedField.config.getOrNull(SemanticsProperties.EditableText)?.text)
+        val restoredTexts = collectAllTexts(activity)
+        assertTrue("Placeholder should return after clearing: $restoredTexts", restoredTexts.contains(placeholder))
+        assertTrue("All conversations should reappear after clearing: $restoredTexts", restoredTexts.contains("周末计划"))
+        assertTrue(restoredTexts.contains("咖啡记录"))
+        assertTrue("Search should stay expanded after clearing", restoredTexts.contains(cancelLabel))
     }
 
     @Test
@@ -562,7 +682,6 @@ class ConversationPanePanelTest {
                         paneState = paneController,
                         backHandlerEnabled = true,
                         onSearchChange = {},
-                        onNewConversation = {},
                         onConversationSelected = {},
                         onConversationTogglePin = {},
                         onConversationRename = {},
@@ -643,7 +762,7 @@ class ConversationPanePanelTest {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = controller.get()
         val frameClock = BroadcastFrameClock()
-        val recomposeScope = CoroutineScope(SupervisorJob() + frameClock)
+        val recomposeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + frameClock)
         val recomposer = Recomposer(recomposeScope.coroutineContext)
 
         val conversations = listOf(
@@ -694,7 +813,6 @@ class ConversationPanePanelTest {
                         paneState = rememberConversationPaneState(initialOpen = true),
                         backHandlerEnabled = true,
                         onSearchChange = {},
-                        onNewConversation = {},
                         onConversationSelected = { selectedConversationId = it },
                         onConversationTogglePin = {},
                         onConversationRename = {},
@@ -748,15 +866,21 @@ class ConversationPanePanelTest {
             clickByLabel(activity, activity.getString(R.string.action_multi_select))
             repeat(10) { pumpFrames(activity, frameClock) }
             clickByLabel(activity, activity.getString(R.string.project_move_batch_action))
-            repeat(4) { pumpFrames(activity, frameClock) }
+            repeat(10) { pumpFrames(activity, frameClock) }
             assertEquals(listOf("conv-plain"), batchMovedIds)
 
             // 搜索态下项目内对话应当可见并带出项目名
             paneState = paneState.copy(searchQuery = "项目")
-            repeat(6) { pumpFrames(activity, frameClock) }
+            repeat(12) { pumpFrames(activity, frameClock) }
             val searchTexts = collectAllTexts(activity)
-            assertTrue("Project chat must appear in search results", searchTexts.contains("项目内开发讨论"))
-            assertTrue("Project label must appear in search results", searchTexts.contains("Eta 客户端"))
+            assertTrue(
+                "Project chat must appear in search results: $searchTexts",
+                searchTexts.contains("项目内开发讨论"),
+            )
+            assertTrue(
+                "Project label must appear in search results: $searchTexts",
+                searchTexts.contains("Eta 客户端"),
+            )
         } finally {
             recomposer.cancel()
             recomposeScope.cancel()
@@ -1146,9 +1270,9 @@ class ConversationPanePanelTest {
         state: () -> ConversationPaneUiState,
         nowMillis: Long = FIXED_NOW_MILLIS,
         timeZone: TimeZone = FIXED_TIME_ZONE,
-        onNewConversation: () -> Unit = {},
         onConversationSelected: (String) -> Unit = {},
         onConversationsDelete: (List<ConversationSummaryUi>, () -> Unit) -> Unit = { _, _ -> },
+        onSearchChange: (String) -> Unit = {},
     ) {
         mountWithDeterministicRecomposer(activity, scope, recomposer) {
             AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
@@ -1156,8 +1280,7 @@ class ConversationPanePanelTest {
                     state = state(),
                     paneState = rememberConversationPaneState(initialOpen = true),
                     backHandlerEnabled = true,
-                    onSearchChange = {},
-                    onNewConversation = onNewConversation,
+                    onSearchChange = onSearchChange,
                     onConversationSelected = onConversationSelected,
                     onConversationTogglePin = {},
                     onConversationRename = {},

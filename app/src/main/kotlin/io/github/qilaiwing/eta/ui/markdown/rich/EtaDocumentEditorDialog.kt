@@ -48,6 +48,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.chat.shell.FlatCircleIconButton
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.EditorialLineHeightStyle
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
@@ -132,7 +133,7 @@ internal fun EtaDocumentEditorDialog(
                     EtaIcon(
                         imageVector = EtaIcons.Close1,
                         contentDescription = null,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = palette.textPrimary,
                     )
                 }
@@ -174,7 +175,7 @@ internal fun EtaDocumentEditorDialog(
                         EtaIcon(
                             imageVector = EtaIcons.Undo,
                             contentDescription = stringResource(R.string.rich_doc_undo),
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(EtaIconSizes.Inline),
                             tint = if (canUndo) palette.textPrimary else palette.disabledForeground,
                         )
                     }
@@ -194,7 +195,7 @@ internal fun EtaDocumentEditorDialog(
                         EtaIcon(
                             imageVector = EtaIcons.Forward,
                             contentDescription = stringResource(R.string.rich_doc_redo),
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(EtaIconSizes.Inline),
                             tint = if (canRedo) palette.textPrimary else palette.disabledForeground,
                         )
                     }
@@ -211,7 +212,7 @@ internal fun EtaDocumentEditorDialog(
                             contentDescription = stringResource(
                                 if (isEditing) R.string.rich_doc_mode_read else R.string.rich_doc_mode_edit,
                             ),
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(EtaIconSizes.Inline),
                             tint = EtaTheme.colors.primary,
                         )
                     }
@@ -231,7 +232,7 @@ internal fun EtaDocumentEditorDialog(
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.copy_code,
                         ),
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = if (copied) EtaTheme.colors.primary else palette.textPrimary,
                     )
                 }
@@ -341,7 +342,7 @@ internal fun EtaDocumentEditorDialog(
                         EtaIcon(
                             imageVector = EtaIcons.Reset,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                             tint = palette.textSecondary,
                         )
                         EtaText(
@@ -376,7 +377,7 @@ internal fun EtaDocumentEditorDialog(
                         EtaIcon(
                             imageVector = EtaIcons.Ai,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                             tint = palette.accentForeground,
                         )
                         EtaText(

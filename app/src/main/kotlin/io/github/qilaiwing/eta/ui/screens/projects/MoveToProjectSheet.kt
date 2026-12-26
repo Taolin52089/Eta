@@ -31,6 +31,7 @@ import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -69,7 +70,7 @@ internal fun MoveToProjectSheet(
                     EtaIcon(
                         imageVector = EtaIcons.AddFolder,
                         contentDescription = null,
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = colors.primary,
                     )
                 },
@@ -84,7 +85,7 @@ internal fun MoveToProjectSheet(
                         EtaIcon(
                             imageVector = EtaIcons.Remove2,
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(EtaIconSizes.ListAction),
                             tint = colors.onSurfaceVariantSummary,
                         )
                     },
@@ -105,7 +106,7 @@ internal fun MoveToProjectSheet(
                             EtaIcon(
                                 imageVector = EtaIcons.Folder,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(EtaIconSizes.ListAction),
                                 tint = if (isCurrent) colors.primary else colors.onSurface.copy(alpha = 0.82f),
                             )
                         },
@@ -123,7 +124,7 @@ internal fun MoveToProjectSheet(
                                 EtaIcon(
                                     imageVector = EtaIcons.Ok,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Inline),
                                     tint = colors.primary,
                                 )
                             }

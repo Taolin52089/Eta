@@ -33,6 +33,7 @@ import io.github.qilaiwing.eta.agent.tool.AgentToolCapabilities
 import io.github.qilaiwing.eta.agent.tool.RootRequirement
 import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
@@ -130,7 +131,7 @@ internal fun ToolSwitchRow(
                         EtaIcon(
                             imageVector = EtaIcons.ChevronForward,
                             contentDescription = null,
-                            modifier = Modifier.size(12.dp),
+                            modifier = Modifier.size(EtaIconSizes.Meta),
                             tint = colors.primary,
                         )
                     }
@@ -149,7 +150,7 @@ internal fun ToolSwitchRow(
                     EtaIcon(
                         imageVector = EtaIcons.Info,
                         contentDescription = stringResource(R.string.ui_description_named, tool.title),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = colors.onSurfaceVariantActions,
                     )
                 }

@@ -3,6 +3,7 @@ package io.github.qilaiwing.eta.ui.components.chat
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.content.ActivityNotFoundException
@@ -77,7 +78,7 @@ internal fun MessageSourcesPill(
         EtaIcon(
             imageVector = EtaIcons.GlobalVpn,
             contentDescription = null,
-            modifier = Modifier.size(13.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = contentTint,
         )
         EtaText(
@@ -94,7 +95,7 @@ internal fun MessageSourcesPill(
         EtaIcon(
             imageVector = EtaIcons.ChevronForward,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(EtaIconSizes.Meta),
             tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
@@ -224,7 +225,7 @@ private fun MessageSourceRow(
             contentDescription = stringResource(R.string.chat_sources_open_desc),
             modifier = Modifier
                 .padding(top = 3.dp)
-                .size(15.dp),
+                .size(EtaIconSizes.Meta),
             tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }

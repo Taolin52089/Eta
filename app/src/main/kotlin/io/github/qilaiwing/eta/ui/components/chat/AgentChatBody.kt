@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -1180,7 +1181,7 @@ internal fun AgentConversationMessages(
                     EtaIcon(
                         imageVector = EtaIcons.ArrowDown,
                         contentDescription = stringResource(R.string.ui_back_to_bottom_32282e),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = EtaTheme.colors.onSurface.copy(alpha = 0.85f),
                     )
                 }
@@ -1867,7 +1868,7 @@ private fun SuggestionCard(
             EtaIcon(
                 imageVector = (item.icon),
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.primary,
             )
         }

@@ -24,6 +24,7 @@ import io.github.qilaiwing.eta.data.model.ProviderSetting
 import io.github.qilaiwing.eta.data.provider.ProviderSourceRegistry
 import io.github.qilaiwing.eta.ui.components.providerBrandLogoRes as sharedProviderBrandLogoRes
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -100,7 +101,7 @@ internal fun ProviderIcon(
         EtaIcon(
             imageVector = EtaIcons.Router,
             contentDescription = null,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(EtaIconSizes.ListAction),
             tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }

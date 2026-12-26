@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlinx.coroutines.delay
@@ -109,7 +110,7 @@ internal fun MermaidPreviewCard(
             EtaIcon(
                 imageVector = EtaIcons.AccountTree,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.primary,
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -144,7 +145,7 @@ internal fun MermaidPreviewCard(
                     contentDescription = stringResource(
                         if (showSource) R.string.rich_mermaid_view_diagram else R.string.rich_mermaid_view_source,
                     ),
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = style.secondaryColor,
                 )
             }
@@ -160,7 +161,7 @@ internal fun MermaidPreviewCard(
                 EtaIcon(
                     imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                     contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.copy_code),
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = if (copied) EtaTheme.colors.primary else style.secondaryColor,
                 )
             }
@@ -173,7 +174,7 @@ internal fun MermaidPreviewCard(
                     EtaIcon(
                         imageVector = EtaIcons.OpenInFull,
                         contentDescription = stringResource(R.string.rich_mermaid_open_fullscreen),
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(EtaIconSizes.Meta),
                         tint = EtaTheme.colors.primary,
                     )
                 }
@@ -261,7 +262,7 @@ internal fun MermaidPreviewCard(
                                 EtaIcon(
                                     imageVector = EtaIcons.OpenInFull,
                                     contentDescription = null,
-                                    modifier = Modifier.size(12.dp),
+                                    modifier = Modifier.size(EtaIconSizes.Meta),
                                     tint = EtaTheme.colors.primary,
                                 )
                                 EtaText(
@@ -386,7 +387,7 @@ private fun MermaidFailedBody(
             EtaIcon(
                 imageVector = EtaIcons.Warning,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.error,
             )
             EtaText(
@@ -425,7 +426,7 @@ private fun MermaidFailedBody(
             EtaIcon(
                 imageVector = EtaIcons.Code,
                 contentDescription = null,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = EtaTheme.colors.primary,
             )
             EtaText(

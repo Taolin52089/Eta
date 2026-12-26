@@ -60,6 +60,7 @@ import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
 import io.github.qilaiwing.eta.ui.components.chat.DECK_DEFAULT_PAGE_SIZE
 import io.github.qilaiwing.eta.ui.components.chat.DeckPageControls
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
@@ -215,7 +216,7 @@ internal fun EtaImageDeckCard(
                 imageVector = EtaIcons.Search,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
             )
             Column(modifier = Modifier.weight(1f)) {
                 EtaText(

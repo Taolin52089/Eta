@@ -49,6 +49,7 @@ import io.github.qilaiwing.eta.agent.browser.BrowserViewportMode
 import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -111,7 +112,7 @@ internal fun BrowserAddressBar(
             EtaIcon(
                 imageVector = if (snapshot.url.startsWith("https://")) EtaIcons.Lock else EtaIcons.GlobalVpn,
                 contentDescription = null,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = colors.onSurfaceVariantSummary,
             )
             Spacer(Modifier.width(8.dp))
@@ -224,7 +225,7 @@ private fun BrowserRefreshButton(
             EtaIcon(
                 imageVector = if (isLoading) EtaIcons.Close1 else EtaIcons.Refresh,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = tint,
             )
         }
@@ -292,7 +293,7 @@ private fun BrowserControlButton(
         EtaIcon(
             imageVector = icon,
             contentDescription = description,
-            modifier = iconModifier.size(20.dp),
+            modifier = iconModifier.size(EtaIconSizes.ListAction),
             tint = if (enabled) EtaTheme.colors.onSurface else EtaTheme.colors.disabledOnSecondaryVariant,
         )
     }

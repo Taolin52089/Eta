@@ -2,6 +2,7 @@ package io.github.qilaiwing.eta.ui.screens.terminal
 
 import androidx.compose.ui.unit.IntRect
 import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaMenu
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import kotlin.math.roundToInt
@@ -518,7 +519,7 @@ private fun InputPanel(
                         contentDescription = stringResource(
                             if (stopMode) R.string.terminal_stop else R.string.terminal_send,
                         ),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(EtaIconSizes.Inline),
                         tint = when {
                             stopMode -> colors.error
                             canSend -> colors.onPrimary
@@ -577,7 +578,7 @@ internal fun TerminalPlaceholder(
             EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(EtaIconSizes.Standard),
                 tint = colors.onSurfaceVariantSummary,
             )
         }

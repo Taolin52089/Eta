@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.agent.overlay.ui
+package io.github.qilaiwing.eta.agent.overlay.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -88,6 +88,7 @@ import io.github.qilaiwing.eta.agent.overlay.localizedText
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -839,7 +840,7 @@ private fun CapsuleAction(
         EtaIcon(
             imageVector = icon,
             contentDescription = label,
-            modifier = Modifier.size(17.dp),
+            modifier = Modifier.size(EtaIconSizes.Inline),
             tint = tint,
         )
     }

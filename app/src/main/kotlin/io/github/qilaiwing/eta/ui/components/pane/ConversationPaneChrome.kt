@@ -1,18 +1,16 @@
 package io.github.qilaiwing.eta.ui.components.pane
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +32,9 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.Composable
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -49,8 +50,10 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.LayerOutsets
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
@@ -62,7 +65,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -85,9 +90,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.components.color
 import io.github.qilaiwing.eta.ui.components.label
 import androidx.compose.runtime.getValue
@@ -101,12 +104,11 @@ internal object ConversationPanelMetrics {
     val BottomDockGap = 8.dp
     val DockButtonSize = 44.dp
     val DockIconSize = 20.dp
-    val NewChatIconSize = 19.dp
 
     val ShortcutRowHeight = 48.dp
     val ShortcutCardCornerRadius = 16.dp
-    // MiuixIcons.Symbol 视口四周带安全边距，22.dp 渲染对应约 17.dp 光学主体，匹配 15.5.sp 标题。
-    val ShortcutIconSize = 22.dp
+    // 快捷入口/项目行图标统一使用 EtaIconSizes.ListAction（20dp），与 15.5sp 标题及 48dp 行高协调。
+    val ShortcutIconSize = EtaIconSizes.ListAction
     val ShortcutIconGap = 13.dp
 
     val FirstSectionTopPadding = 18.dp
@@ -186,7 +188,6 @@ private fun PaneBrandHeader(modifier: Modifier = Modifier) {
 @Composable
 internal fun ConversationPaneTopBar(
     containerColor: Color,
-    onNewConversation: () -> Unit,
     modifier: Modifier = Modifier,
     backdropAlpha: (() -> Float)? = null,
     selectionMode: Boolean = false,
@@ -246,9 +247,6 @@ internal fun ConversationPaneTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PaneBrandHeader(modifier = Modifier.weight(1f))
-                    PaneNewChatButton(
-                        onClick = { if (!selectionMode) onNewConversation() },
-                    )
                 }
             }
             if (selectionMode || keepBothBarsMounted) {
@@ -307,7 +305,7 @@ private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarConte
         EtaIcon(
             imageVector = EtaIcons.Close1,
             contentDescription = cancelLabel,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(EtaIconSizes.ListAction),
             tint = colors.onSurface,
         )
     }
@@ -339,28 +337,6 @@ private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarConte
             fontWeight = FontWeight.Medium,
             color = if (allSelected) colors.onSurface else colors.primary,
             maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun PaneNewChatButton(
-    onClick: () -> Unit,
-) {
-    val description = stringResource(R.string.action_new_conversation)
-    val colors = EtaTheme.colors
-    EtaIconButton(
-        onClick = onClick,
-        minWidth = 44.dp,
-        minHeight = 44.dp,
-        backgroundColor = colors.surfaceContainerHigh,
-        cornerRadius = 22.dp,
-    ) {
-        EtaIcon(
-            imageVector = EtaIcons.NewMessage,
-            contentDescription = description,
-            modifier = Modifier.size(28.dp),
-            tint = colors.onSurface,
         )
     }
 }
@@ -405,14 +381,18 @@ internal fun ConversationPaneBottomDock(
     }
 
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
+    // 取消/收起搜索后，取消按钮离场会让 Compose 把焦点恢复回搜索框；忽略这次恢复，避免搜索框被重新展开。
+    var ignoreRestoredFocus by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val setSearchExpanded: (Boolean) -> Unit = { expanded ->
         if (searchExpanded != expanded) {
             searchExpanded = expanded
             if (expanded) {
+                ignoreRestoredFocus = false
                 keyboard?.show()
             } else {
+                ignoreRestoredFocus = true
                 if (query.isNotEmpty()) onSearchChange("")
                 focusManager.clearFocus()
                 keyboard?.hide()
@@ -423,6 +403,7 @@ internal fun ConversationPaneBottomDock(
     LaunchedEffect(isRevealed, selectionMode) {
         if ((!isRevealed || selectionMode) && searchExpanded) {
             searchExpanded = false
+            ignoreRestoredFocus = true
             focusManager.clearFocus()
             keyboard?.hide()
         }
@@ -496,77 +477,124 @@ internal fun ConversationPaneBottomDock(
                             horizontalMargin = ConversationPanelMetrics.PaneHorizontalPadding + 4.dp,
                             buttonGap = ConversationPanelMetrics.BottomDockGap,
                             searchBar = {
-                                val searchState = rememberDraftTextFieldState(query, onSearchChange)
                                 val searchFocusRequester = remember { FocusRequester() }
                                 LaunchedEffect(searchExpanded) {
                                     if (searchExpanded) {
                                         runCatching { searchFocusRequester.requestFocus() }
-                                    } else {
-                                        runCatching { searchFocusRequester.freeFocus() }
                                     }
                                 }
+                                val searchTextStyle = TextStyle(
+                                    color = colors.onSurface,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp,
+                                )
+                                val placeholderTextStyle = TextStyle(
+                                    color = colors.onSurfaceVariantSummary,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp,
+                                )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    TextField(
-                                        state = searchState,
-                                        minLines = 1,
-                                        maxLines = 1,
-                                        title = placeholder,
+                                    Row(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(ConversationPanelMetrics.BottomDockHeight)
-                                            .focusRequester(searchFocusRequester)
-                                            .onFocusChanged { state ->
-                                                if (state.isFocused && !searchExpanded) {
-                                                    setSearchExpanded(true)
-                                                }
-                                            }
                                             .etaSurface(
                                                 color = fallbackBg,
                                                 cornerRadius = ConversationPanelMetrics.BottomDockHeight / 2,
-                                            ),
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                        onKeyboardAction = {
-                                            keyboard?.hide()
-                                            focusManager.clearFocus()
-                                        },
-                                        leading = {
-                                            EtaIcon(
-                                                imageVector = EtaIcons.Search,
-                                                contentDescription = null,
-                                                modifier = Modifier
-                                                    .padding(start = 14.dp, end = 8.dp)
-                                                    .size(20.dp),
-                                                tint = if (searchExpanded) colors.primary else colors.onSurfaceVariantSummary,
                                             )
-                                        },
-                                        trailing = {
-                                            AnimatedVisibility(
-                                                visible = query.isNotEmpty(),
-                                                enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                                                exit = fadeOut() + scaleOut(targetScale = 0.8f),
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .padding(end = 8.dp)
-                                                        .size(28.dp)
-                                                        .clip(CircleShape)
-                                                        .semantics { contentDescription = clearDescription }
-                                                        .clickable(role = Role.Button) { onSearchChange("") },
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    EtaIcon(
-                                                        imageVector = EtaIcons.SearchBoxClear,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(18.dp),
-                                                        tint = colors.onSurfaceVariantActions,
+                                            .pointerInput(Unit) {
+                                                awaitEachGesture {
+                                                    awaitFirstDown(
+                                                        requireUnconsumed = false,
+                                                        pass = PointerEventPass.Initial,
                                                     )
+                                                    // 用户主动点按搜索框时恢复正常展开，不依赖可能被系统恢复的焦点态。
+                                                    ignoreRestoredFocus = false
+                                                    if (!searchExpanded) setSearchExpanded(true)
                                                 }
                                             }
-                                        },
-                                    )
+                                            .padding(start = 14.dp, end = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        EtaIcon(
+                                            imageVector = EtaIcons.Search,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .padding(end = 8.dp)
+                                                .size(EtaIconSizes.ListAction),
+                                            tint = if (searchExpanded) colors.primary else colors.onSurfaceVariantSummary,
+                                        )
+                                        // 44dp 胶囊内直接使用单行 BasicTextField：placeholder 仅在空查询时绘制，
+                                        // 查询文本与清除按钮都参与 Row 布局，避免 COUI TextField 52dp 最小高度/浮动标题裁切。
+                                        BasicTextField(
+                                            value = query,
+                                            onValueChange = onSearchChange,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .focusRequester(searchFocusRequester)
+                                                .semantics {
+                                                    onClick {
+                                                        ignoreRestoredFocus = false
+                                                        if (!searchExpanded) setSearchExpanded(true)
+                                                        true
+                                                    }
+                                                }
+                                                .onFocusChanged { state ->
+                                                    if (state.isFocused && !searchExpanded) {
+                                                        if (ignoreRestoredFocus) {
+                                                            // 取消/收起后的焦点恢复不再重新展开搜索，也不把 IME 带回。
+                                                            keyboard?.hide()
+                                                        } else {
+                                                            setSearchExpanded(true)
+                                                        }
+                                                    }
+                                                },
+                                            singleLine = true,
+                                            textStyle = searchTextStyle,
+                                            cursorBrush = SolidColor(colors.primary),
+                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                            keyboardActions = KeyboardActions(
+                                                onSearch = {
+                                                    keyboard?.hide()
+                                                    focusManager.clearFocus()
+                                                },
+                                            ),
+                                            decorationBox = { innerTextField ->
+                                                Box(contentAlignment = Alignment.CenterStart) {
+                                                    if (query.isEmpty()) {
+                                                        BasicText(
+                                                            text = placeholder,
+                                                            style = placeholderTextStyle,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                    innerTextField()
+                                                }
+                                            },
+                                        )
+                                        if (query.isNotEmpty()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(start = 4.dp)
+                                                    .size(32.dp)
+                                                    .clip(CircleShape)
+                                                    .semantics { contentDescription = clearDescription }
+                                                    .clickable(role = Role.Button) { onSearchChange("") },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                EtaIcon(
+                                                    imageVector = EtaIcons.SearchBoxClear,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(EtaIconSizes.Inline),
+                                                    tint = colors.onSurfaceVariantActions,
+                                                )
+                                            }
+                                        }
+                                    }
                                     if (searchExpanded) {
                                         Box(
                                             modifier = Modifier.padding(
@@ -585,7 +613,7 @@ internal fun ConversationPaneBottomDock(
                                                 EtaIcon(
                                                     imageVector = EtaIcons.Close1,
                                                     contentDescription = cancelText,
-                                                    modifier = Modifier.size(24.dp),
+                                                    modifier = Modifier.size(EtaIconSizes.Standard),
                                                     tint = colors.onSurface,
                                                 )
                                             }
@@ -693,7 +721,7 @@ private fun PaneSelectionBottomBar(
             EtaIcon(
                 imageVector = EtaIcons.MoveFile,
                 contentDescription = null,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = moveContentColor,
             )
             Spacer(Modifier.width(6.dp))
@@ -729,7 +757,7 @@ private fun PaneSelectionBottomBar(
             EtaIcon(
                 imageVector = EtaIcons.Delete,
                 contentDescription = null,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = deleteContentColor,
             )
             Spacer(Modifier.width(6.dp))
@@ -868,7 +896,7 @@ private fun PaneDockCircleButton(
             EtaIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(EtaIconSizes.ListAction),
                 tint = iconTint,
             )
         }

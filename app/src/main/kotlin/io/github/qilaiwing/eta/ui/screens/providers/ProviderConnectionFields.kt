@@ -1,10 +1,11 @@
-﻿package io.github.qilaiwing.eta.ui.screens.providers
+package io.github.qilaiwing.eta.ui.screens.providers
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
@@ -160,6 +162,7 @@ internal fun ProviderConnectionFields(
                 trailingIcon = {
                     EtaIconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
                         EtaIcon(
+                            modifier = Modifier.size(EtaIconSizes.Standard),
                             imageVector = if (apiKeyVisible) EtaIcons.Show else EtaIcons.Hide,
                             contentDescription = apiKeyToggleDescription,
                         )

@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.os.SystemClock
@@ -289,7 +290,7 @@ internal fun BrowserLiveCanvas(
                     EtaIcon(
                         imageVector = EtaIcons.GlobalVpn,
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(EtaIconSizes.ListAction),
                         tint = EtaTheme.colors.outline,
                     )
                 }
@@ -440,7 +441,7 @@ internal fun BrowserMicroLens(
             EtaIcon(
                 imageVector = EtaIcons.GlobalVpn,
                 contentDescription = null,
-                modifier = Modifier.size(11.dp),
+                modifier = Modifier.size(EtaIconSizes.Meta),
                 tint = if (snapshot.isAgentActive) accent else EtaTheme.colors.onSurfaceVariantSummary,
             )
         }

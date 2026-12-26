@@ -50,7 +50,22 @@ import io.github.qilaiwing.eta.data.model.SpeechSettings
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
+import io.github.qilaiwing.eta.ui.components.MicGlyphState
 import io.github.qilaiwing.eta.ui.components.RoleplayChatUi
+import io.github.qilaiwing.eta.ui.components.SpeechDictationGlyphSize
+import io.github.qilaiwing.eta.ui.components.SpeechDictationHoldFillSize
+import io.github.qilaiwing.eta.ui.components.SpeechDictationHoldHaloMaxSize
+import io.github.qilaiwing.eta.ui.components.SpeechDictationPressScale
+import io.github.qilaiwing.eta.ui.components.SpeechDictationRecognizingContainerSize
+import io.github.qilaiwing.eta.ui.components.SpeechDictationRecognizingRingSize
+import io.github.qilaiwing.eta.ui.components.SpeechDictationSlotSize
+import io.github.qilaiwing.eta.ui.components.SpeechDictationTapContainerSize
+import io.github.qilaiwing.eta.ui.components.speechDictationGlyphState
+import io.github.qilaiwing.eta.ui.components.speechDictationGlyphTint
+import io.github.qilaiwing.eta.ui.components.speechDictationHoldFillDiameterDp
+import io.github.qilaiwing.eta.ui.components.speechDictationHoldHaloOuterDiameterDp
+import io.github.qilaiwing.eta.ui.components.speechDictationPressedScale
+import io.github.qilaiwing.eta.ui.components.speechDictationTapContainerDiameterDp
 import io.github.qilaiwing.eta.ui.coui.ComposeTestHarness
 import io.github.qilaiwing.eta.ui.layout.MaxChatContentWidth
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
@@ -169,9 +184,16 @@ class AgentChatInputBarCouiTest {
         assertTrue("placeholder should render when draft is empty", harness.hasText("自定义占位"))
         val speechDesc = context.getString(R.string.speech_dictation)
         val sendDesc = context.getString(R.string.chat_send)
-        assertNotNull("empty draft with recognition enabled shows voice primary", harness.byDescription(speechDesc))
+        val speechNode = harness.byDescription(speechDesc)
+        assertNotNull("empty draft with recognition enabled shows voice primary", speechNode)
         assertNull("empty draft must not show send", harness.byDescription(sendDesc))
         assertEquals("speech primary must expose a single accessible node", 1, harness.nodes().count { it.description() == speechDesc })
+        val density = context.resources.displayMetrics.density
+        assertEquals("speech primary hit area fills the 48dp slot", 48f * density, speechNode!!.boundsInRoot.width, 1.5f)
+        assertEquals("speech primary hit area fills the 48dp slot", 48f * density, speechNode.boundsInRoot.height, 1.5f)
+        val attachNode = harness.byDescription(context.getString(R.string.ui_add_attachment_dba9e8))
+        assertNotNull("leading attachment slot remains available", attachNode)
+        assertEquals("leading action keeps COUI 40dp slot", 40f * density, attachNode!!.boundsInRoot.width, 1.5f)
 
         input = "  第一条消息  "
         syncVersion += 1
@@ -181,6 +203,8 @@ class AgentChatInputBarCouiTest {
         assertNull("text draft hides voice primary", harness.byDescription(speechDesc))
         val send = harness.byDescription(sendDesc)!!
         assertNull(harness.disabledOrNull(send))
+        assertEquals("send primary hit area fills the 48dp slot", 48f * density, send.boundsInRoot.width, 1.5f)
+        assertEquals("send primary hit area fills the 48dp slot", 48f * density, send.boundsInRoot.height, 1.5f)
         harness.click(send)
         harness.settle()
         assertEquals(listOf("  第一条消息  "), submitted)
@@ -998,6 +1022,112 @@ class AgentChatInputBarCouiTest {
         assertEquals(0.8f, ChatInputHiddenActionScale, 0.0001f)
         // 真机 COUI 路径与 fallback 共用同一套推导值：16dp 横向 / 28dp 顶部 / 50dp 最小高度。
         assertEquals(ChatInputCapsuleHorizontalMargin, ChatInputAboveCapsuleHorizontalPadding)
+    }
+
+    @Test
+    fun inputActionIconsUnifyAt24DpAndPressFeedbackStaysInsideSlot() {
+        // 24dp 图标体系：Add/Close1/Send/Stop/Mic/Ok 与 COUI MessageInputBar iconSize 一致；上下文环绕 20dp。
+        assertEquals(24.dp, ChatInputActionIconSize)
+        assertEquals(20.dp, ChatInputContextRingSize)
+        assertTrue("context ring stays in the 18–20dp optical band", ChatInputContextRingSize.value in 18f..20f)
+
+        // 普通按压：0.92–0.96 轻微缩放 + 40dp 以内中性圆底，绝不放大、不溢出槽位。
+        assertTrue("pressed scale must be gentle", ChatInputActionPressScale in 0.92f..0.96f)
+        assertEquals(ChatInputActionPressScale, chatInputPressedScale(1f), 0.0001f)
+        assertEquals(1f, chatInputPressedScale(0f), 0.0001f)
+        assertEquals(1f, chatInputPressedScale(-4f), 0.0001f)
+        assertEquals(ChatInputActionPressScale, chatInputPressedScale(4f), 0.0001f)
+        assertEquals(40.dp, ChatInputActionPressFeedbackSize)
+        assertTrue(ChatInputActionPressFeedbackSize <= ChatInputLeadingActionSize)
+        assertTrue(ChatInputActionPressFeedbackSize <= ChatCapsuleActionSize)
+        assertEquals(40f, chatInputPressFeedbackDiameterDp(1f), 0.0001f)
+        assertTrue(chatInputPressFeedbackDiameterDp(0f) < 40f)
+        assertTrue(chatInputPressFeedbackDiameterDp(1f) <= ChatCapsuleActionSize.value)
+        assertEquals(0.08f, ChatInputActionPressFeedbackAlpha, 0.0001f)
+        assertEquals(90, ChatInputActionPressDownMillis)
+
+        // COUI 禁用态 38% 不透明度。
+        val base = Color(0xFF112233)
+        val disabled = chatInputDisabledTint(base)
+        assertEquals(0.38f, disabled.alpha, 0.01f)
+        assertEquals(base.red, disabled.red, 0.0001f)
+        assertEquals(base.green, disabled.green, 0.0001f)
+        assertEquals(base.blue, disabled.blue, 0.0001f)
+
+        // 语音按钮与相邻操作图标共用 48dp 槽位 / 24dp glyph 体系，内部视觉全部 ≤ 槽位。
+        assertEquals(ChatCapsuleActionSize, SpeechDictationSlotSize)
+        assertEquals(ChatInputActionIconSize, SpeechDictationGlyphSize)
+        assertEquals(40.dp, SpeechDictationHoldFillSize)
+        assertEquals(42.dp, SpeechDictationHoldHaloMaxSize)
+        assertTrue(SpeechDictationHoldHaloMaxSize <= SpeechDictationSlotSize)
+        assertEquals(40.dp, SpeechDictationTapContainerSize)
+        assertTrue(SpeechDictationTapContainerSize <= SpeechDictationSlotSize)
+        assertTrue(SpeechDictationRecognizingContainerSize <= SpeechDictationSlotSize)
+        assertTrue(SpeechDictationRecognizingRingSize <= SpeechDictationSlotSize)
+        assertEquals(0.94f, SpeechDictationPressScale, 0.0001f)
+        assertEquals(0.94f, speechDictationPressedScale(1f), 0.0001f)
+        assertEquals(40f, speechDictationHoldFillDiameterDp(1f, 0f), 0.0001f)
+        assertEquals(42f, speechDictationHoldHaloOuterDiameterDp(1f, 1f, 1f, 0f), 0.0001f)
+        assertEquals(40f, speechDictationTapContainerDiameterDp(1f), 0.0001f)
+
+        // 轻点/按住/取消/识别中状态映射：按住取消 > 按住说话 > 识别中 > 轻点完成 > 空闲。
+        assertEquals(MicGlyphState.HOLD_CANCEL, speechDictationGlyphState(true, true, false, false))
+        assertEquals(MicGlyphState.HOLD_TALKING, speechDictationGlyphState(true, false, false, false))
+        assertEquals(MicGlyphState.RECOGNIZING, speechDictationGlyphState(false, false, true, false))
+        assertEquals(MicGlyphState.TAP_FINISH, speechDictationGlyphState(false, false, false, true))
+        assertEquals(MicGlyphState.IDLE, speechDictationGlyphState(false, false, false, false))
+        val primary = Color(0xFF3482FF)
+        val onPrimary = Color(0xFFFFFFFF)
+        val content = Color(0xFF202020)
+        assertEquals(primary, speechDictationGlyphTint(MicGlyphState.TAP_FINISH, content, primary, onPrimary, true))
+        assertEquals(onPrimary, speechDictationGlyphTint(MicGlyphState.HOLD_TALKING, content, primary, onPrimary, true))
+        assertEquals(0.56f, speechDictationGlyphTint(MicGlyphState.RECOGNIZING, content, primary, onPrimary, true).alpha, 0.01f)
+    }
+
+    @Test
+    fun slotPressVisualObserversDoNotBlockFallbackTouchClicksOrDuplicateNodes() = withHarness { harness ->
+        setSpeechRecognition(false)
+        val submitted = mutableListOf<String>()
+        harness.setContent {
+            AgentChatInputBar(
+                input = "按住看看",
+                isCompacting = false,
+                contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
+                showContextUsage = false,
+                isStreaming = false,
+                pendingImages = emptyList(),
+                pendingFileReferences = emptyList(),
+                isEditingMessage = false,
+                editHasLaterTurns = false,
+                preserveFollowingMessages = false,
+                onCompactContext = {},
+                canCompactContext = false,
+                onSubmit = submitted::add,
+                onStop = {},
+                onAttachImage = {},
+                onRemoveImage = {},
+                onAttachFiles = {},
+                onAttachFolder = {},
+                onAttachFilePath = {},
+                onRemoveFileReference = {},
+                onCancelMessageEdit = {},
+            )
+        }
+        harness.settle()
+        val sendDesc = context.getString(R.string.chat_send)
+        val sendNode = harness.byDescription(sendDesc)
+        assertNotNull("draft text exposes send primary", sendNode)
+        assertEquals("overlay press observer must not add accessible nodes", 1, harness.nodes().count { it.description() == sendDesc })
+        val center = sendNode!!.boundsInRoot.center
+        val downTime = SystemClock.uptimeMillis()
+        harness.dispatchTouch(MotionEvent.ACTION_DOWN, downTime, center.x, center.y)
+        // 在按压反馈（缩放 0.94 + 40dp 圆底）动画进行中抬手，点击仍须由 fallback 透明槽位正常触发。
+        harness.advanceTime(112L)
+        harness.dispatchTouch(MotionEvent.ACTION_UP, downTime, center.x, center.y)
+        harness.settle()
+        assertEquals(listOf("按住看看"), submitted)
+        assertEquals("", harness.editableText())
+        assertNull("clearing draft hides send after touch submit", harness.byDescription(sendDesc))
     }
 
     @Test

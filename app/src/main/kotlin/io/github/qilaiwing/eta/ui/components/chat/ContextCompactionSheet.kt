@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.background
@@ -214,7 +215,7 @@ internal fun ContextCompactionMarker(
                 imageVector = EtaIcons.Compress,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(12.5.dp)
+                    .size(EtaIconSizes.Meta)
                     .graphicsLayer(alpha = if (running) pulseAlpha else 1f),
                 tint = iconTint,
             )
@@ -231,7 +232,7 @@ internal fun ContextCompactionMarker(
                 EtaIcon(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = stringResource(R.string.compaction_view_summary_desc),
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = colors.onSurfaceVariantActions,
                 )
             }
@@ -381,7 +382,7 @@ private fun ContextCompactionSheetHeader(
                 EtaIcon(
                     imageVector = (if (copied) EtaIcons.Ok else EtaIcons.Copy),
                     contentDescription = null,
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(EtaIconSizes.Meta),
                     tint = if (copied) colors.primary else colors.onSurfaceSecondary,
                 )
                 EtaText(
