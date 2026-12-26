@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="extension_hub_title">异次元</string>
-    <string name="extension_hub_hero_subtitle">独立漫画与画廊空间</string>
+    <string name="extension_hub_title">Magic Room</string>
+    <string name="extension_hub_hero_subtitle">原生应用插件管理中心</string>
     <string name="extension_hub_manga_title">禁漫阅读器</string>
-    <string name="extension_hub_pixiv_title">Pixiv 浏览器</string>
+    <string name="extension_hub_pixiv_title">Pixiv 画廊</string>
 
     <string name="dimension_deck_prev_page">上一页</string>
     <string name="dimension_deck_next_page">下一页</string>

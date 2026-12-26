@@ -6,13 +6,18 @@ import android.webkit.CookieManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.runtime.Composable
@@ -24,10 +29,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -42,16 +50,18 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivImageQuality
 import io.github.qilaiwing.eta.agent.pixiv.PixivPkce
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
 import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.layout.Item
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
+import com.itos.coui.textfield.TextField
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.screens.browser.AgentBrowserActivity
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
@@ -60,10 +70,11 @@ import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
-import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
-import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import java.util.Locale
@@ -265,28 +276,35 @@ internal fun PixivSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    SecureTextField(
+                    val tokenLabel = stringResource(R.string.pixiv_settings_token_hint)
+                    TextField(
                         state = tokenState,
-                        label = stringResource(R.string.pixiv_settings_token_hint),
-                        visible = tokenVisible,
+                        title = tokenLabel,
                         enabled = !tokenSubmitting,
-                        trailingIcon = {
-                            EtaIconButton(
-                                onClick = { tokenVisible = !tokenVisible },
-                                enabled = !tokenSubmitting,
-                            ) {
-                                EtaIcon(
-                                    imageVector = if (tokenVisible) {
-                                        EtaIcons.Hide
-                                    } else {
-                                        EtaIcons.Show
-                                    },
-                                    contentDescription = null,
-                                    tint = EtaTheme.colors.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(EtaIconSizes.ListAction),
-                                )
-                            }
+                        minLines = 1,
+                        maxLines = 1,
+                        keyboardOptions = PixivSecretKeyboardOptions,
+                        outputTransformation = if (tokenVisible) {
+                            null
+                        } else {
+                            PixivSecretMaskOutputTransformation
                         },
+                        trailing = {
+                            PixivSecretVisibilityButton(
+                                visible = tokenVisible,
+                                enabled = !tokenSubmitting,
+                                showDescription = stringResource(R.string.page_show_71b677),
+                                hideDescription = stringResource(R.string.page_hide_bb0e7e),
+                                onToggle = { tokenVisible = !tokenVisible },
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = tokenLabel
+                                password()
+                                this[SemanticsProperties.IsPasswordObfuscated] = !tokenVisible
+                            },
                     )
                     tokenError?.let { err ->
                         EtaText(
@@ -410,7 +428,7 @@ internal fun PixivSettingsScreen(
                     }
                 }
 
-                EtaDivider()
+                PixivSettingsDivider()
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_login_webview_title),
                     summary = stringResource(R.string.pixiv_settings_login_webview_summary),
@@ -442,7 +460,7 @@ internal fun PixivSettingsScreen(
                     },
                 )
 
-                EtaDivider()
+                PixivSettingsDivider()
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_login_token_title),
                     summary = stringResource(R.string.pixiv_settings_login_token_summary),
@@ -477,7 +495,7 @@ internal fun PixivSettingsScreen(
                     else -> stringResource(R.string.pixiv_settings_test_idle)
                 }
 
-                EtaDivider()
+                PixivSettingsDivider()
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_test_title),
                     summary = testSummary,
@@ -508,7 +526,7 @@ internal fun PixivSettingsScreen(
                 )
 
                 if (acc != null) {
-                    EtaDivider()
+                    PixivSettingsDivider()
                     PixivSettingsRow(
                         title = stringResource(R.string.pixiv_settings_logout_title),
                         summary = stringResource(R.string.pixiv_settings_logout_summary),
@@ -523,7 +541,7 @@ internal fun PixivSettingsScreen(
         // 3. 内容与浏览偏好
         item(key = "section_preferences") {
             EtaSettingsGroup(title = stringResource(R.string.pixiv_settings_group_preferences)) {
-                EtaSwitchItem(
+                PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_hide_r18_title),
                     summary = stringResource(R.string.pixiv_settings_hide_r18_summary),
                     icon = EtaIcons.Shield,
@@ -538,7 +556,7 @@ internal fun PixivSettingsScreen(
                     stringResource(R.string.pixiv_settings_quality_original),
                 )
                 val qualityIndex = if (config.imageQuality == PixivImageQuality.ORIGINAL) 1 else 0
-                EtaDivider()
+                PixivSettingsDivider()
                 EtaDropdownPreference(
                     title = stringResource(R.string.pixiv_settings_quality_title),
                     items = qualityOptions.map { EtaDropdownItem(text = it) },
@@ -555,7 +573,7 @@ internal fun PixivSettingsScreen(
                     stringResource(R.string.pixiv_settings_restrict_public),
                 )
                 val restrictIndex = if (config.bookmarkRestrict == PixivBookmarkRestrict.PUBLIC) 1 else 0
-                EtaDivider()
+                PixivSettingsDivider()
                 EtaDropdownPreference(
                     title = stringResource(R.string.pixiv_settings_restrict_title),
                     items = restrictOptions.map { EtaDropdownItem(text = it) },
@@ -597,7 +615,7 @@ internal fun PixivSettingsScreen(
                     },
                 )
 
-                EtaDivider()
+                PixivSettingsDivider()
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_cache_clear_title),
                     summary = stringResource(
@@ -642,20 +660,38 @@ internal fun clearPixivDomainCookies() {
     }
 }
 
+/**
+ * 与 COUI `Item` 分隔线缩进对齐（divider 默认 startIndent 16dp + 40dp = 56dp = 16dp 行内边距 + 24dp 图标 + 16dp 图标间距）。
+ */
+@Composable
+private fun PixivSettingsDivider() {
+    EtaDivider(modifier = Modifier.padding(start = 40.dp))
+}
+
 @Composable
 private fun PixivSettingsLeadingIcon(
     imageVector: ImageVector,
     tint: Color = Color.Unspecified,
+    enabled: Boolean = true,
 ) {
     val colors = EtaTheme.colors
     EtaIcon(
         imageVector = imageVector,
         contentDescription = null,
-        tint = tint.takeIf { it.isSpecified } ?: colors.onSurfaceVariantActions,
-        modifier = Modifier.padding(end = 12.dp).size(EtaIconSizes.ListAction),
+        tint = when {
+            !enabled -> colors.disabledOnSurface
+            tint.isSpecified -> tint
+            else -> colors.onSurfaceVariantActions
+        },
+        modifier = Modifier.size(EtaIconSizes.Standard),
     )
 }
 
+/**
+ * Pixiv 设置页统一样式行：Switch、Dropdown（通过 startAction）与普通点击行均使用 COUI `Item` 的
+ * 24dp icon 槽 + 24dp `EtaIconSizes.Standard` 图标（不叠加额外 end padding），保证三组行的图标大小、
+ * 左边缘 x 坐标、垂直居中与右侧 Chevron/Switch 整列一致。
+ */
 @Composable
 private fun PixivSettingsRow(
     title: String,
@@ -663,45 +699,39 @@ private fun PixivSettingsRow(
     summary: String? = null,
     iconTint: Color = Color.Unspecified,
     enabled: Boolean = true,
+    checked: Boolean? = null,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val dark = CouiTheme.isDark
     val colors = EtaTheme.colors
-    val resolvedTint = iconTint.takeIf { it.isSpecified }
-        ?: if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface
+    val rowClick: (() -> Unit)? = when {
+        !enabled -> null
+        checked != null && onCheckedChange != null -> ({ onCheckedChange(checked) })
+        else -> onClick
+    }
     Item(
         modifier = Modifier.fillMaxWidth(),
         icon = {
-            EtaIcon(
+            PixivSettingsLeadingIcon(
                 imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(EtaIconSizes.ListAction),
-                tint = resolvedTint,
+                tint = iconTint,
+                enabled = enabled,
             )
         },
-        title = {
-            CouiText(
-                text = title,
-                kind = CouiTextKind.ItemTitle,
-                color = if (enabled) colors.onSurface else colors.disabledOnSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
+        title = { EtaItemTitle(text = title, enabled = enabled) },
         summary = summary?.takeIf { it.isNotBlank() }?.let { text ->
-            {
-                CouiText(
-                    text = text,
-                    kind = CouiTextKind.ItemSummary,
-                    color = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            { EtaItemSummary(text = text, enabled = enabled, maxLines = 3) }
         },
         trailing = {
-            if (onClick != null) {
-                EtaIcon(
+            when {
+                checked != null && onCheckedChange != null -> EtaSwitch(
+                    checked = checked,
+                    onCheckedChange = { next -> if (enabled) onCheckedChange(next) },
+                    enabled = enabled,
+                    dark = dark,
+                )
+                onClick != null -> EtaIcon(
                     imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
                     modifier = Modifier.size(EtaIconSizes.Inline),
@@ -709,10 +739,55 @@ private fun PixivSettingsRow(
                 )
             }
         },
-        onClick = if (enabled) onClick else null,
+        onClick = rowClick,
         enabled = enabled,
         dark = dark,
     )
+}
+
+private val PixivSecretKeyboardOptions = KeyboardOptions(
+    autoCorrectEnabled = false,
+    keyboardType = KeyboardType.Ascii,
+)
+
+/**
+ * 密钥显隐切换：20dp 图标与 20dp 高的点击容器不会撑高 COUI `TextField` 单行输入行，
+ * 保持对话框内输入框高度与 COUI 原生 52dp 最小高度 + 浮动标题布局一致。
+ */
+@Composable
+private fun PixivSecretVisibilityButton(
+    visible: Boolean,
+    enabled: Boolean,
+    showDescription: String,
+    hideDescription: String,
+    onToggle: () -> Unit,
+) {
+    val colors = EtaTheme.colors
+    val description = if (visible) hideDescription else showDescription
+    Box(
+        modifier = Modifier
+            .size(width = 36.dp, height = EtaIconSizes.ListAction)
+            .clip(RoundedCornerShape(50))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onToggle)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        EtaIcon(
+            imageVector = if (visible) EtaIcons.Hide else EtaIcons.Show,
+            contentDescription = null,
+            tint = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
+            modifier = Modifier.size(EtaIconSizes.ListAction),
+        )
+    }
+}
+
+private val PixivSecretMaskOutputTransformation = object : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        val count = length
+        if (count > 0) {
+            replace(0, count, "•".repeat(count))
+        }
+    }
 }
 
 private fun formatBytes(bytes: Long): String {

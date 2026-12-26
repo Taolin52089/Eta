@@ -8,8 +8,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal interface MangaDataSource {
@@ -43,7 +49,7 @@ internal interface MangaDataSource {
         order: MangaFavoriteOrder = MangaFavoriteOrder.FAVORITED,
     ): MangaFavoritesPage = throw MangaException(
         MangaErrorCode.AUTH_REQUIRED,
-        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号",
+        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号",
     )
 
     suspend fun setFavorite(
@@ -51,12 +57,12 @@ internal interface MangaDataSource {
         desiredAdded: Boolean,
     ): MangaFavoriteMutationResult = throw MangaException(
         MangaErrorCode.AUTH_REQUIRED,
-        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号",
+        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号",
     )
 
     suspend fun createFavoriteFolder(folderName: String): MangaFolderMutationResult = throw MangaException(
         MangaErrorCode.AUTH_REQUIRED,
-        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号",
+        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号",
     )
 
     suspend fun moveFavoriteToFolder(
@@ -64,17 +70,17 @@ internal interface MangaDataSource {
         folderId: String,
     ): MangaFolderMutationResult = throw MangaException(
         MangaErrorCode.AUTH_REQUIRED,
-        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号",
+        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号",
     )
 
     suspend fun deleteFavoriteFolder(folderId: String): MangaFolderMutationResult = throw MangaException(
         MangaErrorCode.AUTH_REQUIRED,
-        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号",
+        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号",
     )
 
     suspend fun dailyCheckin(): MangaCheckinResult = throw MangaException(
         MangaErrorCode.AUTH_REQUIRED,
-        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号",
+        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号",
     )
 }
 
@@ -96,6 +102,19 @@ internal class MangaRepository(
     private val sessionSyncLock = Any()
     private val proactiveRefreshInFlight = AtomicBoolean(false)
     private val lastProactiveAttemptMs = AtomicLong(0L)
+    private val verificationMutex = Mutex()
+    private val verificationFlightLock = Any()
+    private var verificationFlight: CompletableDeferred<Boolean>? = null
+    private val lastSessionVerifyAttemptMs = AtomicLong(0L)
+    private val lastSessionVerifySuccessMs = AtomicLong(0L)
+
+    private val _sessionValidatingFlow = MutableStateFlow(false)
+    /** 静默会话校验是否进行中（期间 UI 保留当前账号卡，不闪成未登录）。 */
+    val sessionValidatingFlow: StateFlow<Boolean> = _sessionValidatingFlow.asStateFlow()
+
+    private val _sessionNoticeFlow = MutableStateFlow<String?>(null)
+    /** 换域/跨节点恢复原因记录（诊断与状态提示，不含任何凭据）。 */
+    val sessionNoticeFlow: StateFlow<String?> = _sessionNoticeFlow.asStateFlow()
 
     override val batchPager: MangaBatchPager = MangaBatchPager(this)
 
@@ -113,8 +132,11 @@ internal class MangaRepository(
                 cookieJar?.clearAuthenticatedAvs()
                 null
             } else {
-                if (cookieJar != null && !cookieJar.hasAuthenticatedSession()) {
-                    cookieJar.setAuthenticatedAvs(session.avsCookie)
+                if (cookieJar != null) {
+                    // 确保内存 CookieJar 的认证 AVS 与加密 Vault 当前会话严格一致（含冷启动与换域恢复）
+                    if (cookieJar.currentAuthenticatedAvs() != session.avsCookie) {
+                        cookieJar.setAuthenticatedAvs(session.avsCookie)
+                    }
                     if (session.companionCookies.isNotEmpty()) {
                         cookieJar.restoreCompanionCookies(
                             cookies = session.companionCookies,
@@ -131,9 +153,9 @@ internal class MangaRepository(
         if (snapshot == null) {
             val expired = accountStore.currentAccount()?.expired == true
             val msg = if (expired) {
-                "禁漫登录状态已过期，请前往「设置 → 异次元 → 禁漫阅读器」重新登录"
+                "禁漫登录状态已过期，请前往「设置 → Magic Room → 禁漫阅读器」重新登录"
             } else {
-                "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号"
+                "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号"
             }
             throw MangaException(MangaErrorCode.AUTH_REQUIRED, msg)
         }
@@ -263,10 +285,179 @@ internal class MangaRepository(
                 )
             }
         } catch (e: MangaException) {
-            if (e.code == MangaErrorCode.AUTH_REQUIRED) {
-                handleConfirmedAuthRequired(active.epoch)
+            if (e.code == MangaErrorCode.AUTH_REQUIRED && accountStore.currentEpoch() == active.epoch) {
+                // 单次业务 401 / 换域失败绝不直接判死：交由受控权威域 + 跨可信域校验裁决
+                verifySessionNow(force = true)
+                val nowAccount = accountStore.currentAccount()
+                if (nowAccount == null || nowAccount.expired || accountStore.currentEpoch() != active.epoch) {
+                    throw e
+                }
+                // 会话经复核仍然有效：向调用方返回非 AUTH_REQUIRED 的节点故障，避免工具/UI 误导用户重新登录
+                throw MangaException(
+                    MangaErrorCode.DOMAIN_UNAVAILABLE,
+                    "当前节点会话暂未同步，登录仍然有效，请稍后重试",
+                    e,
+                )
             }
             throw e
+        }
+    }
+
+    /**
+     * 会话统一校验入口（供设置页 ON_RESUME 静默校验、手动刷新、登录后确认与业务复核共用）。
+     *
+     * 特性：
+     * - Single-flight：`Mutex` 合并并发校验，且锁内二次节流检查，杜绝并发风暴；
+     * - 节流：成功后 [MangaSessionPolicy.VERIFY_THROTTLE_MS]（5 分钟）内非强制请求直接跳过；
+     *   不可判定失败后经 60s 冷却再试，不刷爆接口；
+     * - 三态结果：`Valid` 原地按 epoch 轮换 AVS/资料/伴随 Cookie（必要时从过期标记恢复为已登录）；
+     *   `ConfirmedExpired` 仅将公开状态标为过期（加密 Vault 保留凭据，显式退出才删除）；
+     *   `Inconclusive`（超时/5xx/WAF/解析异常）完全不改动登录态。
+     *
+     * 返回当前会话是否处于有效（非过期）状态。
+     */
+    suspend fun verifySessionNow(force: Boolean = false): Boolean {
+        if (accountStore.lastLoadFailure == MangaVaultLoadFailure.TRANSIENT_KEYSTORE_ERROR) {
+            synchronized(sessionSyncLock) { accountStore.retryReloadFromDisk() }
+        }
+        val initial = accountStore.storedSessionSnapshot() ?: return false
+        if (
+            MangaSessionPolicy.isWithinThrottle(
+                nowMs = clockMs(),
+                lastAttemptMs = lastSessionVerifyAttemptMs.get(),
+                lastSuccessMs = lastSessionVerifySuccessMs.get(),
+                force = force,
+            )
+        ) {
+            return !initial.account.expired
+        }
+
+        val flight: CompletableDeferred<Boolean>
+        val owner: Boolean
+        synchronized(verificationFlightLock) {
+            val active = verificationFlight
+            if (active != null) {
+                flight = active
+                owner = false
+            } else {
+                val created = CompletableDeferred<Boolean>()
+                verificationFlight = created
+                flight = created
+                owner = true
+            }
+        }
+        if (!owner) {
+            // Single-flight：并发校验（含 force）合并到同一在途任务，避免并发风暴与重复轮换 AVS
+            return flight.await()
+        }
+        return try {
+            val result = runSessionVerification(force)
+            flight.complete(result)
+            result
+        } catch (t: Throwable) {
+            flight.completeExceptionally(t)
+            throw t
+        } finally {
+            synchronized(verificationFlightLock) {
+                if (verificationFlight === flight) verificationFlight = null
+            }
+        }
+    }
+
+    private suspend fun runSessionVerification(force: Boolean): Boolean {
+        return verificationMutex.withLock {
+            if (accountStore.lastLoadFailure == MangaVaultLoadFailure.TRANSIENT_KEYSTORE_ERROR) {
+                synchronized(sessionSyncLock) { accountStore.retryReloadFromDisk() }
+            }
+            val stored = accountStore.storedSessionSnapshot() ?: return@withLock false
+            if (
+                MangaSessionPolicy.isWithinThrottle(
+                    nowMs = clockMs(),
+                    lastAttemptMs = lastSessionVerifyAttemptMs.get(),
+                    lastSuccessMs = lastSessionVerifySuccessMs.get(),
+                    force = force,
+                )
+            ) {
+                return@withLock !stored.account.expired
+            }
+
+            lastSessionVerifyAttemptMs.set(clockMs())
+            _sessionValidatingFlow.value = true
+            try {
+                syncConfig()
+                when (val verification = client.verifySession(stored)) {
+                    is JmSessionVerification.Valid -> {
+                        val applied = applyVerifiedSession(stored, verification.result)
+                        if (applied) {
+                            lastSessionVerifySuccessMs.set(clockMs())
+                            _sessionNoticeFlow.value = when {
+                                stored.apiOrigin.isNotBlank() && stored.apiOrigin != verification.result.domain ->
+                                    "已在可信节点 ${verification.result.domain} 恢复会话（原记录域 ${stored.apiOrigin} 已切换或暂不可用）"
+                                stored.account.expired ->
+                                    "已通过服务端验证恢复登录会话（${verification.result.domain}）"
+                                else -> null
+                            }
+                            true
+                        } else {
+                            // 期间发生显式登出或换号：绝不覆盖新状态
+                            accountStore.currentSession() != null
+                        }
+                    }
+                    is JmSessionVerification.ConfirmedExpired -> {
+                        synchronized(sessionSyncLock) {
+                            if (accountStore.currentEpoch() == stored.epoch) {
+                                _sessionNoticeFlow.value = verification.reason
+                                handleConfirmedAuthRequired(stored.epoch)
+                            }
+                        }
+                        false
+                    }
+                    is JmSessionVerification.Inconclusive -> {
+                        // 保留原会话与加密 AVS，不改变 expired 标记
+                        !stored.account.expired
+                    }
+                }
+            } finally {
+                _sessionValidatingFlow.value = false
+            }
+        }
+    }
+
+    private fun applyVerifiedSession(
+        snapshot: MangaSessionSnapshot,
+        result: JmLoginResult,
+    ): Boolean {
+        return synchronized(sessionSyncLock) {
+            if (accountStore.currentEpoch() != snapshot.epoch) return@synchronized false
+            val current = accountStore.currentSession()
+            val currentRotatedConcurrently = current != null &&
+                current.epoch == snapshot.epoch &&
+                current.avsCookie != snapshot.avsCookie
+            val avsToSave = if (currentRotatedConcurrently) current!!.avsCookie else result.avs
+            val originToSave = if (currentRotatedConcurrently) current!!.apiOrigin else result.domain
+            val companionsToSave = if (currentRotatedConcurrently) current!!.companionCookies else result.companionCookies
+            val accepted = accountStore.saveSessionIfEpoch(
+                expectedEpoch = snapshot.epoch,
+                account = result.account,
+                avsCookie = avsToSave,
+                apiOrigin = originToSave,
+                companionCookies = companionsToSave,
+            )
+            if (accepted) {
+                cookieJar?.setAuthenticatedAvs(avsToSave)
+                val cleanedCompanions = accountStore.storedSessionSnapshot()?.companionCookies
+                    ?: companionsToSave
+                if (cleanedCompanions.isNotEmpty()) {
+                    cookieJar?.restoreCompanionCookies(
+                        cookies = cleanedCompanions,
+                        expectedOrigin = originToSave.ifBlank { null },
+                    )
+                }
+                if (originToSave.isNotBlank()) {
+                    client.pinPreferredApiOrigin(originToSave)
+                }
+            }
+            accepted
         }
     }
 
@@ -294,6 +485,9 @@ internal class MangaRepository(
                 )
             }
             client.pinPreferredApiOrigin(savedOrigin.ifBlank { null })
+            _sessionNoticeFlow.value = null
+            lastSessionVerifyAttemptMs.set(clockMs())
+            lastSessionVerifySuccessMs.set(clockMs())
             // Invariant: logout() is the only path calling accountStore.clear() and already bumps epoch.
             if (prev != null && (prev.uid != saved.uid || prev.username != saved.username)) {
                 MangaRuntime.confirmActionStore.clear()
@@ -325,7 +519,16 @@ internal class MangaRepository(
             )
         } catch (e: MangaException) {
             if (e.code == MangaErrorCode.AUTH_REQUIRED && markExpiredOnAuthFailure) {
-                handleConfirmedAuthRequired(snapshot.epoch)
+                verifySessionNow(force = true)
+                val nowAccount = accountStore.currentAccount()
+                if (nowAccount != null && !nowAccount.expired && accountStore.currentEpoch() >= snapshot.epoch) {
+                    if (accountStore.currentEpoch() == snapshot.epoch) return nowAccount
+                    throw e
+                }
+                if (nowAccount?.expired != true) {
+                    // 网络/5xx/WAF 不可判定：不标记过期，也不向用户谎报“登录已过期”
+                    throw MangaException(MangaErrorCode.DOMAIN_UNAVAILABLE, "会话状态暂未确认，请稍后重试", e)
+                }
             }
             throw e
         }
@@ -386,6 +589,9 @@ internal class MangaRepository(
                 accountStore.clear()
                 cookieJar?.clear()
                 client.pinPreferredApiOrigin(null)
+                _sessionNoticeFlow.value = null
+                lastSessionVerifyAttemptMs.set(0L)
+                lastSessionVerifySuccessMs.set(0L)
                 clearMetaCaches()
                 batchPager.clear()
             }

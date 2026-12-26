@@ -113,7 +113,7 @@ class MangaAccountStoreTest {
     }
 
     @Test
-    fun markExpiredWipesAvsCookieWhileRetainingDisplayProfile() {
+    fun markExpiredHidesAvsPubliclyWhileRetainingEncryptedVaultForRecovery() {
         val cipher = XorTestCipher()
         val store = MangaAccountStore(prefs = prefs, cipher = cipher, clockMs = { 1_700_000_000_000L })
         store.saveSession(
@@ -127,11 +127,17 @@ class MangaAccountStoreTest {
         assertNotNull(acc)
         assertTrue(acc!!.expired)
         assertEquals("AronaFan", acc.username)
+        // 公开业务视图立即失效，但加密 Vault 保留 AVS 以便受控验证后恢复，仅显式 clear() 才物理删除
         assertNull(store.currentAvsCookie())
+        val retained = store.storedSessionSnapshot()
+        assertNotNull(retained)
+        assertEquals("avs_live_123", retained!!.avsCookie)
+        assertNotNull(prefs.getString(MangaAccountStore.KEY_ACCOUNT_VAULT, null))
 
         val reloaded = MangaAccountStore(prefs = prefs, cipher = cipher)
         assertTrue(reloaded.currentAccount()!!.expired)
         assertNull(reloaded.currentAvsCookie())
+        assertEquals("avs_live_123", reloaded.storedSessionSnapshot()!!.avsCookie)
     }
 
     @Test
@@ -411,13 +417,19 @@ class MangaAccountStoreTest {
         assertEquals("avs_new_user", store.currentAvsCookie())
         assertFalse(store.currentAccount()!!.expired)
 
-        // 匹配当前 epoch 的 markExpiredIfEpoch 正常生效：清空 apiOrigin 与伴随 Cookie 并递增 epoch
+        // 匹配当前 epoch 的 markExpiredIfEpoch 正常生效：公开业务视图失效并递增 epoch，
+        // 但加密 Vault 内保留 AVS/apiOrigin/伴随 Cookie 供受控验证恢复
         assertTrue(store.markExpiredIfEpoch(newSnap.epoch))
         assertTrue(store.currentAccount()!!.expired)
         assertEquals("", store.currentApiOrigin())
         assertTrue(store.currentCompanionCookies().isEmpty())
         assertNull(store.currentSession())
         assertTrue(store.currentEpoch() > newSnap.epoch)
+        val retainedSnapshot = store.storedSessionSnapshot()
+        assertNotNull(retainedSnapshot)
+        assertEquals("avs_new_user", retainedSnapshot!!.avsCookie)
+        assertEquals(originA, retainedSnapshot.apiOrigin)
+        assertEquals(listOf("shunt"), retainedSnapshot.companionCookies.map { it.name })
 
         // 已过期后再次 markExpiredIfEpoch(currentEpoch) 返回 false（避免重复清理）
         assertFalse(store.markExpiredIfEpoch(store.currentEpoch()))

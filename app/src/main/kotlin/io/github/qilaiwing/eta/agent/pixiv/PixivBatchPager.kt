@@ -89,7 +89,7 @@ internal class PixivBatchPager(
         ) {
             throw PixivException(
                 PixivErrorCode.INVALID_ARGUMENT,
-                "当前已开启「隐藏 R-18 作品」，无法查看 R-18 榜单；如需查看请前往「设置 → 异次元 → Pixiv 浏览器」调整。",
+                "当前已开启「隐藏 R-18 作品」，无法查看 R-18 榜单；如需查看请前往「设置 → Magic Room → Pixiv 画廊」调整。",
             )
         }
 

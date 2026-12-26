@@ -12,7 +12,7 @@ internal fun requireLoggedIn(dataSource: PixivDataSource) {
     val acc = dataSource.currentAccount()
     if (acc == null || acc.expired) {
         val msg = if (acc != null && acc.expired) {
-            "Pixiv 登录已过期，请前往「设置 → 异次元 → Pixiv 浏览器」重新登录。"
+            "Pixiv 登录已过期，请前往「设置 → Magic Room → Pixiv 画廊」重新登录。"
         } else {
             PixivAuthManager.AUTH_REQUIRED_MESSAGE
         }

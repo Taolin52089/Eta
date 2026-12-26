@@ -9,7 +9,7 @@ import org.json.JSONObject
  *
  * 安全红线：
  * - 严禁定义 `login` action 或 `username`/`password`/`cookie` 参数；
- * - 仅在用户在「设置 → 异次元 → 禁漫阅读器」开启总开关且处于主聊天 `OP_CHAT`（非定时任务）时注入。
+ * - 仅在用户在「设置 → Magic Room → 禁漫阅读器」开启总开关且处于主聊天 `OP_CHAT`（非定时任务）时注入。
  */
 internal object MangaToolCatalog {
     const val TOOL_NAME = "jm_manga"
@@ -208,7 +208,7 @@ internal object MangaToolCatalog {
         target.put(
             AgentToolSchema.function(
                 name = TOOL_NAME,
-                description = "搜索禁漫漫画（支持按作者/标签/角色/作品精准检索）、浏览分类与日/周/月排行榜、查看本子详情与章节、渲染原生交互卡片与全屏阅读入口、将漫画打包为 PDF（默认）或 ZIP 下载保存到手机本地 Download/Eta/JMComic/，以及查看/管理已登录禁漫账号的收藏夹与每日签到。调用约束：每次用户请求只调用一次检索或浏览类操作（search / browse / favorites），不要在同一轮内反复更换关键词、scope 或 page 多次调用，原生卡片已内置封面牌堆水平滑切与多批次分页，并支持收藏夹目录切换；仅在用户明确要求查看特定本子或章节时再调用 detail / read。安全护栏：严禁向用户索要或接收禁漫账号、密码或 Cookie；若工具返回需要登录（AUTH_REQUIRED），请直接引导用户前往「设置 → 异次元 → 禁漫阅读器」亲自登录。取消收藏（favorite_action=remove）与删除收藏夹（folder_action=delete）会自动生成确认卡片且不会直接生效，必须等待用户在卡片上点击确认。严禁调用 read_image 读取漫画页，也严禁在回复中输出任何图片 URL、Markdown 图片或伪造链接；所有封面与漫画页面均由客户端原生渲染。",
+                description = "搜索禁漫漫画（支持按作者/标签/角色/作品精准检索）、浏览分类与日/周/月排行榜、查看本子详情与章节、渲染原生交互卡片与全屏阅读入口、将漫画打包为 PDF（默认）或 ZIP 下载保存到手机本地 Download/Eta/JMComic/，以及查看/管理已登录禁漫账号的收藏夹与每日签到。调用约束：每次用户请求只调用一次检索或浏览类操作（search / browse / favorites），不要在同一轮内反复更换关键词、scope 或 page 多次调用，原生卡片已内置封面牌堆水平滑切与多批次分页，并支持收藏夹目录切换；仅在用户明确要求查看特定本子或章节时再调用 detail / read。安全护栏：严禁向用户索要或接收禁漫账号、密码或 Cookie；若工具返回需要登录（AUTH_REQUIRED），请直接引导用户前往「设置 → Magic Room → 禁漫阅读器」亲自登录。取消收藏（favorite_action=remove）与删除收藏夹（folder_action=delete）会自动生成确认卡片且不会直接生效，必须等待用户在卡片上点击确认。严禁调用 read_image 读取漫画页，也严禁在回复中输出任何图片 URL、Markdown 图片或伪造链接；所有封面与漫画页面均由客户端原生渲染。",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put("properties", properties)

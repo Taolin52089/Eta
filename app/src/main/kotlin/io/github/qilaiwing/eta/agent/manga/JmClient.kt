@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Cookie
@@ -21,6 +22,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal data class JmLoginResult(
     val account: MangaAccount,
@@ -64,6 +66,16 @@ internal class JmClient(
     }
     @Volatile
     private var negotiatedVersion: String = JmCrypto.APP_VERSION
+
+    /** 会话受控探针专用客户端：不使用 OkHttp CookieJar 自动拼头，改由调用方按白名单显式构造同源 Cookie 头，防重防漏。 */
+    private val sessionProbeHttpClient: OkHttpClient by lazy {
+        httpClient.newBuilder()
+            .cookieJar(okhttp3.CookieJar.NO_COOKIES)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .retryOnConnectionFailure(false)
+            .build()
+    }
 
     @Volatile
     private var settingInitialized: Boolean = false
@@ -411,6 +423,198 @@ internal class JmClient(
         return result
     }
 
+    /**
+     * 受控会话校验（独立于业务请求重试链）：
+     * - 优先在已登录权威域 `session.apiOrigin` 发起轻量 `POST /login` 空表单探针，必要时跨内置/自定义可信 API 域重试；
+     * - 请求显式携带 AVS 与该 origin 同源匹配的伴随 Cookie，仅发往通过 [JmCookieJar] 白名单的可信 API origin；
+     * - 仅当服务端以 API JSON 明确返回未登录且满足 [MangaSessionPolicy.isConfirmedExpired] 时才返回
+     *   [JmSessionVerification.ConfirmedExpired]；网络/5xx/WAF/超时/解析异常一律返回 [JmSessionVerification.Inconclusive]；
+     * - 校验成功时同步轮换 CookieJar 内 AVS 并持久化候选所需的资料与伴随 Cookie 到返回值。
+     */
+    suspend fun verifySession(session: MangaSessionSnapshot): JmSessionVerification {
+        val candidates = MangaSessionPolicy.candidateOrigins(
+            authoritativeOrigin = session.apiOrigin,
+            poolOrigins = apiPool.knownOrigins(),
+            isTrustedOrigin = ::isSessionProbeOriginTrusted,
+        )
+        if (candidates.isEmpty()) {
+            return JmSessionVerification.Inconclusive(
+                MangaException(MangaErrorCode.DOMAIN_UNAVAILABLE, "没有可用于校验会话的可信 API 域"),
+            )
+        }
+
+        val explicitRejects = LinkedHashSet<String>()
+        var inconclusiveCount = 0
+        var lastError: MangaException? = null
+
+        for (origin in candidates) {
+            val originUrl = origin.toHttpUrlOrNull() ?: continue
+            val cookieHeader = buildSessionProbeCookieHeader(originUrl, session)
+            val ts = timestampSecProvider()
+            val headers = JmCrypto.buildHeaders(ts, negotiatedVersion, JmCrypto.APP_TOKEN_SECRET)
+            val reqBuilder = Request.Builder()
+                .url("$origin/login")
+                .post(FormBody.Builder().build())
+                .header("User-Agent", MOBILE_USER_AGENT)
+            headers.forEach { (k, v) -> reqBuilder.header(k, v) }
+            if (cookieHeader.isNotEmpty()) {
+                reqBuilder.header("Cookie", cookieHeader)
+            }
+
+            try {
+                val resp = executeStringRequestWithCookies(
+                    client = sessionProbeHttpClient,
+                    request = reqBuilder.build(),
+                )
+                val code = resp.code
+                val body = resp.body
+                val isJson = body.trimStart().startsWith("{")
+                if (code in 200..299 && isJson) {
+                    val parsed = runCatching {
+                        JmProtocol.parseLogin(
+                            rawBody = body,
+                            timestampSec = ts,
+                            fallbackAvs = resp.avs ?: session.avsCookie,
+                            candidateSecrets = candidateDataSecrets,
+                        )
+                    }
+                    val failure = parsed.exceptionOrNull()
+                    if (parsed.isSuccess) {
+                        val (account, avs) = parsed.getOrThrow()
+                        val mergedCompanions = mergeSessionProbeCompanions(session, origin, resp.cookies)
+                        apiPool.reportSuccess(origin)
+                        // CookieJar 的 AVS/伴随 Cookie 更新与首选域钉选由仓库在 epoch 校验通过后统一执行，
+                        // 避免在途校验跨越显式登出/换号时污染新会话的内存 CookieJar 或域名池。
+                        return JmSessionVerification.Valid(
+                            JmLoginResult(
+                                account = account,
+                                avs = avs,
+                                domain = origin,
+                                companionCookies = mergedCompanions,
+                            ),
+                        )
+                    }
+                    if (failure is MangaException && failure.code == MangaErrorCode.AUTH_REQUIRED) {
+                        explicitRejects.add(origin)
+                        apiPool.reportFailure(origin)
+                        lastError = failure
+                        continue
+                    }
+                    inconclusiveCount++
+                    apiPool.reportFailure(origin)
+                    lastError = failure as? MangaException
+                        ?: MangaException(MangaErrorCode.PARSE_ERROR, "节点 $origin 会话校验响应解析失败", failure)
+                    continue
+                }
+
+                // 仅 HTTP 401 JSON 或非 3xx/5xx 的明确 JSON 未登录拒绝才计入显式拒绝；
+                // 5xx/3xx 即便响应体带 JSON 错误或类似未登录文案也一律视为不可判定（Inconclusive）。
+                val explicitJsonReject = isJson &&
+                    code !in 300..399 &&
+                    code !in 500..599 &&
+                    (code == 401 || isExplicitJsonAuthRejection(body))
+                if (explicitJsonReject) {
+                    explicitRejects.add(origin)
+                    apiPool.reportFailure(origin)
+                    lastError = MangaException(MangaErrorCode.AUTH_REQUIRED, "节点 $origin 明确返回未登录")
+                } else {
+                    inconclusiveCount++
+                    lastError = MangaException(
+                        if (code in 300..399) MangaErrorCode.HTTP_ERROR else MangaErrorCode.DOMAIN_UNAVAILABLE,
+                        "节点 $origin 会话校验返回无法确认的结果（HTTP $code）",
+                    )
+                    if (code !in 200..299) apiPool.reportFailure(origin)
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: IOException) {
+                inconclusiveCount++
+                apiPool.reportFailure(origin)
+                lastError = mapNetworkException(origin, e)
+            }
+        }
+
+        return if (
+            MangaSessionPolicy.isConfirmedExpired(
+                authoritativeOrigin = session.apiOrigin,
+                explicitRejectingOrigins = explicitRejects,
+                inconclusiveCount = inconclusiveCount,
+            )
+        ) {
+            JmSessionVerification.ConfirmedExpired(
+                rejectingOrigins = explicitRejects.toList(),
+                reason = if (session.apiOrigin.trim() in explicitRejects) {
+                    "权威节点 $session.apiOrigin 确认会话未登录（共 ${explicitRejects.size} 个可信节点拒绝）"
+                } else {
+                    "多个独立可信节点一致确认会话未登录（${explicitRejects.joinToString()}）"
+                },
+            )
+        } else {
+            JmSessionVerification.Inconclusive(
+                lastError ?: MangaException(MangaErrorCode.DOMAIN_UNAVAILABLE, "会话状态暂未确认，请稍后重试"),
+            )
+        }
+    }
+
+    private fun isSessionProbeOriginTrusted(origin: String): Boolean {
+        val normalized = MangaConfig.normalizeOptionalOrigin(origin) ?: return false
+        val url = normalized.toHttpUrlOrNull() ?: return false
+        return isSessionProbeUrlTrusted(url)
+    }
+
+    private fun isSessionProbeUrlTrusted(url: okhttp3.HttpUrl): Boolean =
+        cookieJar?.isTrustedUrl(url) ?: JmCookieJar.isDefaultTrustedApiUrl(url)
+
+    private fun isExplicitJsonAuthRejection(body: String): Boolean {
+        val obj = runCatching { JSONObject(body) }.getOrNull() ?: return false
+        if (obj.optInt("code", -1) == 401) return true
+        val msg = obj.optString("errorMsg").ifBlank { obj.optString("msg") }
+        return JmProtocol.isAuthRequiredMessage(msg)
+    }
+
+    private fun buildSessionProbeCookieHeader(
+        originUrl: okhttp3.HttpUrl,
+        session: MangaSessionSnapshot,
+    ): String {
+        if (!isSessionProbeUrlTrusted(originUrl)) return ""
+        val byName = LinkedHashMap<String, Cookie>()
+        for (stored in session.companionCookies) {
+            if (stored.name.equals(JmCookieJar.AVS_COOKIE_NAME, ignoreCase = true)) continue
+            val built = JmCookieJar.buildOkHttpCookieOrNull(stored) ?: continue
+            if (built.matches(originUrl)) {
+                byName[built.name.lowercase()] = built
+            }
+        }
+        val avsBuilder = Cookie.Builder()
+            .name(JmCookieJar.AVS_COOKIE_NAME)
+            .value(session.avsCookie.trim())
+            .hostOnlyDomain(originUrl.host)
+            .path("/")
+        if (originUrl.isHttps) avsBuilder.secure()
+        byName.remove(JmCookieJar.AVS_COOKIE_NAME.lowercase())
+        byName[JmCookieJar.AVS_COOKIE_NAME.lowercase()] = avsBuilder.build()
+        return byName.values.joinToString("; ") { "${it.name}=${it.value}" }
+    }
+
+    private fun mergeSessionProbeCompanions(
+        session: MangaSessionSnapshot,
+        origin: String,
+        responseCookies: List<Cookie>,
+    ): List<MangaStoredCookie> {
+        val originUrl = origin.toHttpUrlOrNull() ?: return emptyList()
+        val combined = ArrayList<Cookie>()
+        for (stored in session.companionCookies) {
+            val built = JmCookieJar.buildOkHttpCookieOrNull(stored) ?: continue
+            if (built.matches(originUrl)) combined.add(built)
+        }
+        combined.addAll(responseCookies)
+        return JmCookieJar.extractCompanionCookiesFromOkHttp(
+            origin = origin,
+            cookies = combined,
+            isTrustedUrl = ::isSessionProbeUrlTrusted,
+        )
+    }
+
     suspend fun fetchFavorites(
         page: Int = 1,
         folderId: String = "0",
@@ -745,7 +949,7 @@ internal class JmClient(
                         jsonAuthRequiredCount += 1
                         val authErr = MangaException(
                             MangaErrorCode.AUTH_REQUIRED,
-                            "禁漫登录状态已过期，请前往「设置 → 异次元 → 禁漫阅读器」重新登录",
+                            "禁漫登录状态已过期，请前往「设置 → Magic Room → 禁漫阅读器」重新登录",
                         )
                         authRequiredError = authErr
                         lastError = authErr
@@ -848,7 +1052,7 @@ internal class JmClient(
         if (jsonAuthRequiredCount > 0) {
             val confirmedAuthErr = authRequiredError ?: MangaException(
                 MangaErrorCode.AUTH_REQUIRED,
-                "禁漫登录状态已过期，请前往「设置 → 异次元 → 禁漫阅读器」重新登录",
+                "禁漫登录状态已过期，请前往「设置 → Magic Room → 禁漫阅读器」重新登录",
             )
             if (isAuthProbe) {
                 // 探针本身：单候选节点或 >=2 个候选节点确认过期，或者没有其他节点因网络故障未验证，才确认真正过期

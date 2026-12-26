@@ -34,6 +34,7 @@
     <string name="manga_settings_account_login_summary">收藏夾與每日簽到</string>
     <string name="manga_settings_account_expired_title">%1$s（已過期）</string>
     <string name="manga_settings_account_expired_summary">點擊重新登入</string>
+    <string name="manga_settings_account_session_verifying">正在驗證會話…</string>
     <string name="manga_settings_account_profile_summary">Lv.%1$d · %2$d 金幣 · 收藏 %3$d/%4$d</string>
     <string name="manga_settings_account_checkin_title">每日簽到</string>
     <string name="manga_settings_account_checkin_summary">領取今日獎勵</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pixiv_settings_title">Pixiv 浏览器</string>
+    <string name="pixiv_settings_title">Pixiv 画廊</string>
 
     <string name="pixiv_settings_group_account">账号</string>
     <string name="pixiv_settings_account_logged_out">未登录</string>

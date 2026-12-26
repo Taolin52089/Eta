@@ -86,4 +86,32 @@ class JmDomainPoolTest {
         pool.reportFailure("https://d3.example")
         assertEquals("https://d1.example", pool.orderedCandidates().first())
     }
+
+    @Test
+    fun verifiedFallbackPreferredDomainTakesPrecedenceOverMismatchedCustomOverrideUntilCustomChanges() {
+        val pool = JmDomainPool(
+            defaultDomains = listOf("https://d1.example", "https://d2.example"),
+        )
+        pool.setCustomOverride("https://custom.example")
+        assertEquals(listOf("https://custom.example"), pool.orderedCandidates())
+
+        // 受控校验判定自定义域不匹配，回退到已验证默认域 d2
+        pool.setDynamicPreferred("https://d2.example")
+        assertEquals(listOf("https://d2.example"), pool.orderedCandidates())
+
+        // 配置未变化时重复 applyConfig 不清除回退首选
+        pool.setCustomOverride("https://custom.example")
+        assertEquals(listOf("https://d2.example"), pool.orderedCandidates())
+
+        // 用户重新配置自定义域时清除旧首选，改用新自定义域
+        pool.setCustomOverride("https://custom2.example")
+        assertEquals(listOf("https://custom2.example"), pool.orderedCandidates())
+
+        // 清空自定义域后恢复默认池（重新配置自定义域时已清除旧动态首选，两默认域均可用）
+        pool.setCustomOverride("")
+        assertEquals(
+            setOf("https://d1.example", "https://d2.example"),
+            pool.orderedCandidates().toSet(),
+        )
+    }
 }

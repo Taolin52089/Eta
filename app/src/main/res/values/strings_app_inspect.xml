@@ -66,7 +66,7 @@
     <string name="app_inspect_picker_clear_search">Clear search</string>
     <string name="app_inspect_picker_filter_all">All</string>
     <string name="app_inspect_picker_filter_user">User apps</string>
-    <string name="app_inspect_picker_filter_system">System apps</string>
+    <string name="app_inspect_picker_filter_system">System</string>
     <string name="app_inspect_picker_filter_selected">Selected</string>
     <string name="app_inspect_picker_actions_button">More actions</string>
     <string name="app_inspect_picker_select_all_visible">Select visible</string>

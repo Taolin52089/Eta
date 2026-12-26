@@ -14,7 +14,7 @@ import org.json.JSONObject
 
 /**
  * 执行 `pixiv` 工具调用：
- * 1. 严格校验「设置 → 异次元 → Pixiv 浏览器」总开关；
+ * 1. 严格校验「设置 → Magic Room → Pixiv 画廊」总开关；
  * 2. 显式拦截任何登录/密码/token/cookie 字段与 action，且绝不回显敏感值；
  * 3. 路由 `resolve / search / ranking / illust / artist / related / bookmarks / bookmark / download`；
  * 4. `bookmark(remove)` 严禁直接调用删除接口，强制返回 `CONFIRM_REQUIRED` 确认卡片；
@@ -53,7 +53,7 @@ internal class PixivToolExecutor(
             return failure(
                 action = sanitizeActionName(args.optString("action")),
                 code = PixivErrorCode.INVALID_ARGUMENT,
-                message = "安全限制：pixiv 工具不接受凭据或登录参数，请引导用户前往「设置 → 异次元 → Pixiv 浏览器」亲自登录。",
+                message = "安全限制：pixiv 工具不接受凭据或登录参数，请引导用户前往「设置 → Magic Room → Pixiv 画廊」亲自登录。",
             )
         }
 
@@ -62,7 +62,7 @@ internal class PixivToolExecutor(
             return failure(
                 action = PixivActivityPayload.ACTION_SEARCH,
                 code = PixivErrorCode.INVALID_ARGUMENT,
-                message = "安全限制：不允许通过对话工具执行 Pixiv 登录或退出，请前往「设置 → 异次元 → Pixiv 浏览器」操作。",
+                message = "安全限制：不允许通过对话工具执行 Pixiv 登录或退出，请前往「设置 → Magic Room → Pixiv 画廊」操作。",
             )
         }
 
@@ -70,7 +70,7 @@ internal class PixivToolExecutor(
             return failure(
                 action = action.ifEmpty { PixivActivityPayload.ACTION_SEARCH },
                 code = PixivErrorCode.DISABLED,
-                message = "Pixiv 浏览器当前未启用，请先前往「设置 → 异次元 → Pixiv 浏览器」开启总开关。",
+                message = "Pixiv 画廊当前未启用，请先前往「设置 → Magic Room → Pixiv 画廊」开启总开关。",
             )
         }
 

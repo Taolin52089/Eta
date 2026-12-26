@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pixiv_settings_title">Pixiv Browser</string>
+    <string name="pixiv_settings_title">Pixiv Gallery</string>
 
     <string name="pixiv_settings_group_account">Account</string>
     <string name="pixiv_settings_account_logged_out">Not Signed In</string>

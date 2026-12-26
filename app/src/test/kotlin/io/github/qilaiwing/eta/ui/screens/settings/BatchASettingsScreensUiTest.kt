@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,6 +23,7 @@ import io.github.qilaiwing.eta.data.model.AppearancePaletteStyle
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
+import io.github.qilaiwing.eta.ui.coui.ComposeTestHarness
 import io.github.qilaiwing.eta.ui.model.AgentMemoryUiState
 import io.github.qilaiwing.eta.ui.model.AgentSkillsAction
 import io.github.qilaiwing.eta.ui.model.AgentSkillsUiState
@@ -243,13 +245,6 @@ class BatchASettingsScreensUiTest {
 
     @Test
     fun skillsRowToggleEmitsActionThroughCouiItem() {
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
-        val activity = controller.get()
-        val looper = shadowOf(Looper.getMainLooper())
-        val appInfo = activity.applicationInfo
-        val previousLocaleConfig = ReflectionHelpers.getField<Any?>(appInfo, "localeConfigRes")
-        ReflectionHelpers.setField(appInfo, "localeConfigRes", R.xml.locales_config)
-        val actions = mutableListOf<AgentSkillsAction>()
         val state = AgentSkillsUiState(
             isLoading = false,
             skills = listOf(
@@ -262,41 +257,104 @@ class BatchASettingsScreensUiTest {
                     enabled = true,
                     capabilities = emptyList(),
                 ),
+                SkillItemUi(
+                    id = "user-skill",
+                    name = "User Skill",
+                    description = "用户技能描述",
+                    source = "user",
+                    installed = true,
+                    enabled = false,
+                    capabilities = emptyList(),
+                ),
             ),
         )
-        try {
-            activity.setContent {
+        val actions = mutableListOf<AgentSkillsAction>()
+        ComposeTestHarness().use { h ->
+            val closeText = h.activity.getString(R.string.action_close)
+            val deleteText = h.activity.getString(R.string.ui_delete_3755f5)
+            h.setContent {
                 AgentAppTheme(
                     appearance = AppearanceSettings(
                         themeMode = AppearanceThemeMode.LIGHT,
                         monetEnabled = true,
                         accentColor = AppearanceAccentColor.BLUE,
                     ),
+                    provideGlassHost = true,
                 ) {
                     AgentSkillsScreen(state = state, onAction = { actions += it })
                 }
             }
-            looper.idle()
-            measureAndLayoutActivity(activity)
-            looper.idle()
+            h.pump()
 
-            val nodes = collectSemanticsNodes(activity.window.decorView, merged = true)
-            val row = nodes.firstOrNull { node ->
-                node.config.contains(SemanticsActions.OnClick) &&
-                    node.config.getOrNull(SemanticsProperties.Text)
-                        ?.any { it.text == "Demo Skill" } == true
-            }
-            assertTrue("Expected clickable Demo Skill row in merged semantics", row != null)
-            assertEquals(true, row!!.config[SemanticsActions.OnClick].action?.invoke())
-            looper.idle()
-            assertTrue(
-                "Expected ToggleSkill action, got $actions",
-                actions.any { it is AgentSkillsAction.ToggleSkill && it.skillId == "demo-skill" && !it.enabled },
+            // 1) 无三点按钮节点
+            val moreLabel = h.activity.getString(R.string.skills_more_named, "Demo Skill")
+            assertFalse("Skills 行不应保留三点菜单按钮", h.allTexts.contains(moreLabel))
+            assertFalse(
+                h.allNodes.any { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { cd ->
+                        cd.contains("更多操作") || cd.contains("More actions for")
+                    }
+                },
             )
-        } finally {
-            controller.pause().stop().destroy()
-            ReflectionHelpers.setField(appInfo, "localeConfigRes", previousLocaleConfig)
+
+            // 2) 点行只弹说明、不发 ToggleSkill；内置技能无删除；关闭弹窗正常
+            val row = findSkillRowNode(h, "Demo Skill")
+            assertEquals(true, h.onClick(row))
+            h.pump()
+            assertTrue("点行不得发出 ToggleSkill: $actions", actions.filterIsInstance<AgentSkillsAction.ToggleSkill>().isEmpty())
+            assertTrue(h.allTexts.contains("测试技能描述"))
+            assertTrue(h.allTexts.contains(closeText))
+            assertFalse("内置技能说明弹窗不应有删除按钮", h.allTexts.contains(deleteText))
+            h.clickByText(closeText)
+            h.pump()
+            h.settle()
+            assertFalse("关闭后说明弹窗内容应释放", h.allTexts.contains(closeText))
+            assertTrue(actions.isEmpty())
+
+            // 3) 点 Switch 节点只发出一次 ToggleSkill，且不弹说明
+            val switchNode = h.allNodes.firstOrNull { node ->
+                (node.config.getOrNull(SemanticsProperties.Role) == Role.Switch ||
+                    node.config.contains(SemanticsProperties.ToggleableState)) &&
+                    node.config.contains(SemanticsActions.OnClick)
+            }
+            assertTrue("Expected clickable Switch semantics node", switchNode != null)
+            assertTrue("Switch 与行点击语义应独立", switchNode!!.id != row.id)
+            assertEquals(true, h.onClick(switchNode))
+            h.pump()
+            val toggles = actions.filterIsInstance<AgentSkillsAction.ToggleSkill>()
+            assertEquals("点 Switch 应恰好发出一次 ToggleSkill: $actions", 1, toggles.size)
+            assertEquals("demo-skill", toggles.single().skillId)
+            assertFalse(toggles.single().enabled)
+            assertFalse("点开关不得弹出说明弹窗", h.allTexts.contains(closeText))
+
+            // 4) 用户技能删除入口在说明弹窗内，点击后保留原确认删除流程
+            h.onClick(findSkillRowNode(h, "User Skill"))
+            h.pump()
+            assertTrue(h.allTexts.contains(deleteText))
+            h.clickByText(deleteText)
+            h.pump()
+            h.settle()
+            assertTrue("删除前应弹出确认框", h.allTexts.contains(h.activity.getString(R.string.ui_delete_user_skills_f319a9)))
+            assertTrue(actions.none { it is AgentSkillsAction.DeleteSkill })
+            h.clickByText(deleteText)
+            h.pump()
+            assertEquals(1, actions.filterIsInstance<AgentSkillsAction.DeleteSkill>().size)
+            assertEquals(1, actions.filterIsInstance<AgentSkillsAction.ToggleSkill>().size)
         }
+    }
+
+    private fun findSkillRowNode(h: ComposeTestHarness, title: String): SemanticsNode {
+        fun subtreeTexts(node: SemanticsNode): List<String> {
+            val texts = mutableListOf<String>()
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().forEach { texts += it.text }
+            node.children.forEach { texts += subtreeTexts(it) }
+            return texts
+        }
+        return h.allNodes.firstOrNull { node ->
+            node.config.contains(SemanticsActions.OnClick) &&
+                node.config.getOrNull(SemanticsProperties.Role) != Role.Switch &&
+                subtreeTexts(node).any { it == title }
+        } ?: error("Expected clickable Skill row '$title' in semantics")
     }
 
     @Test

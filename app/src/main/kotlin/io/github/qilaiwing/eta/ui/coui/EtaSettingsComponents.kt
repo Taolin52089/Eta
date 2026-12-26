@@ -379,6 +379,7 @@ fun EtaSwitchItem(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     extraTrailing: (@Composable () -> Unit)? = null,
+    summaryMaxLines: Int = 2,
 ) {
     val dark = CouiTheme.isDark
     Item(
@@ -386,7 +387,7 @@ fun EtaSwitchItem(
         icon = icon?.let { leading -> { EtaItemLeadingIcon(leading, enabled) } },
         title = { EtaItemTitle(text = title, enabled = enabled) },
         summary = summary?.takeIf { it.isNotBlank() }?.let { text ->
-            { EtaItemSummary(text = text, enabled = enabled) }
+            { EtaItemSummary(text = text, enabled = enabled, maxLines = summaryMaxLines) }
         },
         trailing = {
             extraTrailing?.invoke()

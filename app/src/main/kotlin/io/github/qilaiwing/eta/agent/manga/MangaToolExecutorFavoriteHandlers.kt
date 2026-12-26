@@ -109,9 +109,9 @@ internal fun MangaToolExecutor.handleFavorite(args: JSONObject): AgentModelClien
         val account = dataSourceProvider().currentAccount()
         if (account == null || account.expired) {
             val msg = if (account != null && account.expired) {
-                "禁漫登录状态已过期，请前往「设置 → 异次元 → 禁漫阅读器」重新登录。"
+                "禁漫登录状态已过期，请前往「设置 → Magic Room → 禁漫阅读器」重新登录。"
             } else {
-                "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号。"
+                "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号。"
             }
             return failure(
                 action = MangaActivityPayload.ACTION_FAVORITE,
@@ -284,9 +284,9 @@ internal fun MangaToolExecutor.handleFavoriteFolder(args: JSONObject): AgentMode
                 val account = dataSource.currentAccount()
                 if (account == null || account.expired) {
                     val msg = if (account != null && account.expired) {
-                        "禁漫登录状态已过期，请前往「设置 → 异次元 → 禁漫阅读器」重新登录。"
+                        "禁漫登录状态已过期，请前往「设置 → Magic Room → 禁漫阅读器」重新登录。"
                     } else {
-                        "请先前往「设置 → 异次元 → 禁漫阅读器」登录禁漫账号。"
+                        "请先前往「设置 → Magic Room → 禁漫阅读器」登录禁漫账号。"
                     }
                     throw MangaException(MangaErrorCode.AUTH_REQUIRED, msg)
                 }

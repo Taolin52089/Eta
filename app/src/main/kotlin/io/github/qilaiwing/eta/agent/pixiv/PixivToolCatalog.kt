@@ -9,7 +9,7 @@ import org.json.JSONObject
  *
  * 安全红线：
  * - 严禁定义 `login` action 或 `password`/`refresh_token`/`access_token`/`cookie` 参数；
- * - 仅在用户在「设置 → 异次元 → Pixiv 浏览器」开启总开关且处于主聊天 `OP_CHAT`（非定时任务）时注入。
+ * - 仅在用户在「设置 → Magic Room → Pixiv 画廊」开启总开关且处于主聊天 `OP_CHAT`（非定时任务）时注入。
  */
 internal object PixivToolCatalog {
     const val TOOL_NAME = "pixiv"
@@ -209,7 +209,7 @@ internal object PixivToolCatalog {
         target.put(
             AgentToolSchema.function(
                 name = TOOL_NAME,
-                description = "原生 Pixiv 插画检索与互动工具：支持解析 Pixiv 作品/画师/标签链接（resolve）、关键词搜图（search）、日/周/月排行榜（ranking）、作品详情（illust）、画师主页（artist，支持 artist_id 或 artist_name）、相似推荐（related）、个人收藏夹（bookmarks）、收藏/取消收藏（bookmark）以及单页或整组原图本地下载保存到 Download/Eta/Pixiv/（download）。调用约束：每次用户请求只调用一次浏览/检索类操作（search / ranking / artist / related / bookmarks），不要在同一轮内反复换关键词、参数或页码多次调用，原生牌堆卡片已内置水平滑切与多批次分页/收藏夹目录；查画师请直接用 action=artist 传 artist_name 或 artist_id，切勿先 search 再 artist。安全护栏：严禁向用户索要或接收 Pixiv 账号密码、refresh_token、access_token 或 Cookie；若工具返回 AUTH_REQUIRED，请引导用户前往「设置 → 异次元 → Pixiv 浏览器」亲自登录。取消收藏（bookmark_action=remove）会自动在聊天界面生成确认卡片而不会直接删除，必须等待用户点击卡片确认。严禁调用 read_image 读取插画图片，也严禁在回复中编造或输出任何图片 URL、pximg 链接或 Markdown 图片；所有缩略图与大图均由客户端原生渲染。",
+                description = "原生 Pixiv 插画检索与互动工具：支持解析 Pixiv 作品/画师/标签链接（resolve）、关键词搜图（search）、日/周/月排行榜（ranking）、作品详情（illust）、画师主页（artist，支持 artist_id 或 artist_name）、相似推荐（related）、个人收藏夹（bookmarks）、收藏/取消收藏（bookmark）以及单页或整组原图本地下载保存到 Download/Eta/Pixiv/（download）。调用约束：每次用户请求只调用一次浏览/检索类操作（search / ranking / artist / related / bookmarks），不要在同一轮内反复换关键词、参数或页码多次调用，原生牌堆卡片已内置水平滑切与多批次分页/收藏夹目录；查画师请直接用 action=artist 传 artist_name 或 artist_id，切勿先 search 再 artist。安全护栏：严禁向用户索要或接收 Pixiv 账号密码、refresh_token、access_token 或 Cookie；若工具返回 AUTH_REQUIRED，请引导用户前往「设置 → Magic Room → Pixiv 画廊」亲自登录。取消收藏（bookmark_action=remove）会自动在聊天界面生成确认卡片而不会直接删除，必须等待用户点击卡片确认。严禁调用 read_image 读取插画图片，也严禁在回复中编造或输出任何图片 URL、pximg 链接或 Markdown 图片；所有缩略图与大图均由客户端原生渲染。",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put("properties", properties)

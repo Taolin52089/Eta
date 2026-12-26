@@ -2,30 +2,32 @@
  * Ported from eta-flat (GPL-3.0), source:
  *   app/src/main/kotlin/io/github/mangi/eta/ui/screens/tools/AppInspectSettingsScreen.kt
  * Modified for Eta:
- * - package renamed; COUI layout, "App Inspector" wording, mode selection cards with clear
- *   selected state, compact status card, app-list picker sheet backed by installed apps
- * - full standard + advanced mode UI restored with risk confirmation dialog, sensitive-field
- *   redaction toggle, FLAG_SECURE allowance toggle, single allowlist card
- * - allowlist-only policy: every app is blocked by default; only apps on the allowlist can be
- *   inspected. Picker filters are compact centered pills; batch actions use COUI Menu
+ * - package renamed; COUI / ColorOS 17 layout (ScaffoldPage + EtaSettingsGroup + EtaSwitchItem +
+ *   EtaRadioButtonVisual + EtaCheckboxVisual + EtaButton), single-layer groups without nested cards
+ * - full standard + advanced mode UI with risk confirmation dialog, sensitive-field redaction toggle,
+ *   FLAG_SECURE allowance toggle, single allowlist entry card
+ * - allowlist-only policy: every app is blocked by default; only apps on the allowlist can be inspected
+ * - picker sheet uses EtaBottomSheet + EtaSearchBar + EtaSegmentedControl + COUI Checkbox rows; buttons
+ *   inside the sheet sample an isolated solid-color backdrop rather than LocalCouiMenuBackdrop (which
+ *   inside COUI BottomSheet records the sheet's own content and causes RenderNode self-recursion)
  * - Android 13 branch removed (Eta minSdk 34)
  */
 package io.github.qilaiwing.eta.ui.screens.tools
 
+import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,18 +36,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,26 +59,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import io.github.qilaiwing.eta.ui.coui.EtaButton
+import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.button.CouiButtonColors
+import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogDefaults
+import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text
-import com.itos.coui.textfield.TextField
-import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.device.BoundedRootCommandExecutor
 import io.github.qilaiwing.eta.agent.device.RootAccess
@@ -86,45 +91,44 @@ import io.github.qilaiwing.eta.agent.inspect.AppInspectPreferences
 import io.github.qilaiwing.eta.agent.inspect.AppInspectTier
 import io.github.qilaiwing.eta.agent.inspect.AppInspectToolExecutor
 import io.github.qilaiwing.eta.core.AndroidAgentLogger
-import io.github.qilaiwing.eta.ui.components.DialogActions
-import io.github.qilaiwing.eta.ui.components.EtaChipTabItem
-import io.github.qilaiwing.eta.ui.components.EtaChipTabRow
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
-import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
-import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
+import io.github.qilaiwing.eta.ui.coui.EtaButton
+import io.github.qilaiwing.eta.ui.coui.EtaCheckboxVisual
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
-import io.github.qilaiwing.eta.ui.coui.EtaFooter
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
-import io.github.qilaiwing.eta.ui.coui.EtaIconButton
-import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
-import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import io.github.qilaiwing.eta.ui.coui.EtaRadioButtonVisual
+import io.github.qilaiwing.eta.ui.coui.EtaSearchBar
+import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
-import io.github.qilaiwing.eta.ui.coui.EtaText
-import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
+internal fun AppInspectSettingsScreen(
+    onBack: () -> Unit,
+    loadInstalledApps: suspend (Context, Set<String>) -> Result<List<AppInspectLoadedApp>> =
+        { context, allowlist -> AppInspectInstalledAppsLoader.load(context, allowlist) },
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val currentLoader by rememberUpdatedState(loadInstalledApps)
     val rootState by RootAccess.state.collectAsStateWithLifecycle()
     val prefs: SharedPreferences = remember(context.applicationContext) {
         AppInspectPreferences.preferences(context)
@@ -141,7 +145,7 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
     var appsLoading by remember { mutableStateOf(false) }
     var appsLoadFailed by remember { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
-    var pickerReloadKey by remember { mutableStateOf(0) }
+    var pickerReloadKey by remember { mutableIntStateOf(0) }
 
     val binaryFile = remember(context.applicationContext) {
         File(context.applicationInfo.nativeLibraryDir, AppInspectToolExecutor.BINARY_NAME)
@@ -161,16 +165,18 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
         appsLoading = true
         appsLoadFailed = false
         try {
-            val loaded = AppInspectInstalledAppsLoader.load(
-                context = context,
-                allowlistPackages = config.allowedPackages,
-            )
+            val loaded = currentLoader(context, config.allowedPackages)
             loaded.onSuccess {
                 installedApps = it
                 appsLoadFailed = false
             }.onFailure {
                 appsLoadFailed = true
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            // 防御注入加载器或未捕获的 ROM 异常：转为错误态与重试入口，绝不闪退。
+            appsLoadFailed = true
         } finally {
             appsLoading = false
         }
@@ -210,30 +216,31 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
         onBack = onBack,
         modifier = Modifier.imePadding(),
         overlay = {
-            if (showPicker) {
-                val entries = AppInspectAppPickerModel.normalizeEntries(
-                    entries = installedApps?.map { it.entry }.orEmpty(),
-                    configuredPackages = config.allowedPackages,
-                )
-                val iconMap = installedApps?.associate { it.entry.packageName to it.icon }.orEmpty()
-                AppInspectAppPickerSheet(
-                    entries = entries,
-                    icons = iconMap,
-                    loading = appsLoading,
-                    loadFailed = appsLoadFailed,
-                    initialSelected = config.allowedPackages,
-                    onDismiss = { showPicker = false },
-                    onRetry = {
-                        installedApps = null
-                        appsLoadFailed = false
-                        pickerReloadKey += 1
-                    },
-                    onConfirm = { selected ->
-                        showPicker = false
-                        saveAllowlist(selected)
-                    },
-                )
+            val entries = AppInspectAppPickerModel.normalizeEntries(
+                entries = installedApps?.map { it.entry }.orEmpty(),
+                configuredPackages = config.allowedPackages,
+            )
+            val iconMap = remember(installedApps) {
+                installedApps?.associate { it.entry.packageName to it.icon }.orEmpty()
             }
+            AppInspectAppPickerSheet(
+                visible = showPicker,
+                entries = entries,
+                icons = iconMap,
+                loading = appsLoading,
+                loadFailed = appsLoadFailed,
+                initialSelected = config.allowedPackages,
+                onDismiss = { showPicker = false },
+                onRetry = {
+                    installedApps = null
+                    appsLoadFailed = false
+                    pickerReloadKey += 1
+                },
+                onConfirm = { selected ->
+                    showPicker = false
+                    saveAllowlist(selected)
+                },
+            )
         },
     ) {
         item(key = "app_inspect_overview") {
@@ -241,6 +248,7 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
                 EtaSwitchItem(
                     title = stringResource(R.string.app_inspect_enable_title),
                     summary = stringResource(R.string.app_inspect_enable_summary),
+                    summaryMaxLines = 4,
                     checked = config.enabled,
                     onCheckedChange = { checked ->
                         if (checked && !rootState.isGranted) {
@@ -259,7 +267,7 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     val engineReady = binaryFile.isFile
                     val statusText = if (!rootState.isGranted) {
@@ -301,104 +309,137 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
         }
 
         item(key = "app_inspect_tier") {
-            Column {
-                EtaSettingsGroup(title = stringResource(R.string.app_inspect_group_tier)) {
-                    ModeOptionCard(
-                        title = stringResource(R.string.app_inspect_tier_standard_title),
-                        summary = stringResource(R.string.app_inspect_tier_standard_summary),
-                        selected = !advancedActive,
-                        modifier = Modifier.padding(vertical = 5.dp),
-                        onClick = {
-                            if (config.tier != AppInspectTier.STANDARD || config.advancedRiskAccepted ||
-                                config.allowSecureWindow || !config.redactSensitiveFields
-                            ) {
-                                persist(
-                                    config.copy(
-                                        tier = AppInspectTier.STANDARD,
-                                        advancedRiskAccepted = false,
-                                        allowSecureWindow = false,
-                                        redactSensitiveFields = true,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                    ModeOptionCard(
-                        title = stringResource(R.string.app_inspect_tier_advanced_title),
-                        summary = stringResource(R.string.app_inspect_tier_advanced_summary),
-                        selected = advancedActive,
-                        modifier = Modifier.padding(vertical = 5.dp),
-                        onClick = {
-                            if (!advancedActive) showAdvancedRiskDialog = true
-                        },
-                    )
-                }
-                EtaFooter(
-                    text = stringResource(
-                        if (advancedActive) R.string.app_inspect_advanced_active_notice
-                        else R.string.app_inspect_advanced_risk_hint,
-                    ),
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            EtaSettingsGroup(
+                title = stringResource(R.string.app_inspect_group_tier),
+                footer = stringResource(
+                    if (advancedActive) R.string.app_inspect_advanced_active_notice
+                    else R.string.app_inspect_advanced_risk_hint,
+                ),
+            ) {
+                ModeRadioRow(
+                    title = stringResource(R.string.app_inspect_tier_standard_title),
+                    summary = stringResource(R.string.app_inspect_tier_standard_summary),
+                    selected = !advancedActive,
+                    onClick = {
+                        if (config.tier != AppInspectTier.STANDARD || config.advancedRiskAccepted ||
+                            config.allowSecureWindow || !config.redactSensitiveFields
+                        ) {
+                            persist(
+                                config.copy(
+                                    tier = AppInspectTier.STANDARD,
+                                    advancedRiskAccepted = false,
+                                    allowSecureWindow = false,
+                                    redactSensitiveFields = true,
+                                ),
+                            )
+                        }
+                    },
+                )
+                EtaDivider()
+                ModeRadioRow(
+                    title = stringResource(R.string.app_inspect_tier_advanced_title),
+                    summary = stringResource(R.string.app_inspect_tier_advanced_summary),
+                    selected = advancedActive,
+                    onClick = {
+                        if (!advancedActive) showAdvancedRiskDialog = true
+                    },
                 )
             }
         }
 
         item(key = "app_inspect_guardrails") {
-            Column {
-                EtaSettingsGroup(title = stringResource(R.string.app_inspect_group_privacy)) {
-                    EtaSwitchItem(
-                        title = stringResource(R.string.app_inspect_redact_sensitive_title),
-                        summary = stringResource(
-                            if (advancedActive) R.string.app_inspect_redact_sensitive_summary_adv
-                            else R.string.app_inspect_redact_sensitive_summary_std,
-                        ),
-                        checked = config.effectiveRedactSensitiveFields,
-                        onCheckedChange = { checked ->
-                            if (advancedActive) {
-                                persist(config.copy(redactSensitiveFields = checked))
-                            }
-                        },
-                        enabled = advancedActive,
-                    )
-                    EtaDivider()
-                    EtaSwitchItem(
-                        title = stringResource(R.string.app_inspect_allow_secure_title),
-                        summary = stringResource(
-                            if (advancedActive) R.string.app_inspect_allow_secure_summary_adv
-                            else R.string.app_inspect_allow_secure_summary_std,
-                        ),
-                        checked = config.effectiveAllowSecureWindow,
-                        onCheckedChange = { checked ->
-                            if (advancedActive) {
-                                persist(config.copy(allowSecureWindow = checked))
-                            }
-                        },
-                        enabled = advancedActive,
-                    )
-                }
-                // 仅保留放行名单：默认禁止所有应用，只有放行名单内的应用才可以透视。
-                AppListCard(
-                    title = stringResource(R.string.app_inspect_allowlist_label),
-                    summary = stringResource(R.string.app_inspect_allowlist_summary),
-                    hasSelection = config.allowedPackages.isNotEmpty(),
-                    warning = if (config.allowedPackages.isEmpty()) {
-                        stringResource(R.string.app_inspect_allowlist_empty_warning)
-                    } else {
-                        null
-                    },
-                    onChoose = { showPicker = true },
-                    onClear = { saveAllowlist(emptySet()) },
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                EtaFooter(
-                    text = stringResource(
-                        if (advancedActive) R.string.app_inspect_privacy_footer_advanced
-                        else R.string.app_inspect_privacy_footer,
+            EtaSettingsGroup(
+                title = stringResource(R.string.app_inspect_group_privacy),
+                footer = stringResource(
+                    if (advancedActive) R.string.app_inspect_privacy_footer_advanced
+                    else R.string.app_inspect_privacy_footer,
+                ),
+            ) {
+                EtaSwitchItem(
+                    title = stringResource(R.string.app_inspect_redact_sensitive_title),
+                    summary = stringResource(
+                        if (advancedActive) R.string.app_inspect_redact_sensitive_summary_adv
+                        else R.string.app_inspect_redact_sensitive_summary_std,
                     ),
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 12.dp),
+                    summaryMaxLines = 4,
+                    checked = config.effectiveRedactSensitiveFields,
+                    onCheckedChange = { checked ->
+                        if (advancedActive) {
+                            persist(config.copy(redactSensitiveFields = checked))
+                        }
+                    },
+                    enabled = advancedActive,
                 )
+                EtaDivider()
+                EtaSwitchItem(
+                    title = stringResource(R.string.app_inspect_allow_secure_title),
+                    summary = stringResource(
+                        if (advancedActive) R.string.app_inspect_allow_secure_summary_adv
+                        else R.string.app_inspect_allow_secure_summary_std,
+                    ),
+                    summaryMaxLines = 4,
+                    checked = config.effectiveAllowSecureWindow,
+                    onCheckedChange = { checked ->
+                        if (advancedActive) {
+                            persist(config.copy(allowSecureWindow = checked))
+                        }
+                    },
+                    enabled = advancedActive,
+                )
+                EtaDivider()
+                // 仅保留放行名单：默认禁止所有应用，只有放行名单内的应用才可以透视。
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    EtaItemTitle(text = stringResource(R.string.app_inspect_allowlist_label))
+                    EtaItemSummary(
+                        text = stringResource(R.string.app_inspect_allowlist_summary),
+                        maxLines = 4,
+                    )
+                    if (config.allowedPackages.isEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            EtaIcon(
+                                imageVector = EtaIcons.Info,
+                                contentDescription = null,
+                                tint = StatusWarning,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(EtaIconSizes.Meta),
+                            )
+                            EtaItemSummary(
+                                text = stringResource(R.string.app_inspect_allowlist_empty_warning),
+                                color = StatusWarning,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        EtaButton(
+                            text = stringResource(R.string.app_inspect_list_choose),
+                            onClick = { showPicker = true },
+                            style = CouiButtonStyle.Primary,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        )
+                        EtaButton(
+                            text = stringResource(R.string.app_inspect_list_clear),
+                            onClick = { saveAllowlist(emptySet()) },
+                            enabled = config.allowedPackages.isNotEmpty(),
+                            style = CouiButtonStyle.Secondary,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        )
+                    }
+                }
             }
         }
 
@@ -407,7 +448,7 @@ internal fun AppInspectSettingsScreen(onBack: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     EtaButton(
@@ -507,7 +548,7 @@ private fun StatusLine(
             contentDescription = null,
             tint = tint,
             modifier = Modifier
-                .padding(top = 1.dp)
+                .padding(top = 2.dp)
                 .size(EtaIconSizes.Inline),
         )
         EtaCouiText(
@@ -519,8 +560,9 @@ private fun StatusLine(
     }
 }
 
+/** COUI 单选行：整行可点、单一 Role.RadioButton 语义，尾部 EtaRadioButtonVisual，不叠加嵌套卡片。 */
 @Composable
-private fun ModeOptionCard(
+private fun ModeRadioRow(
     title: String,
     summary: String,
     selected: Boolean,
@@ -528,116 +570,33 @@ private fun ModeOptionCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = EtaTheme.colors
-    val container = if (selected) colors.primary.copy(alpha = 0.10f) else colors.surfaceContainer
-    val borderColor = if (selected) colors.primary else colors.outline
-    val shape = RoundedCornerShape(16.dp)
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(container)
-            .border(
-                width = if (selected) 1.5.dp else 0.5.dp,
-                color = borderColor,
-                shape = shape,
-            )
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EtaRadioButtonVisual(
+            .heightIn(min = 64.dp)
+            .selectable(
                 selected = selected,
-                modifier = Modifier.size(22.dp),
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick,
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                EtaCouiText(
-                    text = title,
-                    kind = CouiTextKind.ItemTitle,
-                    color = if (selected) colors.primary else colors.onSurface,
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                EtaCouiText(
-                    text = summary,
-                    kind = CouiTextKind.ItemSummary,
-                    color = colors.onSurfaceVariantSummary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppListCard(
-    title: String,
-    summary: String,
-    hasSelection: Boolean,
-    warning: String?,
-    onChoose: () -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = EtaTheme.colors
-    EtaSettingsGroup(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            EtaCouiText(
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            EtaItemTitle(
                 text = title,
-                kind = CouiTextKind.ItemTitle,
-                color = colors.onSurface,
+                color = if (selected) colors.primary else colors.onSurface,
             )
-            EtaCouiText(
-                text = summary,
-                kind = CouiTextKind.ItemSummary,
-                color = colors.onSurfaceVariantSummary,
-            )
-            warning?.let {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    EtaIcon(
-                        imageVector = EtaIcons.Info,
-                        contentDescription = null,
-                        tint = StatusWarning,
-                        modifier = Modifier
-                            .padding(top = 1.dp)
-                            .size(EtaIconSizes.Meta),
-                    )
-                    EtaCouiText(
-                        text = it,
-                        kind = CouiTextKind.ItemSummary,
-                        color = StatusWarning,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EtaButton(
-                    text = stringResource(R.string.app_inspect_list_choose),
-                    onClick = onChoose,
-                    style = CouiButtonStyle.Primary,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                )
-                EtaButton(
-                    text = stringResource(R.string.app_inspect_list_clear),
-                    onClick = onClear,
-                    enabled = hasSelection,
-                    style = CouiButtonStyle.Secondary,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            EtaItemSummary(text = summary, maxLines = 6)
         }
+        EtaRadioButtonVisual(
+            selected = selected,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -677,6 +636,7 @@ private fun InspectStatusBanner(
 
 @Composable
 private fun AppInspectAppPickerSheet(
+    visible: Boolean,
     entries: List<AppInspectAppEntry>,
     icons: Map<String, Bitmap?>,
     loading: Boolean,
@@ -689,25 +649,37 @@ private fun AppInspectAppPickerSheet(
     val colors = EtaTheme.colors
     val title = stringResource(R.string.app_inspect_picker_title)
     val description = stringResource(R.string.app_inspect_picker_desc)
-    var selected by remember(initialSelected) { mutableStateOf(initialSelected) }
+    var selected by remember { mutableStateOf(initialSelected) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(AppInspectAppFilter.ALL) }
-    var showActionsMenu by remember { mutableStateOf(false) }
-    val menuBackState = rememberNavigationEventState(NavigationEventInfo.None)
-    NavigationBackHandler(
-        state = menuBackState,
-        isBackEnabled = showActionsMenu,
-        onBackCompleted = { showActionsMenu = false },
-    )
-    val visible = remember(entries, query, filter, selected) {
+    var searchExpanded by remember { mutableStateOf(false) }
+
+    // 每次重新打开时同步外部放行名单并清空上次临时搜索；关闭动画期间保留旧内容不闪烁。
+    LaunchedEffect(visible) {
+        if (visible) {
+            selected = initialSelected
+            query = ""
+            filter = AppInspectAppFilter.ALL
+            searchExpanded = false
+        }
+    }
+
+    val visibleEntries = remember(entries, query, filter, selected) {
         AppInspectAppPickerModel.filterEntries(entries, query, filter, selected)
     }
-    val visiblePackages = remember(visible) { visible.map { it.packageName } }
+    val visiblePackages = remember(visibleEntries) { visibleEntries.map { it.packageName } }
     val hasVisible = visiblePackages.isNotEmpty()
     val density = LocalDensity.current
-    val sheetHeight = with(density) {
-        LocalWindowInfo.current.containerSize.height.toDp()
-    } * 0.92f
+    val sheetHeight = run {
+        // 浮层刚创建/测试环境下 containerSize 可能为 0：回退到固定 640dp，保证 LazyColumn 始终有确定且充足的视口。
+        val containerHeightPx = LocalWindowInfo.current.containerSize.height
+        val windowHeight = if (containerHeightPx > 0) {
+            with(density) { containerHeightPx.toDp() }
+        } else {
+            640.dp
+        }
+        (windowHeight * 0.88f).coerceIn(360.dp, 780.dp)
+    }
     val filters = remember {
         listOf(
             AppInspectAppFilter.ALL to R.string.app_inspect_picker_filter_all,
@@ -716,28 +688,21 @@ private fun AppInspectAppPickerSheet(
             AppInspectAppFilter.SELECTED to R.string.app_inspect_picker_filter_selected,
         )
     }
-    val actionsButtonDescription = stringResource(R.string.app_inspect_picker_actions_button)
-    val selectAllText = stringResource(R.string.app_inspect_picker_select_all_visible)
-    val invertText = stringResource(R.string.app_inspect_picker_invert_visible)
-    val clearText = stringResource(R.string.app_inspect_picker_clear_selection)
-    val actionItems = remember(hasVisible, selectAllText, invertText, clearText) {
-        listOf(
-            EtaMenuItem(value = PickerBatchAction.SelectAllVisible, text = selectAllText, enabled = hasVisible),
-            EtaMenuItem(value = PickerBatchAction.InvertVisible, text = invertText, enabled = hasVisible),
-            EtaMenuItem(value = PickerBatchAction.ClearVisible, text = clearText, enabled = hasVisible),
-        )
-    }
+    val filterLabels = filters.map { (_, labelRes) -> stringResource(labelRes) }
+    val selectedIndex = filters.indexOfFirst { it.first == filter }.coerceAtLeast(0)
+    val batchActionsLabel = stringResource(R.string.app_inspect_picker_actions_button)
 
     EtaBottomSheet(
-        visible = true,
+        visible = visible,
         onDismissRequest = onDismiss,
         title = title,
+        draggable = false,
         scrollableContent = false,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = sheetHeight)
+                .height(sheetHeight)
                 .imePadding()
                 .navigationBarsPadding(),
         ) {
@@ -750,183 +715,257 @@ private fun AppInspectAppPickerSheet(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 4.dp),
             )
-            // 紧凑筛选分类：全部 / 用户应用 / 系统应用 / 已选，COUI ChipTabRow（降级为 ChoiceChip 滚动行）
-            val filterItems = filters.map { (item, labelRes) ->
-                EtaChipTabItem(key = item, label = stringResource(labelRes))
-            }
-            EtaChipTabRow(
-                items = filterItems,
-                selectedKey = filter,
-                onSelectedKeyChange = { key -> filter = key as AppInspectAppFilter },
-                modifier = Modifier.padding(vertical = 2.dp),
+            EtaSearchBar(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(R.string.app_inspect_picker_search_hint),
+                modifier = Modifier.fillMaxWidth(),
+                expanded = searchExpanded,
+                onExpandedChange = { next -> searchExpanded = next },
+                // 与底部“取消”区分，避免搜索栏与 Sheet 同时出现两个“取消”按钮。
+                cancelText = stringResource(R.string.app_inspect_picker_clear_search),
+                clearDescription = stringResource(R.string.app_inspect_picker_clear_search),
             )
-            // 固定搜索框
-            SettingsSearchField(
-                label = stringResource(R.string.app_inspect_picker_search_hint),
-                value = query,
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-                onChange = { query = it },
-            )
-            // 固定批量操作区
-            Row(
+            EtaSegmentedControl(
+                labels = filterLabels,
+                selectedIndex = selectedIndex,
+                onSelected = { index ->
+                    filters.getOrNull(index)?.let { filter = it.first }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(top = 6.dp),
+                small = true,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                EtaText(
+                EtaCouiText(
                     text = stringResource(
                         R.string.app_inspect_picker_selected_count,
                         selected.size,
-                        visible.size,
+                        visibleEntries.size,
                     ),
-                    style = EtaTheme.textStyles.body2,
+                    kind = CouiTextKind.ItemSummary,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                EtaAnchoredMenu(
-                    expanded = showActionsMenu,
-                    onExpandedChange = { showActionsMenu = it },
-                    items = actionItems,
-                    onItemClick = { item ->
-                        showActionsMenu = false
-                        if (hasVisible) {
-                            selected = when (item.value) {
-                                PickerBatchAction.SelectAllVisible ->
-                                    AppInspectAppPickerModel.selectAllVisible(selected, visiblePackages)
-                                PickerBatchAction.InvertVisible ->
-                                    AppInspectAppPickerModel.invertVisible(selected, visiblePackages)
-                                PickerBatchAction.ClearVisible ->
-                                    AppInspectAppPickerModel.clearVisible(selected, visiblePackages)
-                            }
-                        }
-                    },
-                ) { openMenu ->
-                    EtaIconButton(onClick = openMenu, minWidth = 40.dp, minHeight = 40.dp) {
-                        EtaIcon(
-                            imageVector = EtaIcons.More,
-                            contentDescription = actionsButtonDescription,
-                            modifier = Modifier.size(EtaIconSizes.ListAction),
-                            tint = colors.onSurface,
-                        )
-                    }
-                }
-            }
-            BasicText(
-                text = stringResource(R.string.app_inspect_picker_scope_hint),
-                style = EtaTheme.textStyles.footnote2,
-                color = { colors.onSurfaceVariantSummary },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 4.dp),
-            )
-            // 列表区固定占满剩余高度，独立滚动
-            when {
-                loading -> Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center,
+                        .semantics { contentDescription = batchActionsLabel },
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    SheetBackdropButton(
+                        text = stringResource(R.string.app_inspect_picker_select_all_visible),
+                        onClick = {
+                            selected = AppInspectAppPickerModel.selectAllVisible(selected, visiblePackages)
+                        },
+                        enabled = hasVisible,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SheetBackdropButton(
+                        text = stringResource(R.string.app_inspect_picker_invert_visible),
+                        onClick = {
+                            selected = AppInspectAppPickerModel.invertVisible(selected, visiblePackages)
+                        },
+                        enabled = hasVisible,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SheetBackdropButton(
+                        text = stringResource(R.string.app_inspect_picker_clear_selection),
+                        onClick = {
+                            selected = AppInspectAppPickerModel.clearVisible(selected, visiblePackages)
+                        },
+                        enabled = hasVisible,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                EtaCouiText(
+                    text = stringResource(R.string.app_inspect_picker_scope_hint),
+                    kind = CouiTextKind.GroupFooter,
+                    color = colors.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            // 列表区占据固定高度 Sheet 的剩余空间，高度有界，独立滚动。
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = 4.dp),
+            ) {
+                when {
+                    loading -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        EtaLoadingIndicator(size = 24.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        ) {
+                            EtaLoadingIndicator(size = 24.dp)
+                            EtaCouiText(
+                                text = stringResource(R.string.app_inspect_picker_loading),
+                                kind = CouiTextKind.ItemSummary,
+                                color = colors.onSurfaceVariantSummary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    loadFailed -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            EtaCouiText(
+                                text = stringResource(R.string.app_inspect_picker_load_failed),
+                                kind = CouiTextKind.ItemSummary,
+                                color = StatusError,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            SheetBackdropButton(
+                                text = stringResource(R.string.app_inspect_picker_retry),
+                                onClick = onRetry,
+                                style = CouiButtonStyle.Secondary,
+                                modifier = Modifier.widthIn(min = 120.dp),
+                            )
+                        }
+                    }
+                    visibleEntries.isEmpty() -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         EtaCouiText(
-                            text = stringResource(R.string.app_inspect_picker_loading),
+                            text = stringResource(
+                                if (entries.isEmpty()) R.string.app_inspect_picker_empty_all
+                                else R.string.app_inspect_picker_empty,
+                            ),
                             kind = CouiTextKind.ItemSummary,
                             color = colors.onSurfaceVariantSummary,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
                         )
                     }
-                }
-                loadFailed -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    else -> LazyColumn(
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        EtaCouiText(
-                            text = stringResource(R.string.app_inspect_picker_load_failed),
-                            kind = CouiTextKind.ItemSummary,
-                            color = StatusError,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        EtaButton(
-                            text = stringResource(R.string.app_inspect_picker_retry),
-                            onClick = onRetry,
-                            style = CouiButtonStyle.Secondary,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
-                    }
-                }
-                visible.isEmpty() -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EtaCouiText(
-                        text = stringResource(
-                            if (entries.isEmpty()) R.string.app_inspect_picker_empty_all
-                            else R.string.app_inspect_picker_empty,
-                        ),
-                        kind = CouiTextKind.ItemSummary,
-                        color = colors.onSurfaceVariantSummary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
-                    )
-                }
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(bottom = 8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    itemsIndexed(visible, key = { _, entry -> entry.packageName }) { index, entry ->
-                        val checked = entry.packageName in selected
-                        AppPickerRow(
-                            entry = entry,
-                            icon = icons[entry.packageName],
-                            checked = checked,
-                            onToggle = {
-                                selected = AppInspectAppPickerModel.toggle(selected, entry.packageName)
-                            },
-                        )
-                        if (index < visible.lastIndex) {
-                            EtaDivider(modifier = Modifier.padding(start = 56.dp, end = 16.dp))
+                        itemsIndexed(
+                            items = visibleEntries,
+                            key = { _, entry -> entry.packageName },
+                            contentType = { _, _ -> "app_inspect_app" },
+                        ) { index, entry ->
+                            val checked = entry.packageName in selected
+                            AppPickerRow(
+                                entry = entry,
+                                icon = icons[entry.packageName],
+                                checked = checked,
+                                onToggle = {
+                                    selected = AppInspectAppPickerModel.toggle(selected, entry.packageName)
+                                },
+                            )
+                            if (index < visibleEntries.lastIndex) {
+                                EtaDivider(modifier = Modifier.padding(start = 68.dp, end = 16.dp))
+                            }
                         }
                     }
                 }
             }
-            // 底部固定操作栏
-            DialogActions(
-                confirmText = stringResource(R.string.app_inspect_picker_confirm_count, selected.size),
-                cancelText = stringResource(R.string.app_inspect_picker_cancel),
-                onCancel = onDismiss,
-                onConfirm = { onConfirm(selected) },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+
+            // 底部固定操作栏（COUI 胶囊按钮 + 隔离背景源）
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SheetBackdropButton(
+                    text = stringResource(R.string.app_inspect_picker_cancel),
+                    onClick = onDismiss,
+                    style = CouiButtonStyle.Secondary,
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                )
+                SheetBackdropButton(
+                    text = stringResource(R.string.app_inspect_picker_confirm_count, selected.size),
+                    onClick = { onConfirm(selected) },
+                    style = CouiButtonStyle.Primary,
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                )
+            }
         }
     }
 }
 
-private enum class PickerBatchAction {
-    SelectAllVisible,
-    InvertVisible,
-    ClearVisible,
+/**
+ * BottomSheet 内的安全 EtaButton：
+ * EtaButton 在浮层内默认回退到 rememberCouiWindowBackdrop()（COUI BottomSheet 内为 menu-window 背景源，
+ * 记录整个 Sheet 内容），按钮采样包含自身的 RenderNode 会造成 prepareTreeImpl 无限递归栈溢出。
+ * 这里给 EtaButton 显式传入只绘制兄弟纯色背景层（不含按钮自身）的独立 backdrop，既保留 COUI 胶囊材质又杜绝自采样。
+ */
+@Composable
+private fun SheetBackdropButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: CouiButtonStyle = CouiButtonStyle.Secondary,
+) {
+    val dark = EtaTheme.isDark
+    val surfaceColor = CouiDialogDefaults.themeColors(dark).surface
+    val backdrop = rememberCouiBackdrop()
+    val colors: CouiButtonColors = when (style) {
+        CouiButtonStyle.Primary -> CouiButtonDefaults.primaryColors(dark)
+        CouiButtonStyle.Secondary -> CouiButtonDefaults.secondaryColors(dark)
+        CouiButtonStyle.Transparent -> CouiButtonDefaults.transparentColors(dark)
+    }
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CouiCapsuleShape)
+                .couiBackdrop(backdrop)
+                .background(surfaceColor),
+        )
+        EtaButton(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            onClick = onClick,
+            enabled = enabled,
+            backdrop = backdrop,
+            dark = dark,
+            style = style,
+            colors = colors,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            EtaCouiText(
+                text = text,
+                kind = CouiTextKind.Button,
+                color = if (enabled) colors.content else colors.disabledContent,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
 }
 
 @Composable
@@ -937,14 +976,20 @@ private fun AppPickerRow(
     onToggle: () -> Unit,
 ) {
     val colors = EtaTheme.colors
-    val dark = CouiTheme.isDark
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .toggleable(
+                value = checked,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = true,
+                role = Role.Checkbox,
+                onValueChange = { onToggle() },
+            )
             .background(if (checked) colors.primary.copy(alpha = 0.06f) else Color.Transparent)
-            .clickable(role = Role.Checkbox, onClick = onToggle)
-            .heightIn(min = 56.dp)
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon)
@@ -952,22 +997,15 @@ private fun AppPickerRow(
         Column(modifier = Modifier.weight(1f)) {
             EtaItemTitle(
                 text = entry.label,
-                color = colors.onSurface,
-            )
-            BasicText(
-                text = entry.packageName,
-                style = EtaTheme.textStyles.footnote2,
-                color = { colors.onSurfaceVariantSummary },
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            )
+            EtaItemSummary(
+                text = entry.packageName,
+                maxLines = 1,
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        EtaCheckbox(
-            checked = checked,
-            onCheckedChange = { onToggle() },
-            dark = dark,
-        )
+        EtaCheckboxVisual(checked = checked)
     }
 }
 

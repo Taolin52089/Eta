@@ -34,6 +34,7 @@
     <string name="manga_settings_account_login_summary">Favorites &amp; daily check-in</string>
     <string name="manga_settings_account_expired_title">%1$s (Expired)</string>
     <string name="manga_settings_account_expired_summary">Tap to sign in again</string>
+    <string name="manga_settings_account_session_verifying">Verifying session…</string>
     <string name="manga_settings_account_profile_summary">Lv.%1$d · %2$d Coins · %3$d/%4$d Favorites</string>
     <string name="manga_settings_account_checkin_title">Daily Check-in</string>
     <string name="manga_settings_account_checkin_summary">Claim today\'s reward</string>

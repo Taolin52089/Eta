@@ -1,8 +1,11 @@
 package io.github.qilaiwing.eta.agent.inspect
 
 import android.content.Context
+import io.github.qilaiwing.eta.ui.screens.tools.AppInspectInstalledAppsLoader
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -154,5 +157,28 @@ class AppInspectSettingsTest {
         assertFalse(prefs.contains("app_inspect_blocked_packages_json"))
         assertFalse(prefs.contains("app_inspect_allowed_packages_json"))
         assertTrue(prefs.contains(AppInspectPreferences.KEY_ALLOWLIST_PACKAGES_JSON))
+    }
+
+    @Test
+    fun installedAppsLoaderHandlesMissingAllowlistPackagesAndBoundsIconSizes() = runBlocking {
+        val missingPkg = "com.eta.test.nonexistent.missing"
+        val result = AppInspectInstalledAppsLoader.load(
+            context = context,
+            allowlistPackages = setOf("", "   ", missingPkg),
+        )
+        assertTrue("loader should succeed even with missing packages: $result", result.isSuccess)
+        val apps = result.getOrThrow()
+        val fallback = apps.singleOrNull { it.entry.packageName == missingPkg }
+        assertNotNull("missing allowlisted package must still be listed", fallback)
+        assertEquals(missingPkg, fallback!!.entry.label)
+        assertFalse(fallback.entry.isSystem)
+        assertTrue("labels must never be blank", apps.none { it.entry.label.isBlank() })
+        for (app in apps) {
+            val icon = app.icon
+            if (icon != null) {
+                assertEquals(AppInspectInstalledAppsLoader.ICON_SIZE_PX, icon.width)
+                assertEquals(AppInspectInstalledAppsLoader.ICON_SIZE_PX, icon.height)
+            }
+        }
     }
 }

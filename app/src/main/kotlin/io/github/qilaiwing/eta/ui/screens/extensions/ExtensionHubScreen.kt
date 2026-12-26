@@ -1,15 +1,8 @@
 package io.github.qilaiwing.eta.ui.screens.extensions
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,13 +10,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -32,8 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.itos.coui.icon.Icon
 import com.itos.coui.icons.CouiIcons
 import com.itos.coui.layout.Item
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaConfigStore
@@ -89,16 +76,6 @@ internal fun ExtensionHubScreen(
         title = stringResource(R.string.extension_hub_title),
         onBack = onBack,
     ) {
-        item(key = "dimension_hero") {
-            DimensionHeroCard(
-                title = stringResource(R.string.extension_hub_title),
-                subtitle = stringResource(R.string.extension_hub_hero_subtitle),
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 8.dp, bottom = 4.dp),
-            )
-        }
-
         item(key = "dimension_modules") {
             EtaSettingsGroup {
                 DimensionModuleRow(
@@ -128,76 +105,6 @@ internal fun ExtensionHubScreen(
 }
 
 @Composable
-private fun DimensionHeroCard(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = EtaTheme.colors
-    val primary = colors.primary
-    val surface = colors.surfaceContainerHigh
-    val heroBrush = remember(primary, surface) {
-        Brush.linearGradient(
-            colors = listOf(
-                primary.copy(alpha = 0.14f),
-                primary.copy(alpha = 0.05f),
-                surface,
-            ),
-        )
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(surface)
-            .background(heroBrush)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = CouiIcons.Filled.AI,
-                    contentDescription = null,
-                    tint = primary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = title,
-                    kind = CouiTextKind.ItemTitle,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    kind = CouiTextKind.ItemSummary,
-                    color = colors.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun DimensionModuleRow(
     icon: ImageVector,
     title: String,
@@ -206,24 +113,16 @@ private fun DimensionModuleRow(
     onClick: () -> Unit,
 ) {
     val colors = EtaTheme.colors
-    val iconTint = colors.primary
     val dark = CouiTheme.isDark
     Item(
+        modifier = Modifier.fillMaxWidth(),
         icon = {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(iconTint.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(24.dp),
+            )
         },
         title = { EtaItemTitle(text = title) },
         trailing = {

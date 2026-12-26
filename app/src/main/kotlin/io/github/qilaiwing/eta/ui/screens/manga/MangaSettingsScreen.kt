@@ -2,14 +2,17 @@ package io.github.qilaiwing.eta.ui.screens.manga
 
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,12 +23,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaAccountStore
@@ -36,7 +50,6 @@ import io.github.qilaiwing.eta.agent.manga.MangaConnectivityTester
 import io.github.qilaiwing.eta.agent.manga.MangaReadingMode
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.agent.manga.MangaVaultLoadFailure
-import androidx.compose.ui.text.style.TextOverflow
 import io.github.qilaiwing.eta.ui.coui.EtaButton
 import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
@@ -46,7 +59,6 @@ import com.itos.coui.text.Text as CouiText
 import com.itos.coui.textfield.TextField
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
@@ -55,12 +67,12 @@ import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
-import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaText
-import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +99,10 @@ internal fun MangaSettingsScreen(
     val account by accountFlow.collectAsStateWithLifecycle()
     val loadFailureFlow = remember(accountStore) { accountStore.loadFailureFlow }
     val loadFailure by loadFailureFlow.collectAsStateWithLifecycle()
+    val mangaRepository = remember(appContext) { MangaRuntime.get(appContext) }
+    val sessionValidating by remember(mangaRepository) { mangaRepository.sessionValidatingFlow }
+        .collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
 
     var usedCacheBytes by remember { mutableLongStateOf(0L) }
@@ -141,6 +157,25 @@ internal fun MangaSettingsScreen(
         usedCacheBytes = withContext(Dispatchers.IO) {
             MangaRuntime.get(appContext).usedCacheBytes()
         }
+    }
+
+    // 首次进入设置页也触发一次静默校验（受 5 分钟节流 + 单飞保护，重复调用不会产生额外请求）
+    LaunchedEffect(mangaRepository) {
+        runCatching { mangaRepository.verifySessionNow(force = false) }
+    }
+
+    // 进入页面 / ON_RESUME 后台静默校验会话（内部 5 分钟成功节流 + 60s 失败冷却 + 单飞合并），
+    // 校验期间保留原已登录账号卡，绝不闪成未登录。
+    DisposableEffect(lifecycleOwner, mangaRepository) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                coroutineScope.launch {
+                    runCatching { mangaRepository.verifySessionNow(force = false) }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val readingModes = remember { MangaReadingMode.entries }
@@ -249,6 +284,12 @@ internal fun MangaSettingsScreen(
                                                 ),
                                                 Toast.LENGTH_SHORT,
                                             ).show()
+                                            // 登录成功立即在后台刷新并受控确认会话，失败不反标登录失败
+                                            launch(Dispatchers.IO) {
+                                                runCatching {
+                                                    MangaRuntime.get(appContext).verifySessionNow(force = true)
+                                                }
+                                            }
                                         },
                                         onFailure = { err ->
                                             loginError = err.message ?: appContext.getString(R.string.manga_settings_account_login_failed)
@@ -275,44 +316,43 @@ internal fun MangaSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
-                        TextField(
-                            state = usernameState,
-                            enabled = !loggingIn,
-                            title = stringResource(R.string.manga_settings_account_username_label),
-                            minLines = 1,
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    SecureTextField(
-                        state = passwordState,
-                        label = stringResource(R.string.manga_settings_account_password_label),
-                        visible = passwordVisible,
+                    val passwordLabel = stringResource(R.string.manga_settings_account_password_label)
+                    TextField(
+                        state = usernameState,
                         enabled = !loggingIn,
-                        trailingIcon = {
-                            EtaIconButton(
-                                onClick = { passwordVisible = !passwordVisible },
-                                enabled = !loggingIn,
-                            ) {
-                                EtaIcon(
-                                    imageVector = if (passwordVisible) {
-                                        EtaIcons.Hide
-                                    } else {
-                                        EtaIcons.Show
-                                    },
-                                    contentDescription = stringResource(
-                                        if (passwordVisible) {
-                                            R.string.manga_settings_account_hide_password
-                                        } else {
-                                            R.string.manga_settings_account_show_password
-                                        },
-                                    ),
-                                    tint = EtaTheme.colors.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(EtaIconSizes.ListAction),
-                                )
-                            }
+                        title = stringResource(R.string.manga_settings_account_username_label),
+                        minLines = 1,
+                        maxLines = 1,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextField(
+                        state = passwordState,
+                        title = passwordLabel,
+                        enabled = !loggingIn,
+                        minLines = 1,
+                        maxLines = 1,
+                        keyboardOptions = MangaSecretKeyboardOptions,
+                        outputTransformation = if (passwordVisible) {
+                            null
+                        } else {
+                            MangaSecretMaskOutputTransformation
                         },
+                        trailing = {
+                            MangaSecretVisibilityButton(
+                                visible = passwordVisible,
+                                enabled = !loggingIn,
+                                showDescription = stringResource(R.string.manga_settings_account_show_password),
+                                hideDescription = stringResource(R.string.manga_settings_account_hide_password),
+                                onToggle = { passwordVisible = !passwordVisible },
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = passwordLabel
+                                password()
+                                this[SemanticsProperties.IsPasswordObfuscated] = !passwordVisible
+                            },
                     )
                     loginError?.let { err ->
                         EtaText(
@@ -409,21 +449,20 @@ internal fun MangaSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
-                        TextField(
-                            state = domainTextState,
-                            title = stringResource(
-                                if (activeTarget == DomainDialogTarget.IMAGE_HOST) {
-                                    R.string.manga_settings_custom_image_hint
-                                } else {
-                                    R.string.manga_settings_custom_api_hint
-                                },
-                            ),
-                            minLines = 1,
-                            maxLines = 1,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    TextField(
+                        state = domainTextState,
+                        title = stringResource(
+                            if (activeTarget == DomainDialogTarget.IMAGE_HOST) {
+                                R.string.manga_settings_custom_image_hint
+                            } else {
+                                R.string.manga_settings_custom_api_hint
+                            },
+                        ),
+                        minLines = 1,
+                        maxLines = 1,
+                        keyboardOptions = MangaDomainKeyboardOptions,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (activeTarget == DomainDialogTarget.API) {
                         EtaText(
                             text = stringResource(R.string.manga_settings_custom_api_security_note),
@@ -546,7 +585,11 @@ internal fun MangaSettingsScreen(
                                 R.string.manga_settings_account_expired_title,
                                 acc.username.ifBlank { "JM#${acc.uid}" },
                             ),
-                            summary = stringResource(R.string.manga_settings_account_expired_summary),
+                            summary = if (sessionValidating) {
+                                stringResource(R.string.manga_settings_account_session_verifying)
+                            } else {
+                                stringResource(R.string.manga_settings_account_expired_summary)
+                            },
                             icon = EtaIcons.Warning,
                             iconTint = StatusWarning,
                             onClick = {
@@ -567,13 +610,17 @@ internal fun MangaSettingsScreen(
                     else -> {
                         MangaSettingsRow(
                             title = acc.username.ifBlank { "JM#${acc.uid}" },
-                            summary = stringResource(
-                                R.string.manga_settings_account_profile_summary,
-                                acc.level,
-                                acc.coin,
-                                acc.albumFavorites,
-                                acc.albumFavoritesMax,
-                            ),
+                            summary = if (sessionValidating) {
+                                stringResource(R.string.manga_settings_account_session_verifying)
+                            } else {
+                                stringResource(
+                                    R.string.manga_settings_account_profile_summary,
+                                    acc.level,
+                                    acc.coin,
+                                    acc.albumFavorites,
+                                    acc.albumFavoritesMax,
+                                )
+                            },
                             icon = EtaIcons.AccountCircle,
                             iconTint = EtaTheme.colors.primary,
                         )
@@ -788,25 +835,9 @@ private fun MangaSettingsRow(
                 tint = resolvedTint,
             )
         },
-        title = {
-            CouiText(
-                text = title,
-                kind = CouiTextKind.ItemTitle,
-                color = if (enabled) colors.onSurface else colors.disabledOnSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
+        title = { EtaItemTitle(text = title, enabled = enabled) },
         summary = summary?.takeIf { it.isNotBlank() }?.let { text ->
-            {
-                CouiText(
-                    text = text,
-                    kind = CouiTextKind.ItemSummary,
-                    color = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            { EtaItemSummary(text = text, enabled = enabled, maxLines = 3) }
         },
         trailing = {
             if (onClick != null) {
@@ -822,6 +853,57 @@ private fun MangaSettingsRow(
         enabled = enabled,
         dark = dark,
     )
+}
+
+private val MangaSecretKeyboardOptions = KeyboardOptions(
+    autoCorrectEnabled = false,
+    keyboardType = KeyboardType.Ascii,
+)
+
+/**
+ * 密码显隐切换：图标使用 20dp（[EtaIconSizes.ListAction]），点击容器高度与 COUI `TextField`
+ * 单行输入文字行高一致（20dp），避免 40/48dp 图标按钮把带 trailing 的密码框撑高，
+ * 保证同一弹窗内用户名框与密码框高度、左边缘、文字基线完全一致。
+ */
+@Composable
+private fun MangaSecretVisibilityButton(
+    visible: Boolean,
+    enabled: Boolean,
+    showDescription: String,
+    hideDescription: String,
+    onToggle: () -> Unit,
+) {
+    val colors = EtaTheme.colors
+    val description = if (visible) hideDescription else showDescription
+    Box(
+        modifier = Modifier
+            .size(width = 36.dp, height = EtaIconSizes.ListAction)
+            .clip(RoundedCornerShape(50))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onToggle)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        EtaIcon(
+            imageVector = if (visible) EtaIcons.Hide else EtaIcons.Show,
+            contentDescription = null,
+            tint = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
+            modifier = Modifier.size(EtaIconSizes.ListAction),
+        )
+    }
+}
+
+private val MangaDomainKeyboardOptions = KeyboardOptions(
+    autoCorrectEnabled = false,
+    keyboardType = KeyboardType.Uri,
+)
+
+private val MangaSecretMaskOutputTransformation = object : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        val count = length
+        if (count > 0) {
+            replace(0, count, "•".repeat(count))
+        }
+    }
 }
 
 private fun formatByteSize(bytes: Long): String {

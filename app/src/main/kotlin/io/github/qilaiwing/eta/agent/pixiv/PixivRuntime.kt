@@ -194,7 +194,7 @@ internal class PixivRepository(
         if (cfg.hideR18 && mode.isR18) {
             throw PixivException(
                 PixivErrorCode.INVALID_ARGUMENT,
-                "当前已开启「隐藏 R-18 作品」，无法查看 R-18 榜单；如需查看请前往「设置 → 异次元 → Pixiv 浏览器」调整。",
+                "当前已开启「隐藏 R-18 作品」，无法查看 R-18 榜单；如需查看请前往「设置 → Magic Room → Pixiv 画廊」调整。",
             )
         }
         val raw = client.fetchRanking(mode = mode, date = date, page = page)
@@ -207,7 +207,7 @@ internal class PixivRepository(
         if (cfg.hideR18 && item.isR18) {
             throw PixivException(
                 PixivErrorCode.INVALID_ARGUMENT,
-                "该作品为 R-18 分级，当前已开启「隐藏 R-18 作品」。如需查看请前往「设置 → 异次元 → Pixiv 浏览器」关闭隐藏开关。",
+                "该作品为 R-18 分级，当前已开启「隐藏 R-18 作品」。如需查看请前往「设置 → Magic Room → Pixiv 画廊」关闭隐藏开关。",
             )
         }
         illustMemoryCache[item.id] = item

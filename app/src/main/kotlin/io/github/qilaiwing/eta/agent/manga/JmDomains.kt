@@ -56,6 +56,11 @@ internal class JmDomainPool(
     fun setCustomOverride(origin: String?) {
         val clean = origin?.let(::normalize)?.takeIf { it.isNotEmpty() }
         synchronized(lock) {
+            // 用户切换自定义域时清除旧动态首选，避免沿用上一自定义域的会话域；
+            // 同一自定义域保持不变时保留动态首选，以便受控校验回退到已验证可信域后业务请求可继续使用该域。
+            if (clean != customOverride && clean != null) {
+                dynamicPreferred = null
+            }
             customOverride = clean
             if (clean != null && clean !in healthMap) {
                 healthMap[clean] = DomainHealth()
@@ -79,6 +84,12 @@ internal class JmDomainPool(
     fun orderedCandidates(): List<String> = synchronized(lock) {
         val override = customOverride
         if (override != null) {
+            // 自定义域被受控校验判定不匹配并回退到已验证可信域时，dynamicPreferred 指向回退域，
+            // 优先使用该已验证域恢复会话；用户重新配置自定义域时会清空 dynamicPreferred。
+            val fallbackPreferred = dynamicPreferred
+            if (fallbackPreferred != null && fallbackPreferred != override) {
+                return listOf(fallbackPreferred)
+            }
             return listOf(override)
         }
         val now = clockMs()
@@ -112,6 +123,10 @@ internal class JmDomainPool(
         }
         // 全部处于冷却时，按冷却最快到期的顺序兜底尝试
         return cooling.sortedBy { healthMap[it]?.cooldownUntilMs ?: Long.MAX_VALUE }
+    }
+
+    fun knownOrigins(): List<String> = synchronized(lock) {
+        healthMap.keys.toList()
     }
 
     fun reportSuccess(domain: String) {

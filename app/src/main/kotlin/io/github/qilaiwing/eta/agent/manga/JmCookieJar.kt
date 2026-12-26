@@ -50,6 +50,15 @@ internal class JmCookieJar(
         }
     }
 
+    internal fun isTrustedUrl(url: HttpUrl): Boolean =
+        runCatching { isTrustedApiUrl(url) }.getOrDefault(false)
+
+    internal fun isTrustedOrigin(origin: String?): Boolean {
+        val normalized = origin?.let { MangaConfig.normalizeOptionalOrigin(it) } ?: return false
+        val url = normalized.toHttpUrlOrNull() ?: return false
+        return isTrustedUrl(url)
+    }
+
     fun hasAuthenticatedSession(): Boolean = synchronized(lock) {
         sessionAuthoritative && !authenticatedAvs.isNullOrBlank()
     }

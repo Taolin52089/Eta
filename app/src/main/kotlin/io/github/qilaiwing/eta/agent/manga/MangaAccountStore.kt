@@ -20,6 +20,7 @@ internal data class MangaSessionSnapshot(
     val apiOrigin: String,
     val companionCookies: List<MangaStoredCookie>,
     val epoch: Long,
+    val lastValidatedAt: Long = 0L,
 )
 
 internal typealias MangaVaultLoadFailure = VaultLoadFailure
@@ -67,6 +68,9 @@ internal class MangaAccountStore(
     @Volatile
     private var cachedCompanionCookies: List<MangaStoredCookie> = emptyList()
 
+    @Volatile
+    private var cachedLastValidatedAt: Long = 0L
+
     private val _loadFailureFlow = MutableStateFlow(MangaVaultLoadFailure.NONE)
     val loadFailureFlow: StateFlow<MangaVaultLoadFailure>
         get() {
@@ -111,6 +115,7 @@ internal class MangaAccountStore(
     fun currentApiOrigin(): String {
         ensureLoaded()
         synchronized(lock) {
+            if (_accountFlow.value?.expired == true) return ""
             return cachedApiOrigin
         }
     }
@@ -139,6 +144,27 @@ internal class MangaAccountStore(
             apiOrigin = cachedApiOrigin,
             companionCookies = cachedCompanionCookies,
             epoch = sessionEpoch,
+            lastValidatedAt = cachedLastValidatedAt,
+        )
+    }
+
+    /**
+     * 读取 Vault 内已持久化的会话快照（包含处于过期标记状态的会话）。
+     *
+     * 仅供受控会话校验 / 静默恢复使用：过期会话的 AVS 与伴随 Cookie 仍在加密 Vault 中保留，
+     * 普通业务请求仍走 [currentSession]（过期时返回 null），绝不直接发送疑似失效会话。
+     */
+    fun storedSessionSnapshot(): MangaSessionSnapshot? = synchronized(lock) {
+        ensureLoadedLocked()
+        val acc = _accountFlow.value ?: return null
+        val avs = cachedAvs?.takeIf { it.isNotBlank() } ?: return null
+        MangaSessionSnapshot(
+            account = acc,
+            avsCookie = avs,
+            apiOrigin = cachedApiOrigin,
+            companionCookies = cachedCompanionCookies,
+            epoch = sessionEpoch,
+            lastValidatedAt = cachedLastValidatedAt,
         )
     }
 
@@ -165,11 +191,13 @@ internal class MangaAccountStore(
         val cleanOrigin = sanitizeOrigin(apiOrigin)
         val cleanCompanions = sanitizeCompanions(companionCookies, cleanOrigin)
         val normalized = normalizeAccount(account)
+        val validatedAt = clockMs()
         val vault = MangaAccountVault.from(
             account = normalized,
             avsCookie = cleanAvs,
             apiOrigin = cleanOrigin,
             companionCookies = cleanCompanions,
+            lastValidatedAt = validatedAt,
         )
         synchronized(lock) {
             ensureLoadedLocked()
@@ -177,6 +205,7 @@ internal class MangaAccountStore(
             cachedAvs = cleanAvs
             cachedApiOrigin = cleanOrigin
             cachedCompanionCookies = cleanCompanions
+            cachedLastValidatedAt = validatedAt
             _loadFailureFlow.value = MangaVaultLoadFailure.NONE
             _accountFlow.value = normalized
             sessionEpoch += 1L
@@ -212,16 +241,19 @@ internal class MangaAccountStore(
                 sanitizeCompanions(cachedCompanionCookies, resolvedOrigin)
             }
             val normalized = normalizeAccount(account)
+            val validatedAt = clockMs()
             val vault = MangaAccountVault.from(
                 account = normalized,
                 avsCookie = cleanAvs,
                 apiOrigin = resolvedOrigin,
                 companionCookies = resolvedCompanions,
+                lastValidatedAt = validatedAt,
             )
             persistVaultLocked(vault)
             cachedAvs = cleanAvs
             cachedApiOrigin = resolvedOrigin
             cachedCompanionCookies = resolvedCompanions
+            cachedLastValidatedAt = validatedAt
             _loadFailureFlow.value = MangaVaultLoadFailure.NONE
             _accountFlow.value = normalized
             loaded = true
@@ -256,17 +288,20 @@ internal class MangaAccountStore(
             } else {
                 sanitizeCompanions(cachedCompanionCookies, resolvedOrigin)
             }
-            val updatedAccount = existing.copy(updatedAt = clockMs())
+            val validatedAt = clockMs()
+            val updatedAccount = existing.copy(updatedAt = validatedAt)
             val vault = MangaAccountVault.from(
                 account = updatedAccount,
                 avsCookie = cleanAvs,
                 apiOrigin = resolvedOrigin,
                 companionCookies = resolvedCompanions,
+                lastValidatedAt = validatedAt,
             )
             persistVaultLocked(vault)
             cachedAvs = cleanAvs
             cachedApiOrigin = resolvedOrigin
             cachedCompanionCookies = resolvedCompanions
+            cachedLastValidatedAt = validatedAt
             _accountFlow.value = updatedAccount
             loaded = true
             return true
@@ -274,8 +309,14 @@ internal class MangaAccountStore(
     }
 
     /**
-     * 仅当当前会话代际仍等于 [expectedEpoch] 且尚未过期时标记已过期，清空 AVS、`apiOrigin` 与伴随 Cookie，
-     * 并递增 [sessionEpoch]，返回 `true` 表示本次确实执行了过期转换。
+     * 仅当当前会话代际仍等于 [expectedEpoch] 且尚未过期时标记“会话已过期（待重新登录或再次验证）”，
+     * 并递增 [sessionEpoch]。
+     *
+     * 安全与可恢复性设计：
+     * - 过期标记只翻转公开状态 `expired=true`，业务侧 [currentSession] 立即返回 null；
+     * - 加密 Vault 内保留 AVS、`apiOrigin` 与同源伴随 Cookie（AES-256-GCM），只有显式退出 [clear]
+     *   才会删除凭据，便于服务端状态恢复或跨节点验证后静默恢复会话；
+     * - 落盘失败绝不删除既有加密文件，避免写盘瞬时故障导致掉登录。
      */
     fun markExpiredIfEpoch(expectedEpoch: Long): Boolean {
         synchronized(lock) {
@@ -283,21 +324,25 @@ internal class MangaAccountStore(
             if (sessionEpoch != expectedEpoch) return false
             val existing = _accountFlow.value ?: return false
             if (existing.expired) return false
+            val now = clockMs()
             val expiredAccount = existing.copy(
                 expired = true,
-                updatedAt = clockMs(),
+                updatedAt = now,
             )
             val vault = MangaAccountVault.from(
                 account = expiredAccount,
-                avsCookie = "",
-                apiOrigin = "",
-                companionCookies = emptyList(),
+                avsCookie = cachedAvs.orEmpty(),
+                apiOrigin = cachedApiOrigin,
+                companionCookies = cachedCompanionCookies,
+                lastValidatedAt = cachedLastValidatedAt,
             )
             runCatching { persistVaultLocked(vault) }
-                .onFailure { prefs.edit().remove(KEY_ACCOUNT_VAULT).apply() }
-            cachedAvs = null
-            cachedApiOrigin = ""
-            cachedCompanionCookies = emptyList()
+                .onFailure { failure ->
+                    logSafeVaultWarning(
+                        reason = "persist_expired_flag_failed_kept_existing_vault",
+                        errorType = failure.javaClass.simpleName,
+                    )
+                }
             _accountFlow.value = expiredAccount
             sessionEpoch += 1L
             loaded = true
@@ -318,6 +363,7 @@ internal class MangaAccountStore(
             cachedAvs = null
             cachedApiOrigin = ""
             cachedCompanionCookies = emptyList()
+            cachedLastValidatedAt = 0L
             _loadFailureFlow.value = MangaVaultLoadFailure.NONE
             _accountFlow.value = null
             sessionEpoch += 1L
@@ -360,6 +406,7 @@ internal class MangaAccountStore(
             cachedAvs = null
             cachedApiOrigin = ""
             cachedCompanionCookies = emptyList()
+            cachedLastValidatedAt = 0L
             _loadFailureFlow.value = MangaVaultLoadFailure.NONE
             _accountFlow.value = null
             loaded = true
@@ -379,6 +426,7 @@ internal class MangaAccountStore(
             cachedAvs = null
             cachedApiOrigin = ""
             cachedCompanionCookies = emptyList()
+            cachedLastValidatedAt = 0L
             _accountFlow.value = null
             if (transient) {
                 // 瞬态 Keystore 异常：保留加密密文等待后续恢复，不立即删库
@@ -399,23 +447,22 @@ internal class MangaAccountStore(
             cachedAvs = null
             cachedApiOrigin = ""
             cachedCompanionCookies = emptyList()
+            cachedLastValidatedAt = 0L
             _loadFailureFlow.value = MangaVaultLoadFailure.PERMANENT_CORRUPTION
             _accountFlow.value = null
         } else {
-            val validAvs = vault.avsCookie.trim().takeIf { !vault.expired && it.isNotEmpty() }
-            val publicAccount = if (!vault.expired && validAvs == null) {
-                vault.toPublicAccount().copy(expired = true)
-            } else {
-                vault.toPublicAccount()
-            }
-            val cleanOrigin = if (validAvs != null) sanitizeOrigin(vault.apiOrigin) else ""
-            cachedAvs = validAvs
+            val storedAvs = vault.avsCookie.trim().takeIf { it.isNotEmpty() }
+            val isExpired = vault.expired || storedAvs == null
+            val publicAccount = vault.toPublicAccount().copy(expired = isExpired)
+            val cleanOrigin = if (storedAvs != null) sanitizeOrigin(vault.apiOrigin) else ""
+            cachedAvs = storedAvs
             cachedApiOrigin = cleanOrigin
-            cachedCompanionCookies = if (validAvs != null) {
+            cachedCompanionCookies = if (storedAvs != null) {
                 sanitizeCompanions(vault.companionCookies, cleanOrigin)
             } else {
                 emptyList()
             }
+            cachedLastValidatedAt = vault.lastValidatedAt
             _loadFailureFlow.value = MangaVaultLoadFailure.NONE
             _accountFlow.value = publicAccount
         }

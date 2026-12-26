@@ -12,7 +12,7 @@ import org.json.JSONObject
 
 /**
  * 执行 `jm_manga` 工具调用：
- * 1. 严格校验「设置 → 异次元 → 禁漫阅读器」总开关；
+ * 1. 严格校验「设置 → Magic Room → 禁漫阅读器」总开关；
  * 2. 路由 `search`（支持 `scope` 精准检索）/ `browse`（分类与日周月榜）/ `detail` / `read` / `download`（PDF/ZIP 本地打包下载）；
  * 3. **零 LLM 图片污染**：`ToolResult.images` 永远为 `emptyList()`，`ToolResult.content` 仅含纯文本元数据 JSON
  *    （硬上限 <= 8KB，所有文本字段均清洗 URL/data URL，且绝不泄露 `contentUri`），
@@ -41,7 +41,7 @@ internal class MangaToolExecutor(
             return failure(
                 action = MangaActivityPayload.ACTION_SEARCH,
                 code = MangaErrorCode.DISABLED,
-                message = "禁漫阅读器尚未启用，请前往「设置 → 异次元 → 禁漫阅读器」开启总开关。",
+                message = "禁漫阅读器尚未启用，请前往「设置 → Magic Room → 禁漫阅读器」开启总开关。",
             )
         }
         val args = runCatching { JSONObject(call.argumentsJson) }.getOrElse {
@@ -59,7 +59,7 @@ internal class MangaToolExecutor(
             return failure(
                 action = MangaActivityPayload.ACTION_SEARCH,
                 code = MangaErrorCode.INVALID_ARGUMENT,
-                message = "出于账号安全考虑，助手不支持接收禁漫账号、密码或 Cookie，也不支持代为登录。请前往「设置 → 异次元 → 禁漫阅读器」亲自登录。",
+                message = "出于账号安全考虑，助手不支持接收禁漫账号、密码或 Cookie，也不支持代为登录。请前往「设置 → Magic Room → 禁漫阅读器」亲自登录。",
             )
         }
         return when (action) {
@@ -140,7 +140,7 @@ internal class MangaToolExecutor(
             contentObj.put("login_required", true)
             contentObj.put(
                 "login_hint",
-                "请引导用户前往「设置 → 异次元 → 禁漫阅读器」亲自登录，切勿在对话中询问账号密码或 Cookie。",
+                "请引导用户前往「设置 → Magic Room → 禁漫阅读器」亲自登录，切勿在对话中询问账号密码或 Cookie。",
             )
         }
         return AgentModelClient.ToolResult(

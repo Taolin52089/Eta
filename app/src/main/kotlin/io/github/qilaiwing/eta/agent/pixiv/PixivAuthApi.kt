@@ -283,6 +283,6 @@ internal class PixivAuthManager(
 
     companion object {
         const val REFRESH_MARGIN_MS = 5L * 60L * 1000L
-        const val AUTH_REQUIRED_MESSAGE = "请先前往「设置 → 异次元 → Pixiv 浏览器」登录 Pixiv 账号"
+        const val AUTH_REQUIRED_MESSAGE = "请先前往「设置 → Magic Room → Pixiv 画廊」登录 Pixiv 账号"
     }
 }

@@ -175,4 +175,32 @@ class AppInspectAppPickerModelTest {
         assertEquals(setOf("com.icbc"), advancedUpdated.allowedPackages)
         assertEquals(AppInspectTier.ADVANCED, advancedUpdated.effectiveTier)
     }
+
+    @Test
+    fun normalizeHandlesBlankLabelsDuplicatesAndBlankConfiguredPackages() {
+        val normalized = AppInspectAppPickerModel.normalizeEntries(
+            entries = listOf(
+                AppInspectAppEntry("  com.dup  ", "com.dup", isSystem = false),
+                AppInspectAppEntry("com.dup", "  Real Name  ", isSystem = true),
+                AppInspectAppEntry("com.blanklabel", "   ", isSystem = false),
+                AppInspectAppEntry("   ", "Blank package", isSystem = false),
+            ),
+            configuredPackages = setOf(" com.extra ", " ", "com.dup"),
+        )
+        assertEquals(3, normalized.size)
+        assertEquals("Real Name", normalized.single { it.packageName == "com.dup" }.label)
+        assertEquals("com.blanklabel", normalized.single { it.packageName == "com.blanklabel" }.label)
+        assertEquals("com.extra", normalized.single { it.packageName == "com.extra" }.label)
+    }
+
+    @Test
+    fun batchOperationsIgnoreBlankVisiblePackageTokens() {
+        val selected = setOf("keep")
+        val noisyVisible = listOf("a", " ", "", "b")
+        assertEquals(setOf("keep", "a", "b"), AppInspectAppPickerModel.selectAllVisible(selected, noisyVisible))
+        assertEquals(setOf("keep", "a", "b"), AppInspectAppPickerModel.invertVisible(selected, noisyVisible))
+        assertEquals(setOf("keep"), AppInspectAppPickerModel.clearVisible(setOf("keep", "a"), noisyVisible))
+        assertEquals(selected, AppInspectAppPickerModel.selectAllVisible(selected, listOf(" ", "")))
+        assertEquals(selected, AppInspectAppPickerModel.invertVisible(selected, listOf(" ")))
+    }
 }

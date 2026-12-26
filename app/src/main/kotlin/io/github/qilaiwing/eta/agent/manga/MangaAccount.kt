@@ -58,6 +58,7 @@ internal data class MangaAccountVault(
     val avsCookie: String = "",
     val apiOrigin: String = "",
     val companionCookies: List<MangaStoredCookie> = emptyList(),
+    val lastValidatedAt: Long = 0L,
 ) {
     fun toPublicAccount(): MangaAccount = MangaAccount(
         uid = uid,
@@ -79,6 +80,7 @@ internal data class MangaAccountVault(
             avsCookie: String,
             apiOrigin: String = "",
             companionCookies: List<MangaStoredCookie> = emptyList(),
+            lastValidatedAt: Long = 0L,
         ): MangaAccountVault = MangaAccountVault(
             uid = account.uid,
             username = account.username,
@@ -94,6 +96,7 @@ internal data class MangaAccountVault(
             avsCookie = avsCookie,
             apiOrigin = apiOrigin.trim(),
             companionCookies = companionCookies,
+            lastValidatedAt = lastValidatedAt,
         )
     }
 }
