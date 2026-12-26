@@ -9,6 +9,7 @@ import io.github.qilaiwing.eta.agent.userform.UserFormState
 import io.github.qilaiwing.eta.ui.model.AgentChatMessageUi
 import io.github.qilaiwing.eta.ui.model.ToolActivityMessageUi
 import io.github.qilaiwing.eta.ui.model.ToolActivityStatusUi
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -158,6 +159,48 @@ class UserQuestionOverlayLogicTest {
         // 异常尺寸回退到默认上限，避免首帧测量为 0 时浮层消失。
         assertEquals(360.dp, computeUserFormOverlayMaxHeight(0, 0, 0, density))
         assertEquals(360.dp, computeUserFormOverlayMaxHeight(2400, 900, 600, 0f))
+    }
+
+    @Test
+    fun overlayMaxHeightAndDragClampReserveMeasuredBrowserHeaderAndTopSafeInset() {
+        // 模拟 1080x2400 @420dpi：顶栏安全区 112dp，微缩浏览器 header 48dp（40dp 胶囊 + 8dp 间距），
+        // 输入栏净高 94dp，IME 297dp。
+        val density = 2.625f
+        val topReserveDp = 112f + 16f
+        val browserHeaderPx = (48f * density).roundToInt()
+        val maxHeight = computeUserFormOverlayMaxHeight(
+            windowHeightPx = 2400,
+            imeBottomPx = 780,
+            bottomChromeHeightPx = 247,
+            density = density,
+            topReserveDp = topReserveDp,
+            browserHeaderHeightPx = browserHeaderPx,
+        )
+        val expectedDp = (2400f - 780f - 247f - browserHeaderPx - topReserveDp * density) / density
+        assertEquals(expectedDp, maxHeight.value, 0.001f)
+
+        // 浏览器 header 必须从表单可用高度中扣除，而不是只靠表单自己覆盖。
+        val withoutBrowser = computeUserFormOverlayMaxHeight(
+            windowHeightPx = 2400,
+            imeBottomPx = 780,
+            bottomChromeHeightPx = 247,
+            density = density,
+            topReserveDp = topReserveDp,
+        )
+        assertEquals(48f, withoutBrowser.value - maxHeight.value, 0.001f)
+
+        // 拖拽上限跟随同一个 maxHeight：即使继续向上拖也不会把浏览器/表单头压入顶栏安全区。
+        val minHeight = computeUserFormMinHeight(maxHeight)
+        assertEquals(
+            maxHeight.value,
+            resizeUserFormHeight(600.dp, -4_000f, density, minHeight, maxHeight).value,
+            0.001f,
+        )
+        assertEquals(
+            maxHeight.value,
+            clampUserFormHeight(900.dp, minHeight, maxHeight).value,
+            0.001f,
+        )
     }
 
     @Test

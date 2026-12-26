@@ -64,12 +64,14 @@ import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.Dispatchers
@@ -233,14 +235,16 @@ internal fun McpServerHostScreen(
                 ),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    TextField(
-                        state = portState,
-                        title = stringResource(R.string.mcp_host_port),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 1,
-                        maxLines = 1,
-                    )
+                    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+                        TextField(
+                            state = portState,
+                            title = stringResource(R.string.mcp_host_port),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 1,
+                            maxLines = 1,
+                        )
+                    }
                     if (portError) {
                         EtaText(
                             text = stringResource(R.string.mcp_host_port_invalid),
@@ -278,9 +282,8 @@ internal fun McpServerHostScreen(
                     modifier = Modifier.fillMaxWidth(),
                     title = { EtaItemTitle(text = stringResource(R.string.mcp_host_url)) },
                     summary = {
-                        Text(
+                        EtaItemSummary(
                             text = urls.joinToString("\n"),
-                            kind = CouiTextKind.ItemSummary,
                             color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                     },
@@ -466,9 +469,8 @@ private fun TokenRow(
             modifier = Modifier.fillMaxWidth(),
             title = { EtaItemTitle(text = title) },
             summary = {
-                Text(
+                EtaItemSummary(
                     text = stringResource(R.string.mcp_host_token_summary),
-                    kind = CouiTextKind.ItemSummary,
                     color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             },

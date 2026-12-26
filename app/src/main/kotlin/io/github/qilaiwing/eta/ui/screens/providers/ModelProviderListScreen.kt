@@ -82,7 +82,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.SettingsTextField
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
@@ -108,6 +108,25 @@ private fun reorderFade(delayMillis: Int = 0) =
     tween<Float>(ReorderMotionMillis / 2, delayMillis = delayMillis, easing = LinearEasing)
 
 private fun providerRowKey(id: String): String = "provider:$id"
+
+internal fun filterProviders(
+    providers: List<ProviderSetting>,
+    query: String,
+    displayNames: Map<String, String>,
+): List<ProviderSetting> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return providers
+    return providers.filter { provider ->
+        val localizedName = displayNames[provider.id] ?: provider.name
+        val protocol = provider.effectiveProtocol()
+        provider.name.contains(trimmed, ignoreCase = true) ||
+            localizedName.contains(trimmed, ignoreCase = true) ||
+            provider.baseUrl.contains(trimmed, ignoreCase = true) ||
+            protocol.displayName.contains(trimmed, ignoreCase = true) ||
+            protocol.listLabel.contains(trimmed, ignoreCase = true) ||
+            protocol.shortLabel.contains(trimmed, ignoreCase = true)
+    }
+}
 
 internal fun <T> moveListItem(items: List<T>, fromIndex: Int, toIndex: Int): List<T> {
     if (fromIndex == toIndex || fromIndex !in items.indices || toIndex !in items.indices) return items
@@ -317,18 +336,7 @@ internal fun ModelProviderListScreen(
         provider.id to (if (nameRes != null) stringResource(nameRes) else provider.name)
     }
     val filteredProviders = remember(providers, searchQuery, displayNames) {
-        val query = searchQuery.trim()
-        providers.filter { provider ->
-            val localizedName = displayNames[provider.id] ?: provider.name
-            val protocol = provider.effectiveProtocol()
-            query.isBlank() ||
-                provider.name.contains(query, ignoreCase = true) ||
-                localizedName.contains(query, ignoreCase = true) ||
-                provider.baseUrl.contains(query, ignoreCase = true) ||
-                protocol.displayName.contains(query, ignoreCase = true) ||
-                protocol.listLabel.contains(query, ignoreCase = true) ||
-                protocol.shortLabel.contains(query, ignoreCase = true)
-        }
+        filterProviders(providers, searchQuery, displayNames)
     }
     val showReorderButton = providers.size > 1 && (reordering || !isSearching)
     val primaryProviders = when {
@@ -388,13 +396,12 @@ internal fun ModelProviderListScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
+                            .padding(horizontal = 16.dp)
                             .padding(top = 8.dp, bottom = 4.dp),
                     ) {
-                        SettingsTextField(
+                        SettingsSearchField(
                             label = stringResource(R.string.ui_search_provider_74e049),
                             value = searchQuery,
-                            inputTransformation = null,
                             onChange = { searchQuery = it },
                         )
                     }

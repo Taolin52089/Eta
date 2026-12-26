@@ -151,7 +151,8 @@ internal fun rememberActiveUserFormMessage(
 /**
  * 计算底部候选表单浮层的最大可拖拽/可用高度：
  * - 不遮挡输入栏、Dock 与任务清单（bottomChromeHeightPx）；
- * - 预留 IME 高度与顶部安全边距，键盘弹出时收缩而不是把输入栏顶出屏幕；
+ * - 扣除输入栏上方浏览器 header（展开舞台/微缩胶囊）的实测高度（browserHeaderHeightPx）；
+ * - 预留 IME 高度与顶部安全边距（topReserveDp 应包含顶栏安全区），键盘弹出时收缩而不是把浏览器或输入栏顶出屏幕；
  * - 同时不超过窗口高度的 88%（可用空间更大时也保留顶部安全区），内容超出时由表单内部滚动。
  */
 internal fun computeUserFormOverlayMaxHeight(
@@ -161,12 +162,16 @@ internal fun computeUserFormOverlayMaxHeight(
     density: Float,
     topReserveDp: Float = 16f,
     maxWindowFraction: Float = UserFormCardStyle.MAX_WINDOW_FRACTION,
+    browserHeaderHeightPx: Int = 0,
 ): Dp {
     if (windowHeightPx <= 0 || density <= 0f) return DefaultOverlayMaxHeight
     val ime = imeBottomPx.coerceIn(0, windowHeightPx)
     val chrome = bottomChromeHeightPx.coerceIn(0, windowHeightPx)
-    val topReservePx = topReserveDp * density
-    val availablePx = (windowHeightPx - ime - chrome - topReservePx).coerceAtLeast(0f)
+    val browserHeader = browserHeaderHeightPx.coerceIn(0, windowHeightPx)
+    val topReservePx = topReserveDp.coerceAtLeast(0f) * density
+    val availablePx = (
+        windowHeightPx.toFloat() - ime - chrome - browserHeader - topReservePx
+        ).coerceAtLeast(0f)
     val fractionCapPx = windowHeightPx * maxWindowFraction.coerceIn(0.1f, 0.95f)
     return (min(availablePx, fractionCapPx) / density).dp
 }

@@ -44,10 +44,11 @@ import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.SettingsTextField
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
 import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
@@ -100,11 +101,10 @@ internal fun CommunityCatalogScreen(
         },
     ) {
         item(key = "search") {
-            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                SettingsTextField(
+            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SettingsSearchField(
                     label = stringResource(R.string.catalog_i18n_search_providers),
                     value = query,
-                    inputTransformation = null,
                     onChange = { query = it },
                 )
             }
@@ -332,13 +332,12 @@ internal fun CommunityCatalogProviderScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 16.dp)
                     .padding(top = 4.dp, bottom = 8.dp),
             ) {
-                SettingsTextField(
+                SettingsSearchField(
                     label = stringResource(R.string.catalog_i18n_search_models),
                     value = query,
-                    inputTransformation = null,
                     onChange = { query = it },
                 )
             }
@@ -449,9 +448,9 @@ internal fun CommunityCatalogProviderScreen(
                         enabled = !store.importing,
                         title = { EtaItemTitle(text = model.displayName, enabled = !store.importing) },
                         summary = {
-                            Text(
+                            EtaItemSummary(
                                 text = summaryText,
-                                kind = CouiTextKind.ItemSummary,
+                                enabled = !store.importing,
                                 color = EtaTheme.colors.onSurfaceVariantSummary,
                             )
                         },

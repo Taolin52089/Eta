@@ -1,9 +1,12 @@
 package io.github.qilaiwing.eta.ui.components.chat
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -28,6 +31,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -36,6 +40,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -55,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,7 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -82,7 +88,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,6 +98,7 @@ import com.itos.coui.messageinput.CouiMessageInputAction
 import com.itos.coui.messageinput.CouiMessageInputBarDefaults
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.agent.voice.asr.SpeechInputController
 import io.github.qilaiwing.eta.agent.voice.ui.EtaSpeechPhase
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.markdown.EditorialLineHeightStyle
@@ -109,7 +116,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
 import io.github.qilaiwing.eta.ui.components.StatusError
-import kotlin.math.roundToInt
+import kotlin.math.max
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -151,6 +158,10 @@ internal fun AgentChatInputBar(
     onCancelMessageEdit: () -> Unit,
     placeholderOverride: String? = null,
     backdrop: CouiBackdrop? = null,
+    header: @Composable () -> Unit = {},
+    overlay: @Composable () -> Unit = {},
+    topSafeInset: Dp = 0.dp,
+    onInputChromeHeightChanged: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -284,9 +295,6 @@ internal fun AgentChatInputBar(
         lineHeight = 22.sp,
         lineHeightStyle = EditorialLineHeightStyle,
     )
-    val sendPainter = rememberVectorPainter(EtaIcons.Send)
-    val closePainter = rememberVectorPainter(EtaIcons.Close1)
-    val addPainter = rememberVectorPainter(EtaIcons.Add)
     val attachDescription = stringResource(R.string.ui_add_attachment_dba9e8)
     val cancelEditDescription = stringResource(R.string.ui_cancel_edit_c698df)
     val stopDescription = stringResource(R.string.chat_stop)
@@ -315,22 +323,24 @@ internal fun AgentChatInputBar(
         contentDescription = contextText.description,
         onClick = { showContextPopover = !showContextPopover },
     )
-    val leadingAction = when {
+    // 所有操作位都传透明 Painter：COUI/fallback 仅承载槽位几何、点击与无障碍语义，
+    // 图标/听写/圆环统一由下方 overlay 按同一 COUI 动效规格绘制，两条渲染路径视觉与动画一致。
+    val leadingAction: CouiMessageInputAction? = when {
         isEditingMessage -> CouiMessageInputAction(
-            icon = closePainter,
+            icon = transparentPainter,
             contentDescription = cancelEditDescription,
             onClick = onCancelMessageEdit,
         )
         contextAsLeading -> contextAction
         else -> CouiMessageInputAction(
-            icon = addPainter,
+            icon = transparentPainter,
             contentDescription = attachDescription,
             onClick = { showAttachmentMenu = true },
         )
     }
     val trailingAction = when {
         showStreamingSend -> CouiMessageInputAction(
-            icon = closePainter,
+            icon = transparentPainter,
             contentDescription = stopDescription,
             onClick = onStop,
         )
@@ -344,13 +354,13 @@ internal fun AgentChatInputBar(
     }
     val primaryAction: CouiMessageInputAction? = when {
         showPrimaryStop -> CouiMessageInputAction(
-            icon = closePainter,
+            icon = transparentPainter,
             contentDescription = stopDescription,
             onClick = onStop,
             enabled = true,
         )
         canSend -> CouiMessageInputAction(
-            icon = sendPainter,
+            icon = transparentPainter,
             contentDescription = if (isEditingMessage && preserveFollowingMessages) {
                 saveDescription
             } else {
@@ -369,28 +379,53 @@ internal fun AgentChatInputBar(
         else -> null
     }
 
+    // 槽位显隐与让位曲线（与 COUI MessageInputBar 同 280ms FastOutSlowInEasing）：
+    // presence 驱动尾部左移 / 文本起止让位，overlay 的 AnimatedContent 用同曲线淡入缩放切图标。
+    val leadingPresence by animateFloatAsState(
+        targetValue = if (leadingAction != null) 1f else 0f,
+        animationSpec = tween(ChatInputActionAnimationMillis, easing = ChatInputActionEasing),
+        label = "chat_input_leading_presence",
+    )
+    val trailingPresence by animateFloatAsState(
+        targetValue = if (trailingAction != null) 1f else 0f,
+        animationSpec = tween(ChatInputActionAnimationMillis, easing = ChatInputActionEasing),
+        label = "chat_input_trailing_presence",
+    )
+    val primaryPresence by animateFloatAsState(
+        targetValue = if (primaryAction != null) 1f else 0f,
+        animationSpec = tween(ChatInputActionAnimationMillis, easing = ChatInputActionEasing),
+        label = "chat_input_primary_presence",
+    )
+    val textStart = chatInputTextStart(leadingPresence)
+    val textEnd by animateDpAsState(
+        targetValue = chatInputTextEnd(trailingAction != null, primaryAction != null),
+        animationSpec = tween(ChatInputActionAnimationMillis, easing = ChatInputActionEasing),
+        label = "chat_input_text_end",
+    )
+    val leadingOverlayState = when {
+        isEditingMessage -> ChatInputLeadingOverlay.CancelEdit
+        contextAsLeading -> ChatInputLeadingOverlay.ContextRing
+        else -> ChatInputLeadingOverlay.Attach
+    }
+    val trailingOverlayState = when {
+        showStreamingSend -> ChatInputTrailingOverlay.Stop
+        contextAsTrailing -> ChatInputTrailingOverlay.ContextRing
+        else -> ChatInputTrailingOverlay.None
+    }
+    val primaryOverlayState = when {
+        showPrimaryStop -> ChatInputPrimaryOverlay.Stop
+        canSend -> ChatInputPrimaryOverlay.Send
+        showSpeechPrimary -> ChatInputPrimaryOverlay.Speech
+        contextAsPrimary -> ChatInputPrimaryOverlay.ContextRing
+        else -> ChatInputPrimaryOverlay.None
+    }
+
     val navigation = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     var consumedInsets by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
     val remainingNavBottomPx = navigation.exclude(consumedInsets).getBottom(density)
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     val primaryBounds = remember(barSize, remainingNavBottomPx, density) {
         computeChatInputPrimaryActionBounds(
-            barWidthPx = barSize.width.toFloat(),
-            barHeightPx = barSize.height.toFloat(),
-            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
-            density = density.density,
-        )
-    }
-    val trailingBounds = remember(barSize, remainingNavBottomPx, density) {
-        computeChatInputTrailingActionBounds(
-            barWidthPx = barSize.width.toFloat(),
-            barHeightPx = barSize.height.toFloat(),
-            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
-            density = density.density,
-        )
-    }
-    val leadingBounds = remember(barSize, remainingNavBottomPx, density) {
-        computeChatInputLeadingActionBounds(
             barWidthPx = barSize.width.toFloat(),
             barHeightPx = barSize.height.toFloat(),
             remainingNavBottomPx = remainingNavBottomPx.toFloat(),
@@ -431,222 +466,400 @@ internal fun AgentChatInputBar(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth(),
-    ) {
-        if (recognitionEnabled) {
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
-            }
-        }
-        AnimatedVisibility(
-            visible = queuedMessages.isNotEmpty(),
-            enter = fadeIn(tween(160)) + expandVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-                expandFrom = Alignment.Bottom,
-            ),
-            exit = fadeOut(tween(100)) + shrinkVertically(tween(150)),
-        ) {
-            AgentChatQueueStrip(
-                queuedMessages = queuedMessages,
-                isStreaming = isStreaming,
-                onSteer = onSteerQueuedMessage,
-                onRecall = { id -> onRecallQueuedMessage(id, textFieldState.text.toString()) },
-                onRemove = onRemoveQueuedMessage,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            )
-        }
-        AnimatedVisibility(
-            visible = pendingFileReferences.isNotEmpty(),
-            enter = fadeIn(tween(180)) + expandVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-                expandFrom = Alignment.Bottom,
-            ),
-            exit = fadeOut(tween(120)) + shrinkVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium,
-                ),
-                shrinkTowards = Alignment.Bottom,
-            ),
-        ) {
-            PendingFileReferenceStrip(
-                references = pendingFileReferences,
-                onRemoveReference = onRemoveFileReference,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            )
-        }
-        AnimatedVisibility(
-            visible = pendingImages.isNotEmpty(),
-            enter = fadeIn(tween(180)) + expandVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-                expandFrom = Alignment.Bottom,
-            ),
-            exit = fadeOut(tween(120)) + shrinkVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium,
-                ),
-                shrinkTowards = Alignment.Bottom,
-            ),
-        ) {
-            PendingImageStrip(
-                images = pendingImages,
-                onRemoveImage = onRemoveImage,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            )
-        }
-        AnimatedVisibility(
-            visible = isEditingMessage,
-            enter = fadeIn(tween(160)),
-            exit = fadeOut(tween(100)) + shrinkVertically(tween(140)),
-        ) {
-            EtaText(
-                text = if (preserveFollowingMessages) {
-                    stringResource(R.string.chat_edit_preserve_following)
-                } else if (editHasLaterTurns) {
-                    stringResource(R.string.chat_edit_replace_later)
-                } else {
-                    stringResource(R.string.chat_edit_replace_message)
-                },
-                style = EtaTheme.textStyles.footnote1,
-                color = EtaTheme.colors.onSurfaceVariantSummary,
-                modifier = Modifier.padding(start = 32.dp, end = 24.dp, bottom = 8.dp),
-            )
-        }
+    var internalAboveHeightPx by remember { mutableIntStateOf(0) }
+    val latestOnChromeHeightChanged by rememberUpdatedState(onInputChromeHeightChanged)
+    val topInsetPx = with(density) { ChatInputSurfaceTopInset.roundToPx() }
+    // 表单最大高度按“内部胶囊条 + 输入栏”的净高度计算（不含外部 header/任务条，任务条另行叠加），
+    // 与旧布局中 bottomChromeHeightPx 的语义保持一致。
+    val inputChromeHeightPx = barSize.height + max(0, internalAboveHeightPx - topInsetPx)
+    LaunchedEffect(inputChromeHeightPx) {
+        if (inputChromeHeightPx > 0) latestOnChromeHeightChanged(inputChromeHeightPx)
+    }
 
-        // 胶囊上方仅保留流式可发送时的“中断并发送”提示；思考强度已移入顶栏模型弹窗，
-        // 上下文用量与语音听写均已迁入胶囊内部操作位。
-        if (showStreamingSend) {
-            Row(
+    EtaChatInputDeck(
+        modifier = modifier.fillMaxWidth(),
+        header = header,
+        overlay = overlay,
+        topSafeInsetPx = with(density) { topSafeInset.roundToPx() },
+        internalAbove = {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .onSizeChanged { internalAboveHeightPx = it.height },
             ) {
-                Spacer(modifier = Modifier.weight(1f))
-                StreamingInterruptChip(
-                    label = steerNowLabel,
-                    onClick = { submitCurrentDraft(true) },
-                )
-                Spacer(modifier = Modifier.width(2.dp))
-            }
-        }
-
-        // 1dp 焦点哨兵位于胶囊之前；外部同步/进入编辑态时借此把焦点移入 COUI 输入框。
-        Box(
-            modifier = Modifier
-                .size(1.dp)
-                .focusRequester(focusRequester)
-                .focusTarget(),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onConsumedWindowInsetsChanged { consumedInsets = it }
-                .onSizeChanged { barSize = it }
-                .then(longPressModifier),
-        ) {
-            if (!isEditingMessage && !contextAsLeading) {
-                val anchorOffsetYDp = with(density) { remainingNavBottomPx.toDp() } + 21.dp
-                // 透明锚点与 COUI 前置附件位几何重合，但声明在输入栏之前（z 序更低），
-                // 其 couiMenuAnchor 只记录锚点坐标，不会拦截上方 COUI 操作位的点击命中。
-                AgentAttachmentPickerMenu(
-                    expanded = showAttachmentMenu,
-                    onExpandedChange = { showAttachmentMenu = it },
-                    onAttachImage = onAttachImage,
-                    onAttachFiles = onAttachFiles,
-                    onAttachFolder = onAttachFolder,
-                    onAttachFilePath = onAttachFilePath,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(x = 22.dp, y = -anchorOffsetYDp)
-                        .size(40.dp)
-                        .clearAndSetSemantics {},
-                )
-            }
-            EtaChatMessageInputBar(
-                modifier = Modifier.fillMaxWidth(),
-                state = textFieldState,
-                onSubmit = { submitCurrentDraft(false) },
-                enabled = true,
-                dark = dark,
-                backdrop = backdrop,
-                colors = inputColors,
-                placeholder = placeholderText,
-                textStyle = inputTextStyle,
-                placeholderStyle = inputTextStyle,
-                leadingAction = leadingAction,
-                trailingAction = trailingAction,
-                primaryAction = primaryAction,
-                interactionSource = interactionSource,
-            )
-            if (showContextChip && showContextRingInCapsule) {
-                val ringBounds = when {
-                    contextAsLeading -> leadingBounds
-                    contextAsPrimary -> primaryBounds
-                    else -> trailingBounds
-                }
-                if (ringBounds.width > 0f && ringBounds.height > 0f) {
-                    // 仅绘制圆环视觉，不声明语义/不消费点击；命中与无障碍由下方 COUI/fallback 操作位承载。
+                if (recognitionEnabled) {
                     Box(
                         modifier = Modifier
-                            .offset { IntOffset(ringBounds.left.roundToInt(), ringBounds.top.roundToInt()) }
-                            .size(
-                                with(density) { ringBounds.width.toDp() },
-                                with(density) { ringBounds.height.toDp() },
-                            ),
-                        contentAlignment = Alignment.Center,
+                            .fillMaxWidth()
+                            .padding(horizontal = ChatInputAboveCapsuleHorizontalPadding),
                     ) {
-                        ContextUsageRingIndicator(
-                            usage = contextUsage,
-                            modifier = Modifier.size(18.dp),
+                        SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
+                    }
+                }
+                AnimatedVisibility(
+                    visible = queuedMessages.isNotEmpty(),
+                    enter = fadeIn(tween(160)) + expandVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        expandFrom = Alignment.Bottom,
+                    ),
+                    exit = fadeOut(tween(100)) + shrinkVertically(tween(150)),
+                ) {
+                    AgentChatQueueStrip(
+                        queuedMessages = queuedMessages,
+                        isStreaming = isStreaming,
+                        onSteer = onSteerQueuedMessage,
+                        onRecall = { id -> onRecallQueuedMessage(id, textFieldState.text.toString()) },
+                        onRemove = onRemoveQueuedMessage,
+                        modifier = Modifier.padding(
+                            start = ChatInputAboveCapsuleHorizontalPadding,
+                            end = ChatInputAboveCapsuleHorizontalPadding,
+                            bottom = ChatInputAboveCapsuleGap,
+                        ),
+                    )
+                }
+                AnimatedVisibility(
+                    visible = pendingFileReferences.isNotEmpty(),
+                    enter = fadeIn(tween(180)) + expandVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        expandFrom = Alignment.Bottom,
+                    ),
+                    exit = fadeOut(tween(120)) + shrinkVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        shrinkTowards = Alignment.Bottom,
+                    ),
+                ) {
+                    PendingFileReferenceStrip(
+                        references = pendingFileReferences,
+                        onRemoveReference = onRemoveFileReference,
+                        modifier = Modifier.padding(
+                            start = ChatInputAboveCapsuleHorizontalPadding,
+                            end = ChatInputAboveCapsuleHorizontalPadding,
+                            bottom = ChatInputAboveCapsuleGap,
+                        ),
+                    )
+                }
+                AnimatedVisibility(
+                    visible = pendingImages.isNotEmpty(),
+                    enter = fadeIn(tween(180)) + expandVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        expandFrom = Alignment.Bottom,
+                    ),
+                    exit = fadeOut(tween(120)) + shrinkVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        shrinkTowards = Alignment.Bottom,
+                    ),
+                ) {
+                    PendingImageStrip(
+                        images = pendingImages,
+                        onRemoveImage = onRemoveImage,
+                        modifier = Modifier.padding(
+                            start = ChatInputAboveCapsuleHorizontalPadding,
+                            end = ChatInputAboveCapsuleHorizontalPadding,
+                            bottom = ChatInputAboveCapsuleGap,
+                        ),
+                    )
+                }
+                AnimatedVisibility(
+                    visible = isEditingMessage,
+                    enter = fadeIn(tween(160)),
+                    exit = fadeOut(tween(100)) + shrinkVertically(tween(140)),
+                ) {
+                    EtaText(
+                        text = if (preserveFollowingMessages) {
+                            stringResource(R.string.chat_edit_preserve_following)
+                        } else if (editHasLaterTurns) {
+                            stringResource(R.string.chat_edit_replace_later)
+                        } else {
+                            stringResource(R.string.chat_edit_replace_message)
+                        },
+                        style = EtaTheme.textStyles.footnote1,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(
+                            start = ChatInputAboveCapsuleHorizontalPadding,
+                            end = ChatInputAboveCapsuleHorizontalPadding,
+                            bottom = ChatInputAboveCapsuleGap,
+                        ),
+                    )
+                }
+
+                // 胶囊上方仅保留流式可发送时的“中断并发送”提示；思考强度已移入顶栏模型弹窗，
+                // 上下文用量与语音听写均已迁入胶囊内部操作位。
+                if (showStreamingSend) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = ChatInputAboveCapsuleHorizontalPadding,
+                                end = ChatInputAboveCapsuleHorizontalPadding,
+                                bottom = ChatInputAboveCapsuleGap,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Spacer(modifier = Modifier.weight(1f))
+                        StreamingInterruptChip(
+                            label = steerNowLabel,
+                            onClick = { submitCurrentDraft(true) },
                         )
                     }
                 }
             }
-            if (showSpeechPrimary && primaryBounds.width > 0f && primaryBounds.height > 0f) {
-                // 复用 SpeechDictationButton 的轻点两步听写、按住说话、移出取消与识别中视觉；
-                // 语义由主操作位 COUI/fallback 按钮统一提供（includeSemantics = false），避免重复可点击节点。
+        },
+        inputBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onConsumedWindowInsetsChanged { consumedInsets = it }
+                    .onSizeChanged { barSize = it }
+                    .then(longPressModifier),
+            ) {
+                // 1dp 焦点哨兵位于胶囊之前；外部同步/进入编辑态时借此把焦点移入 COUI 输入框。
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(primaryBounds.left.roundToInt(), primaryBounds.top.roundToInt()) }
-                        .size(
-                            with(density) { primaryBounds.width.toDp() },
-                            with(density) { primaryBounds.height.toDp() },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SpeechDictationButton(
-                        controller = dictation,
-                        enabled = !isCompacting,
-                        holdCancelling = holdCancelling,
-                        onHoldCancellingChange = { holdCancelling = it },
-                        includeSemantics = false,
+                        .size(1.dp)
+                        .focusRequester(focusRequester)
+                        .focusTarget(),
+                )
+                if (!isEditingMessage && !contextAsLeading) {
+                    val anchorOffsetYDp = with(density) { remainingNavBottomPx.toDp() } + 21.dp
+                    // 透明锚点与 COUI 前置附件位几何重合，但声明在输入栏之前（z 序更低），
+                    // 其 couiMenuAnchor 只记录锚点坐标，不会拦截上方 COUI 操作位的点击命中。
+                    AgentAttachmentPickerMenu(
+                        expanded = showAttachmentMenu,
+                        onExpandedChange = { showAttachmentMenu = it },
+                        onAttachImage = onAttachImage,
+                        onAttachFiles = onAttachFiles,
+                        onAttachFolder = onAttachFolder,
+                        onAttachFilePath = onAttachFilePath,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = 22.dp, y = -anchorOffsetYDp)
+                            .size(40.dp)
+                            .clearAndSetSemantics {},
                     )
+                }
+                EtaChatMessageInputBar(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = textFieldState,
+                    onSubmit = { submitCurrentDraft(false) },
+                    enabled = true,
+                    dark = dark,
+                    backdrop = backdrop,
+                    colors = inputColors,
+                    placeholder = placeholderText,
+                    textStyle = inputTextStyle,
+                    placeholderStyle = inputTextStyle,
+                    leadingAction = leadingAction,
+                    trailingAction = trailingAction,
+                    primaryAction = primaryAction,
+                    interactionSource = interactionSource,
+                    leadingPresence = leadingPresence,
+                    trailingPresence = trailingPresence,
+                    primaryPresence = primaryPresence,
+                    textStart = textStart,
+                    textEnd = textEnd,
+                )
+                // 操作位视觉层：仅绘制图标/听写/上下文环，不声明语义也不消费点击；
+                // 命中与无障碍由下方 COUI/fallback 透明操作位统一承载，避免重复可点击节点。
+                ChatInputActionOverlays(
+                    leadingState = leadingOverlayState,
+                    trailingState = trailingOverlayState,
+                    primaryState = primaryOverlayState,
+                    primaryPresence = primaryPresence,
+                    textStart = textStart,
+                    textEnd = textEnd,
+                    remainingNavBottomPx = remainingNavBottomPx,
+                    contentColor = inputColors.content,
+                    contextUsage = contextUsage,
+                    dictation = dictation,
+                    isCompacting = isCompacting,
+                    holdCancelling = holdCancelling,
+                    onHoldCancellingChange = { holdCancelling = it },
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+        },
+    )
+    if (showContextChip) {
+        ContextUsageStatsPopoverPopup(
+            usage = contextUsage,
+            summaryText = contextText.summary,
+            detailText = contextText.detail,
+            canCompact = canCompactContext && !isStreaming,
+            onCompact = onCompactContext,
+            onDismissRequest = { showContextPopover = false },
+            show = showContextPopover,
+        )
+    }
+}
+
+private enum class ChatInputLeadingOverlay {
+    Attach,
+    CancelEdit,
+    ContextRing,
+}
+
+private enum class ChatInputTrailingOverlay {
+    None,
+    Stop,
+    ContextRing,
+}
+
+private enum class ChatInputPrimaryOverlay {
+    None,
+    Speech,
+    Send,
+    Stop,
+    ContextRing,
+}
+
+@Composable
+private fun ChatInputSlotIcon(icon: ImageVector, tint: Color) {
+    EtaIcon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+        tint = tint,
+    )
+}
+
+@Composable
+private fun ChatInputSlotRing(usage: AgentContextUsageUi) {
+    ContextUsageRingIndicator(usage = usage, modifier = Modifier.size(18.dp))
+}
+
+/**
+ * 操作位 overlay：几何与 COUI MessageInputBar 一致（胶囊内 16dp 边距、28dp 顶部留白、底部 16dp+导航栏），
+ * 并复用上层同一份 presence/textStart/textEnd 动画值；AnimatedContent 负责图标/听写/圆环淡入淡出 + 0.8↔1 缩放。
+ */
+@Composable
+private fun ChatInputActionOverlays(
+    leadingState: ChatInputLeadingOverlay,
+    trailingState: ChatInputTrailingOverlay,
+    primaryState: ChatInputPrimaryOverlay,
+    primaryPresence: Float,
+    textStart: Dp,
+    textEnd: Dp,
+    remainingNavBottomPx: Int,
+    contentColor: Color,
+    contextUsage: AgentContextUsageUi,
+    dictation: SpeechInputController,
+    isCompacting: Boolean,
+    holdCancelling: Boolean,
+    onHoldCancellingChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    Box(
+        modifier = modifier.padding(
+            start = ChatInputCapsuleHorizontalMargin,
+            top = ChatInputSurfaceTopInset,
+            end = ChatInputCapsuleHorizontalMargin,
+            bottom = ChatInputSurfaceBottomInset + with(density) { remainingNavBottomPx.toDp() },
+        ),
+    ) {
+        // 前置槽位：裁剪宽度随 textStart 动画展开，与 COUI 的 leading 容器一致。
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .width(textStart)
+                .height(ChatInputCapsuleMinHeight)
+                .clipToBounds(),
+        ) {
+            AnimatedContent(
+                targetState = leadingState,
+                transitionSpec = { chatInputSlotTransitionSpec() },
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .wrapContentSize(Alignment.BottomStart, unbounded = true)
+                    .padding(start = ChatInputLeadingActionStart, bottom = ChatInputLeadingActionBottom)
+                    .size(ChatInputLeadingActionSize),
+                label = "chat_input_leading_slot",
+            ) { state ->
+                when (state) {
+                    ChatInputLeadingOverlay.Attach -> ChatInputSlotIcon(EtaIcons.Add, contentColor)
+                    ChatInputLeadingOverlay.CancelEdit -> ChatInputSlotIcon(EtaIcons.Close1, contentColor)
+                    ChatInputLeadingOverlay.ContextRing -> ChatInputSlotRing(contextUsage)
                 }
             }
         }
-        if (showContextChip) {
-            ContextUsageStatsPopoverPopup(
-                usage = contextUsage,
-                summaryText = contextText.summary,
-                detailText = contextText.detail,
-                canCompact = canCompactContext && !isStreaming,
-                onCompact = onCompactContext,
-                onDismissRequest = { showContextPopover = false },
-                show = showContextPopover,
-            )
+        // 尾部 + 主操作槽位：共享 textEnd 裁剪区；尾部随主操作 presence 向左让位 38dp。
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .width(textEnd)
+                .height(ChatInputCapsuleMinHeight)
+                .clipToBounds(),
+        ) {
+            AnimatedContent(
+                targetState = trailingState,
+                transitionSpec = { chatInputSlotTransitionSpec() },
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .wrapContentSize(Alignment.BottomEnd, unbounded = true)
+                    .padding(end = ChatInputActionsEnd, bottom = ChatInputActionsBottom)
+                    .offset(x = chatInputTrailingActionOffsetX(primaryPresence))
+                    .size(ChatCapsuleActionSize),
+                label = "chat_input_trailing_slot",
+            ) { state ->
+                when (state) {
+                    ChatInputTrailingOverlay.Stop -> ChatInputSlotIcon(EtaIcons.Close1, contentColor)
+                    ChatInputTrailingOverlay.ContextRing -> ChatInputSlotRing(contextUsage)
+                    ChatInputTrailingOverlay.None -> Unit
+                }
+            }
+            AnimatedContent(
+                targetState = primaryState,
+                transitionSpec = { chatInputSlotTransitionSpec() },
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .wrapContentSize(Alignment.BottomEnd, unbounded = true)
+                    .padding(end = ChatInputActionsEnd, bottom = ChatInputActionsBottom)
+                    .size(ChatCapsuleActionSize),
+                label = "chat_input_primary_slot",
+            ) { state ->
+                when (state) {
+                    ChatInputPrimaryOverlay.Send -> ChatInputSlotIcon(EtaIcons.Send, contentColor)
+                    ChatInputPrimaryOverlay.Stop -> ChatInputSlotIcon(EtaIcons.Close1, contentColor)
+                    ChatInputPrimaryOverlay.ContextRing -> ChatInputSlotRing(contextUsage)
+                    // 仅当前语音槽位挂载真实 SpeechDictationButton；退场阶段改为无手势的纯视觉图标，
+                    // 避免顶层淡出的 pointerInput 节点在 280ms 过渡期间拦截下方新发送/停止按钮的点击命中。
+                    ChatInputPrimaryOverlay.Speech -> if (state == primaryState) {
+                        SpeechDictationButton(
+                            controller = dictation,
+                            enabled = !isCompacting,
+                            holdCancelling = holdCancelling,
+                            onHoldCancellingChange = onHoldCancellingChange,
+                            includeSemantics = false,
+                        )
+                    } else {
+                        EtaIcon(
+                            imageVector = EtaIcons.Mic,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = contentColor,
+                        )
+                    }
+                    ChatInputPrimaryOverlay.None -> Unit
+                }
+            }
         }
     }
 }

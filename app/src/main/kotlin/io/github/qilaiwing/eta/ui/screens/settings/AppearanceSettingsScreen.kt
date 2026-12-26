@@ -75,6 +75,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaPaletteEngine
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaSlider
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -373,11 +374,13 @@ private fun DensityScaleDialog(
             onClick = onDismiss,
         ),
     ) {
-        TextField(
-            modifier = Modifier.fillMaxWidth(),
-            state = textState,
-            inputTransformation = DigitsOnlyTransformation.maxLengthReject(3),
-        )
+        EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+            TextField(
+                modifier = Modifier.fillMaxWidth(),
+                state = textState,
+                inputTransformation = DigitsOnlyTransformation.maxLengthReject(3),
+            )
+        }
     }
 }
 

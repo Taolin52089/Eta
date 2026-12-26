@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.ui.model.AgentModelOptionUi
@@ -679,16 +678,14 @@ internal fun ModelPickerSheetContent(
             .height(sheetHeight)
             .navigationBarsPadding(),
     ) {
-        val searchState = rememberDraftTextFieldState(query) { query = it }
-        TextField(
-            state = searchState,
-            minLines = 1,
-            maxLines = 1,
-            title = stringResource(R.string.ui_search_model_df5586),
+        SettingsSearchField(
+            label = stringResource(R.string.ui_search_model_df5586),
+            value = query,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(top = 4.dp, bottom = 8.dp),
+            onChange = { query = it },
         )
         if (pickerState.providerGroups.size > 1) {
             LazyRow(

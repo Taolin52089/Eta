@@ -5,6 +5,7 @@ import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
@@ -38,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
@@ -132,24 +135,30 @@ internal fun CharacterLibraryScreen(
         ) {
             item(key = "search") {
                 val searchState = rememberDraftTextFieldState(store.query) { store.query = it }
-                TextField(
-                    state = searchState,
-                    minLines = 1,
-                    maxLines = 1,
-                    title = searchHint,
-                    leading = {
-                        EtaIcon(
-                            imageVector = EtaIcons.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = EtaTheme.colors.onSurfaceVariantActions,
-                        )
-                    },
+                EtaTextFieldSurface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CharacterCardPadding)
                         .padding(top = 4.dp, bottom = 12.dp),
-                )
+                ) {
+                    TextField(
+                        state = searchState,
+                        minLines = 1,
+                        maxLines = 1,
+                        placeholder = searchHint,
+                        leading = {
+                            EtaIcon(
+                                imageVector = EtaIcons.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = EtaTheme.colors.onSurfaceVariantActions,
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = searchHint },
+                    )
+                }
             }
             when {
                 (store.isLoadingLibrary || store.busy) && store.characters.isEmpty() -> {

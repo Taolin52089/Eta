@@ -66,6 +66,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSwitch
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.textfield.TextField
@@ -307,13 +308,15 @@ internal fun ComfyUiWorkflowParamsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        TextField(
-                            state = rememberDraftTextFieldState(searchQuery) { value -> searchQuery = value },
-                            title = stringResource(R.string.comfyui_params_search_placeholder),
-                            modifier = Modifier.weight(1f),
-                            minLines = 1,
-                            maxLines = 1,
-                        )
+                        EtaTextFieldSurface(modifier = Modifier.weight(1f)) {
+                            TextField(
+                                state = rememberDraftTextFieldState(searchQuery) { value -> searchQuery = value },
+                                title = stringResource(R.string.comfyui_params_search_placeholder),
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 1,
+                                maxLines = 1,
+                            )
+                        }
                         if (searchQuery.isNotEmpty()) {
                             EtaIconButton(onClick = { searchQuery = "" }) {
                                 EtaIcon(
@@ -478,13 +481,15 @@ private fun ComfyUiComboPickerContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TextField(
-                state = rememberDraftTextFieldState(filterText) { value -> filterText = value },
-                title = stringResource(R.string.comfyui_params_combo_search_placeholder),
-                modifier = Modifier.weight(1f),
-                minLines = 1,
-                maxLines = 1,
-            )
+            EtaTextFieldSurface(modifier = Modifier.weight(1f)) {
+                TextField(
+                    state = rememberDraftTextFieldState(filterText) { value -> filterText = value },
+                    title = stringResource(R.string.comfyui_params_combo_search_placeholder),
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
+                )
+            }
             if (filterText.isNotEmpty()) {
                 EtaIconButton(onClick = { filterText = "" }) {
                     EtaIcon(
@@ -896,14 +901,16 @@ private fun EditableFieldRow(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                TextField(
-                    state = rememberDraftTextFieldState(currentText, onTextChange),
-                    title = fieldLabel,
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 1,
-                    maxLines = if (multiline) 3 else 1,
-                    keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                )
+                EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+                    TextField(
+                        state = rememberDraftTextFieldState(currentText, onTextChange),
+                        title = fieldLabel,
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = if (multiline) 3 else 1,
+                        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                    )
+                }
                 if (!draftError.isNullOrBlank()) {
                     EtaText(
                         text = draftError,

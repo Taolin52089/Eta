@@ -1,10 +1,17 @@
 package io.github.qilaiwing.eta.ui.coui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -12,9 +19,12 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +49,12 @@ import com.itos.coui.theme.CouiTheme
 @Composable
 fun rememberEtaPageColors(): CouiPageColors = CouiPageDefaults.themeColors(CouiTheme.isDark)
 
-/** 设置页分组：直接包装 COUI `Group`，标题与页脚走 COUI 原生排版与间距。 */
+/**
+ * 设置页分组：沿用 COUI `Group` 的圆角卡片、间距与配色规范。
+ *
+ * COUI `Group` 的标题/页脚直接使用内部固定 `softWrap = false` 的 `Text`，长分组标题与说明会在卡片边缘
+ * 截断或溢出；无标题/页脚时直接走原生 `Group`，带标题或页脚时复用同一度量并交给 [EtaCouiText] 换行。
+ */
 @Composable
 fun EtaSettingsGroup(
     modifier: Modifier = Modifier,
@@ -48,12 +63,77 @@ fun EtaSettingsGroup(
     headerActions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Group(
-        modifier = modifier,
-        title = title,
-        footer = footer,
-        headerActions = headerActions,
-        colors = rememberEtaPageColors(),
+    val colors = rememberEtaPageColors()
+    if (title.isNullOrEmpty() && footer.isNullOrEmpty()) {
+        Group(
+            modifier = modifier,
+            colors = colors,
+            content = content,
+        )
+        return
+    }
+    val topSpacing = if (title.isNullOrEmpty()) {
+        CouiPageDefaults.groupSpacing
+    } else {
+        CouiPageDefaults.categoryTopSpacing
+    }
+    Column(modifier.fillMaxWidth().padding(top = topSpacing)) {
+        if (!title.isNullOrEmpty()) {
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 32.dp, vertical = 8.dp)
+                    .heightIn(min = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EtaCouiText(
+                    text = title,
+                    kind = CouiTextKind.GroupTitle,
+                    color = colors.summary,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    textAlign = TextAlign.Start,
+                )
+                headerActions()
+            }
+        }
+        Column(
+            modifier = Modifier
+                .padding(horizontal = CouiPageDefaults.horizontalMargin)
+                .fillMaxWidth()
+                .clip(CouiPageDefaults.shape)
+                .background(colors.card),
+            content = content,
+        )
+        if (!footer.isNullOrEmpty()) {
+            EtaCouiText(
+                text = footer,
+                kind = CouiTextKind.GroupFooter,
+                color = colors.summary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp, vertical = 8.dp),
+                textAlign = TextAlign.Start,
+            )
+        }
+    }
+}
+
+/**
+ * 独立输入框的 COUI 卡片表面：COUI `TextField` 本身不绘制背景，必须放入 `Group` 或同规格圆角卡片才可见。
+ * 与 `Group` 内层卡片共用同一形状、卡片色与 16dp 行内留白，供无法直接嵌套 `Group` 的独立输入框使用。
+ */
+@Composable
+fun EtaTextFieldSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val colors = rememberEtaPageColors()
+    Box(
+        modifier = modifier
+            .clip(CouiPageDefaults.shape)
+            .background(colors.card),
         content = content,
     )
 }
@@ -64,16 +144,20 @@ fun EtaDivider(modifier: Modifier = Modifier) {
     Divider(modifier = modifier)
 }
 
-/** 分组说明文字：包装 COUI `Footer`。 */
+/** 分组说明文字：复用 COUI `GroupFooter` 排版与间距，但按可用宽度自动换行，避免长说明溢出。 */
 @Composable
 fun EtaFooter(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Footer(
-        modifier = modifier,
+    EtaCouiText(
         text = text,
+        kind = CouiTextKind.GroupFooter,
         color = EtaTheme.colors.onSurfaceVariantSummary,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 8.dp),
+        textAlign = TextAlign.Start,
     )
 }
 

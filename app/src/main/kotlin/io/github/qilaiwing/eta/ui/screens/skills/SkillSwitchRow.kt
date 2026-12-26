@@ -30,6 +30,7 @@ import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
 import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import io.github.qilaiwing.eta.ui.coui.EtaSwitch
@@ -90,11 +91,12 @@ internal fun SkillSwitchRow(
             title = {
                 Column {
                     EtaItemTitle(text = skill.name, enabled = enabled)
-                    Text(
+                    EtaCouiText(
                         text = description,
                         kind = CouiTextKind.ItemSummary,
                         color = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
                         maxLines = 2,
+                        softWrap = true,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp),
                     )

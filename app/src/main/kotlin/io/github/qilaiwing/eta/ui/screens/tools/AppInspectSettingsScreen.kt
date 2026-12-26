@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,6 +96,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaFooter
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -104,6 +106,8 @@ import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -500,7 +504,7 @@ private fun StatusLine(
                 .padding(top = 1.dp)
                 .size(18.dp),
         )
-        Text(
+        EtaCouiText(
             text = text,
             kind = CouiTextKind.ItemSummary,
             color = colors.onSurface,
@@ -552,13 +556,13 @@ private fun ModeOptionCard(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EtaCouiText(
                     text = title,
                     kind = CouiTextKind.ItemTitle,
                     color = if (selected) colors.primary else colors.onSurface,
                 )
                 Spacer(modifier = Modifier.height(3.dp))
-                Text(
+                EtaCouiText(
                     text = summary,
                     kind = CouiTextKind.ItemSummary,
                     color = colors.onSurfaceVariantSummary,
@@ -586,12 +590,12 @@ private fun AppListCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            EtaCouiText(
                 text = title,
                 kind = CouiTextKind.ItemTitle,
                 color = colors.onSurface,
             )
-            Text(
+            EtaCouiText(
                 text = summary,
                 kind = CouiTextKind.ItemSummary,
                 color = colors.onSurfaceVariantSummary,
@@ -610,7 +614,7 @@ private fun AppListCard(
                             .padding(top = 1.dp)
                             .size(16.dp),
                     )
-                    Text(
+                    EtaCouiText(
                         text = it,
                         kind = CouiTextKind.ItemSummary,
                         color = StatusWarning,
@@ -666,10 +670,11 @@ private fun InspectStatusBanner(
                 .padding(top = 1.dp)
                 .size(18.dp),
         )
-        Text(
+        EtaCouiText(
             text = text,
             kind = CouiTextKind.ItemSummary,
             color = colors.onSurface,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -740,7 +745,7 @@ private fun AppInspectAppPickerSheet(
                 .imePadding()
                 .navigationBarsPadding(),
         ) {
-            Text(
+            EtaCouiText(
                 text = description,
                 kind = CouiTextKind.ItemSummary,
                 color = colors.onSurfaceVariantSummary,
@@ -767,36 +772,48 @@ private fun AppInspectAppPickerSheet(
                 }
             }
             // 固定搜索框
-            TextField(
+            EtaTextFieldSurface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(top = 8.dp, bottom = 4.dp),
-                state = rememberDraftTextFieldState(query) { query = it },
-                minLines = 1,
-                maxLines = 1,
-                title = stringResource(R.string.app_inspect_picker_search_hint),
-                trailing = if (query.isNotEmpty()) {
-                    {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .clickable(role = Role.Button) { query = "" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            EtaIcon(
-                                imageVector = EtaIcons.Close1,
-                                contentDescription = stringResource(R.string.app_inspect_picker_clear_search),
-                                modifier = Modifier.size(18.dp),
-                                tint = colors.onSurfaceVariantActions,
-                            )
+            ) {
+                TextField(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = rememberDraftTextFieldState(query) { query = it },
+                    minLines = 1,
+                    maxLines = 1,
+                    title = stringResource(R.string.app_inspect_picker_search_hint),
+                    leading = {
+                        EtaIcon(
+                            imageVector = EtaIcons.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = colors.onSurfaceVariantActions,
+                        )
+                    },
+                    trailing = if (query.isNotEmpty()) {
+                        {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { query = "" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                EtaIcon(
+                                    imageVector = EtaIcons.Close1,
+                                    contentDescription = stringResource(R.string.app_inspect_picker_clear_search),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = colors.onSurfaceVariantActions,
+                                )
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-            )
+                    } else {
+                        null
+                    },
+                )
+            }
             // 固定批量操作区
             Row(
                 modifier = Modifier
@@ -805,14 +822,16 @@ private fun AppInspectAppPickerSheet(
                     .padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                EtaText(
                     text = stringResource(
                         R.string.app_inspect_picker_selected_count,
                         selected.size,
                         visible.size,
                     ),
-                    kind = CouiTextKind.ItemSummary,
+                    style = EtaTheme.textStyles.body2,
                     color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 EtaAnchoredMenu(
@@ -871,10 +890,12 @@ private fun AppInspectAppPickerSheet(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         EtaLoadingIndicator(size = 24.dp)
-                        Text(
+                        EtaCouiText(
                             text = stringResource(R.string.app_inspect_picker_loading),
                             kind = CouiTextKind.ItemSummary,
                             color = colors.onSurfaceVariantSummary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -889,10 +910,12 @@ private fun AppInspectAppPickerSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
+                        EtaCouiText(
                             text = stringResource(R.string.app_inspect_picker_load_failed),
                             kind = CouiTextKind.ItemSummary,
                             color = StatusError,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         Button(
                             text = stringResource(R.string.app_inspect_picker_retry),
@@ -908,14 +931,15 @@ private fun AppInspectAppPickerSheet(
                         .weight(1f),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    EtaCouiText(
                         text = stringResource(
                             if (entries.isEmpty()) R.string.app_inspect_picker_empty_all
                             else R.string.app_inspect_picker_empty,
                         ),
                         kind = CouiTextKind.ItemSummary,
                         color = colors.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth(),
                     )
                 }
                 else -> LazyColumn(

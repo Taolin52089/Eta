@@ -34,6 +34,7 @@ import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
+import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
@@ -409,11 +410,12 @@ private fun WebToolsLoadingState(failure: String?) {
                 .padding(horizontal = 24.dp, vertical = 40.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            EtaCouiText(
                 text = failure,
                 kind = CouiTextKind.ItemSummary,
                 color = colors.error,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     } else {
@@ -456,12 +458,12 @@ private fun WebToolsSaveBlock(store: WebToolsSettingsStore) {
             onClick = store::save,
         )
         store.message?.let { message ->
-            Text(
+            EtaCouiText(
                 text = message,
                 kind = CouiTextKind.ItemSummary,
                 color = if (store.messageIsError) StatusError else StatusSuccess,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
         }
     }

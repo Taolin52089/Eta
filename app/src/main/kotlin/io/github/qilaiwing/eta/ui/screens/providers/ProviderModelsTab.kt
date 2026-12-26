@@ -78,7 +78,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
-import io.github.qilaiwing.eta.ui.components.SettingsTextField
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
@@ -283,13 +283,12 @@ internal fun ProviderModelsTab(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
+                        .padding(horizontal = 16.dp)
                         .padding(top = 4.dp, bottom = 8.dp),
                 ) {
-                    SettingsTextField(
+                    SettingsSearchField(
                         label = stringResource(R.string.ui_search_model_df5586),
                         value = modelSearchQuery,
-                        inputTransformation = null,
                         onChange = { modelSearchQuery = it },
                     )
                 }

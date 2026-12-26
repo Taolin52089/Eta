@@ -319,9 +319,9 @@ internal fun ChatBrowserDockStage(
             }
             // 24dp 连续圆角在 40dp 胶囊态自动贴合为 20dp 正胶囊，展开态与下方输入胶囊同径，变形零着色器重建。
 
+            // 与下方胶囊的 8dp 间距及横向 16dp 对齐由会话输入甲板统一提供，组件自身不再叠加顶部留白。
             Box(
                 modifier = Modifier
-                    .padding(top = 4.dp)
                     .graphicsLayer {
                         val dy = dragOffsetY.value
                         translationY = dy

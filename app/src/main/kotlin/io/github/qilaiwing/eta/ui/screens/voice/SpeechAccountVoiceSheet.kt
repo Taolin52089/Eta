@@ -32,10 +32,11 @@ import io.github.qilaiwing.eta.data.provider.AccountVoiceCategory
 import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
 import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
-import io.github.qilaiwing.eta.ui.components.SettingsTextField
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaTextButton
@@ -150,10 +151,9 @@ private fun SpeechAccountVoiceSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        SettingsTextField(
+                        SettingsSearchField(
                             label = stringResource(R.string.speech_account_voices_search_hint),
                             value = query,
-                            inputTransformation = null,
                             onChange = { query = it },
                         )
                     }
@@ -224,9 +224,8 @@ private fun SpeechAccountVoiceSheetContent(
                                 modifier = Modifier.fillMaxWidth(),
                                 title = { EtaItemTitle(text = voice.name) },
                                 summary = {
-                                    Text(
+                                    EtaItemSummary(
                                         text = summary,
-                                        kind = CouiTextKind.ItemSummary,
                                         color = colors.onSurfaceVariantSummary,
                                     )
                                 },

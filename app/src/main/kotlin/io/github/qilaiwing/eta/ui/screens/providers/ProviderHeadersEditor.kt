@@ -28,6 +28,7 @@ import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import androidx.compose.runtime.getValue
@@ -70,9 +71,8 @@ internal fun ProviderHeadersSection(
             modifier = Modifier.fillMaxWidth(),
             title = { EtaItemTitle(text = headersCountTitle) },
             summary = {
-                Text(
+                EtaItemSummary(
                     text = headersSummary,
-                    kind = CouiTextKind.ItemSummary,
                     color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             },

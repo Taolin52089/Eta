@@ -694,6 +694,7 @@ private fun AgentChatScaffold(
                 onOpenBrowser = onOpenBrowser,
                 placeholderOverride = inputPlaceholderOverride,
                 backdrop = chatBackdrop,
+                topInset = topInset,
             )
         }
     }
@@ -1382,6 +1383,7 @@ internal fun AgentChatBottomBar(
     onOpenBrowser: () -> Unit = {},
     placeholderOverride: String? = null,
     backdrop: CouiBackdrop? = null,
+    topInset: Dp = 0.dp,
 ) {
     // IME 避让已提升到 AgentChatScaffold 的页面容器（与 COUI Demo 的 rememberCouiImeInsets 一致），
     // 底部导航栏与圆角安全区由 COUI MessageInputBar 自身消费，这里不再重复叠加 imePadding/导航栏占位。
@@ -1391,6 +1393,10 @@ internal fun AgentChatBottomBar(
     val imeBottomPx = WindowInsets.ime.getBottom(density)
     var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
     var taskListHeightPx by remember { mutableIntStateOf(0) }
+    var browserHeaderHeightPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(browserSession) {
+        if (browserSession == null) browserHeaderHeightPx = 0
+    }
     val estimatedChromeHeightPx = bottomChromeHeightPx.takeIf { it > 0 }
         ?: with(density) { 176.dp.roundToPx() }
     val estimatedTaskListHeightPx = if (activeTaskSnapshot != null) {
@@ -1403,53 +1409,79 @@ internal fun AgentChatBottomBar(
         imeBottomPx = imeBottomPx,
         bottomChromeHeightPx = estimatedChromeHeightPx + estimatedTaskListHeightPx,
         density = density.density,
+        // 顶栏安全区（shell top inset）之外再留 16dp 视觉余量；表单自身底部还有 8dp 胶囊间距。
+        topReserveDp = topInset.value + 16f,
+        browserHeaderHeightPx = browserHeaderHeightPx,
     )
-    Column(
+    // 底部输入甲板：浏览器舞台、任务动态、候选表单与输入栏共享同一 MaxChatContentWidth 约束和 16dp 胶囊对齐；
+    // 甲板内部把上方元素叠加到 COUI 输入栏 28dp 顶部留白之上，使二者视觉间距保持统一的 8dp。
+    Box(
         modifier = Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .horizontalCutoutPadding(),
     ) {
-        if (browserSession != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalCutoutPadding(),
-            ) {
-                ChatBrowserDockStage(
-                    session = browserSession,
-                    snapshot = browserSnapshot,
-                    isStreaming = isStreaming,
-                    isStreamingReplyText = isStreamingReplyText,
-                    isKeyboardVisible = isKeyboardVisible,
-                    hasInputDeckConflict = queuedMessages.isNotEmpty() ||
-                        pendingImages.isNotEmpty() ||
-                        pendingFileReferences.isNotEmpty() ||
-                        messageEdit != null,
-                    suppressedByCompanionPane = suppressedByCompanionPane,
-                    onOpenFullBrowser = onOpenBrowser,
-                    modifier = Modifier
-                        .widthIn(max = MaxChatContentWidth)
-                        .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 14.dp),
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalCutoutPadding(),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = MaxChatContentWidth)
-                        .fillMaxWidth()
-                        .align(Alignment.CenterHorizontally),
-                ) {
+        AgentChatInputBar(
+            input = input,
+            isCompacting = isCompacting,
+            contextUsage = contextUsage,
+            showContextUsage = showContextUsage,
+            isStreaming = isStreaming,
+            pendingImages = pendingImages,
+            pendingFileReferences = pendingFileReferences,
+            queuedMessages = queuedMessages,
+            inputSyncVersion = inputSyncVersion,
+            focusInputOnSync = focusInputOnSync,
+            isEditingMessage = messageEdit != null,
+            editHasLaterTurns = messageEdit?.hasLaterTurns == true,
+            preserveFollowingMessages = messageEdit?.preserveFollowingMessages == true,
+            onSubmit = onSubmit,
+            onInterruptAndSubmit = onInterruptAndSubmit,
+            onSteerQueuedMessage = onSteerQueuedMessage,
+            onRecallQueuedMessage = onRecallQueuedMessage,
+            onRemoveQueuedMessage = onRemoveQueuedMessage,
+            onCompactContext = onCompactContext,
+            canCompactContext = canCompactContext,
+            onStop = onStop,
+            onAttachImage = onAttachImage,
+            onRemoveImage = onRemoveImage,
+            onAttachFiles = onAttachFiles,
+            onAttachFolder = onAttachFolder,
+            onAttachFilePath = onAttachFilePath,
+            onRemoveFileReference = onRemoveFileReference,
+            onCancelMessageEdit = onCancelMessageEdit,
+            placeholderOverride = placeholderOverride,
+            backdrop = backdrop,
+            header = {
+                if (browserSession != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { browserHeaderHeightPx = it.height }
+                            .padding(
+                                start = ChatInputAboveCapsuleHorizontalPadding,
+                                end = ChatInputAboveCapsuleHorizontalPadding,
+                                bottom = ChatInputAboveCapsuleGap,
+                            ),
+                    ) {
+                        ChatBrowserDockStage(
+                            session = browserSession,
+                            snapshot = browserSnapshot,
+                            isStreaming = isStreaming,
+                            isStreamingReplyText = isStreamingReplyText,
+                            isKeyboardVisible = isKeyboardVisible,
+                            hasInputDeckConflict = queuedMessages.isNotEmpty() ||
+                                pendingImages.isNotEmpty() ||
+                                pendingFileReferences.isNotEmpty() ||
+                                messageEdit != null,
+                            suppressedByCompanionPane = suppressedByCompanionPane,
+                            onOpenFullBrowser = onOpenBrowser,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            },
+            overlay = {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
                         visible = activeTaskSnapshot != null,
                         enter = fadeIn(tween(180)) + expandVertically(
@@ -1470,12 +1502,16 @@ internal fun AgentChatBottomBar(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .onSizeChanged { taskListHeightPx = it.height }
-                                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                                    .padding(
+                                        start = ChatInputAboveCapsuleHorizontalPadding,
+                                        end = ChatInputAboveCapsuleHorizontalPadding,
+                                        bottom = ChatInputAboveCapsuleGap,
+                                    ),
                             )
                         }
                     }
                     // 候选表单浮在输入栏正上方：与实时任务清单共享底部栏位置与玻璃背景采样，
-                    // 仅在没有运行中的 run 时显示；高度随 IME/可用空间收缩，表单内部滚动；
+                    // 仅在没有运行中的 run 时显示；高度随 IME/浏览器 header/可用空间收缩，表单内部滚动；
                     // 提交/跳过/取消后立即收起并通知上层更新消息载荷。
                     AnimatedVisibility(
                         visible = activeUserFormMessage != null && !isStreaming,
@@ -1501,52 +1537,23 @@ internal fun AgentChatBottomBar(
                                 onResolved = onUserFormResolved,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                                    .padding(
+                                        start = ChatInputAboveCapsuleHorizontalPadding,
+                                        end = ChatInputAboveCapsuleHorizontalPadding,
+                                        bottom = ChatInputAboveCapsuleGap,
+                                    ),
                             )
                         }
                     }
                 }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { bottomChromeHeightPx = it.height },
-                ) {
-                    AgentChatInputBar(
-                        input = input,
-                        isCompacting = isCompacting,
-                        contextUsage = contextUsage,
-                        showContextUsage = showContextUsage,
-                        isStreaming = isStreaming,
-                        pendingImages = pendingImages,
-                        pendingFileReferences = pendingFileReferences,
-                        queuedMessages = queuedMessages,
-                        inputSyncVersion = inputSyncVersion,
-                        focusInputOnSync = focusInputOnSync,
-                        isEditingMessage = messageEdit != null,
-                        editHasLaterTurns = messageEdit?.hasLaterTurns == true,
-                        preserveFollowingMessages = messageEdit?.preserveFollowingMessages == true,
-                        onSubmit = onSubmit,
-                        onInterruptAndSubmit = onInterruptAndSubmit,
-                        onSteerQueuedMessage = onSteerQueuedMessage,
-                        onRecallQueuedMessage = onRecallQueuedMessage,
-                        onRemoveQueuedMessage = onRemoveQueuedMessage,
-                        onCompactContext = onCompactContext,
-                        canCompactContext = canCompactContext,
-                        onStop = onStop,
-                        onAttachImage = onAttachImage,
-                        onRemoveImage = onRemoveImage,
-                        onAttachFiles = onAttachFiles,
-                        onAttachFolder = onAttachFolder,
-                        onAttachFilePath = onAttachFilePath,
-                        onRemoveFileReference = onRemoveFileReference,
-                        onCancelMessageEdit = onCancelMessageEdit,
-                        placeholderOverride = placeholderOverride,
-                        backdrop = backdrop,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
+            },
+            topSafeInset = topInset,
+            onInputChromeHeightChanged = { bottomChromeHeightPx = it },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = MaxChatContentWidth)
+                .fillMaxWidth(),
+        )
     }
 }
 

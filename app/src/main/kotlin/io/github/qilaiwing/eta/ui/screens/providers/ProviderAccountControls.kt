@@ -22,6 +22,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.ProviderAuthModes
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -80,9 +81,8 @@ internal fun ProviderAccountControls(
         modifier = Modifier.fillMaxWidth(),
         title = { EtaItemTitle(text = title) },
         summary = {
-            Text(
+            EtaItemSummary(
                 text = summary,
-                kind = CouiTextKind.ItemSummary,
                 color = EtaTheme.colors.onSurfaceVariantSummary,
             )
         },

@@ -178,6 +178,21 @@ class BrowserDockStageTest {
                 suppressedByCompanionPane = false,
             ),
         )
+        // 用户固定 Expanded 时，IME 或输入甲板冲突仍应让位为微缩胶囊，但不会隐藏浏览器。
+        assertEquals(
+            BrowserDockMode.MicroCapsule,
+            resolveBrowserDockMode(
+                snapshot = idle,
+                isStreaming = false,
+                activeInCurrentTurn = false,
+                userPreference = BrowserDockUserPreference.Expanded,
+                yieldedToReply = true,
+                postTurnSettling = false,
+                isKeyboardVisible = true,
+                hasInputDeckConflict = false,
+                suppressedByCompanionPane = false,
+            ),
+        )
         assertEquals(
             BrowserDockMode.Hidden,
             resolveBrowserDockMode(

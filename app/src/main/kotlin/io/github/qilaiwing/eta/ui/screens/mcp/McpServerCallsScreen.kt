@@ -16,6 +16,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.screens.scheduled.ScheduledTaskUiFormatting
@@ -44,7 +45,7 @@ internal fun McpServerCallsScreen(onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             title = { EtaItemTitle(text = call.toolName) },
                             summary = {
-                                Text(
+                                EtaItemSummary(
                                     text = stringResource(
                                         R.string.mcp_host_call_summary,
                                         ScheduledTaskUiFormatting.formatTimestamp(call.atEpochMs, now),
@@ -52,7 +53,6 @@ internal fun McpServerCallsScreen(onBack: () -> Unit) {
                                         if (call.ok) okLabel else call.code ?: "ERROR",
                                         call.durationMs,
                                     ),
-                                    kind = CouiTextKind.ItemSummary,
                                 )
                             },
                             dark = CouiTheme.isDark,

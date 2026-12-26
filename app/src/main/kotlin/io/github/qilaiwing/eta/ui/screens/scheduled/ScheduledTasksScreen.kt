@@ -53,6 +53,7 @@ import io.github.qilaiwing.eta.data.repository.ScheduledTaskRepository
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
@@ -244,9 +245,8 @@ private fun ScheduledTaskCard(
             },
             summary = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
+                    EtaItemSummary(
                         text = scheduleLine,
-                        kind = CouiTextKind.ItemSummary,
                         color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                     Row(

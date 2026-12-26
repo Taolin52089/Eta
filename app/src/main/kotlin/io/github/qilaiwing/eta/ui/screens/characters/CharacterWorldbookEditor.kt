@@ -101,6 +101,7 @@ private fun CharacterWorldbookEntryEditor(
             enabled = enabled,
             singleLine = true,
             horizontalPadding = EntryCardInsidePadding,
+            surface = false,
         )
         CharacterTextField(
             label = contentLabel,
@@ -110,6 +111,7 @@ private fun CharacterWorldbookEntryEditor(
             minLines = 4,
             horizontalPadding = EntryCardInsidePadding,
             bottomPadding = 4.dp,
+            surface = false,
         )
         CharacterFieldGroupLabel(
             text = stringResource(R.string.character_worldbook_group_trigger),
@@ -121,6 +123,7 @@ private fun CharacterWorldbookEntryEditor(
             onChange = { value -> onChange { it.copy(keys = value.lines()) } },
             enabled = enabled,
             horizontalPadding = EntryCardInsidePadding,
+            surface = false,
         )
         CharacterTextField(
             label = stringResource(R.string.character_worldbook_secondary_keys_label),
@@ -129,6 +132,7 @@ private fun CharacterWorldbookEntryEditor(
             enabled = enabled,
             horizontalPadding = EntryCardInsidePadding,
             bottomPadding = 4.dp,
+            surface = false,
         )
         EtaSwitchItem(
             title = stringResource(R.string.character_worldbook_selective_title),
@@ -168,6 +172,7 @@ private fun CharacterWorldbookEntryEditor(
             singleLine = true,
             horizontalPadding = EntryCardInsidePadding,
             bottomPadding = EntryCardInsidePadding,
+            surface = false,
             inputTransformation = DecimalDigits,
             keyboardOptions = NumberKeyboardOptions,
         )
@@ -249,9 +254,7 @@ internal fun CharacterWorldbookSection(
                 keyboardOptions = NumberKeyboardOptions,
             )
             EtaSettingsGroup(
-                modifier = Modifier
-                    .padding(horizontal = CharacterCardPadding)
-                    .padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = 12.dp),
             ) {
                 EtaSwitchItem(
                     title = stringResource(R.string.character_worldbook_recursive_title),

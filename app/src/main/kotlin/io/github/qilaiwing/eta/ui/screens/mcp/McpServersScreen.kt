@@ -57,6 +57,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import io.github.qilaiwing.eta.ui.screens.tools.GroupBatchTogglePill
@@ -306,23 +307,27 @@ internal fun McpServersScreen(
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        TextField(
-                            state = nameState,
-                            title = stringResource(R.string.mcp_server_name),
-                            enabled = !working,
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 1,
-                            maxLines = 1,
-                        )
-                        TextField(
-                            state = urlState,
-                            title = stringResource(R.string.mcp_server_url),
-                            enabled = !working,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 1,
-                            maxLines = 1,
-                        )
+                        EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+                            TextField(
+                                state = nameState,
+                                title = stringResource(R.string.mcp_server_name),
+                                enabled = !working,
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 1,
+                                maxLines = 1,
+                            )
+                        }
+                        EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+                            TextField(
+                                state = urlState,
+                                title = stringResource(R.string.mcp_server_url),
+                                enabled = !working,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 1,
+                                maxLines = 1,
+                            )
+                        }
                         McpAuthModeSelector(
                             selectedMode = addAuthMode,
                             enabled = !working,

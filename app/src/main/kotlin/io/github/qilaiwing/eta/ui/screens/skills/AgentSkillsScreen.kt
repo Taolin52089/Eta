@@ -27,6 +27,7 @@ import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -239,17 +240,19 @@ fun AgentSkillsScreen(
                             tint = colors.onSurfaceVariantSummary,
                         )
                     }
-                    Text(
+                    EtaCouiText(
                         text = stringResource(R.string.ui_no_skills_installed_yet_4e960f),
                         kind = CouiTextKind.ItemTitle,
                         color = colors.onSurface,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(
+                    EtaCouiText(
                         text = stringResource(R.string.skills_choose_package),
                         kind = CouiTextKind.ItemSummary,
                         color = colors.onSurfaceVariantSummary,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
                         text = stringResource(R.string.skills_import_zip),

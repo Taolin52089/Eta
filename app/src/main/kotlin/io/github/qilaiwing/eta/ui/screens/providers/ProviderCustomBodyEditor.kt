@@ -32,6 +32,7 @@ import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -120,9 +121,8 @@ internal fun ProviderCustomBodySection(
             onClick = { onExpandedChange(!expanded) },
             title = { EtaItemTitle(text = countTitle, enabled = enabled, color = titleColor) },
             summary = {
-                Text(
+                EtaItemSummary(
                     text = summary,
-                    kind = CouiTextKind.ItemSummary,
                     color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             },

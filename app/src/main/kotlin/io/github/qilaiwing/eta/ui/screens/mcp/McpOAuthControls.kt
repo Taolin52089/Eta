@@ -40,8 +40,10 @@ import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonStyle
@@ -149,15 +151,17 @@ private fun McpOAuthOverrideInputs(
     enabled: Boolean,
 ) {
     var secretVisible by remember { mutableStateOf(false) }
-    TextField(
-        state = clientIdState,
-        title = stringResource(R.string.mcp_oauth_client_id_optional),
-        keyboardOptions = OAuthAsciiKeyboardOptions,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        minLines = 1,
-        maxLines = 1,
-    )
+    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+        TextField(
+            state = clientIdState,
+            title = stringResource(R.string.mcp_oauth_client_id_optional),
+            keyboardOptions = OAuthAsciiKeyboardOptions,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 1,
+            maxLines = 1,
+        )
+    }
     SecureTextField(
         state = clientSecretState,
         label = stringResource(R.string.mcp_oauth_client_secret_optional),
@@ -173,15 +177,17 @@ private fun McpOAuthOverrideInputs(
         },
         modifier = Modifier.fillMaxWidth(),
     )
-    TextField(
-        state = scopeState,
-        title = stringResource(R.string.mcp_oauth_scope_optional),
-        keyboardOptions = OAuthAsciiKeyboardOptions,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        minLines = 1,
-        maxLines = 1,
-    )
+    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+        TextField(
+            state = scopeState,
+            title = stringResource(R.string.mcp_oauth_scope_optional),
+            keyboardOptions = OAuthAsciiKeyboardOptions,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 1,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -218,9 +224,8 @@ internal fun McpOAuthAccountControls(
         modifier = Modifier.fillMaxWidth(),
         title = { EtaItemTitle(text = stringResource(R.string.mcp_oauth_status_title)) },
         summary = {
-            Text(
+            EtaItemSummary(
                 text = summary,
-                kind = CouiTextKind.ItemSummary,
                 color = EtaTheme.colors.onSurfaceVariantSummary,
             )
         },

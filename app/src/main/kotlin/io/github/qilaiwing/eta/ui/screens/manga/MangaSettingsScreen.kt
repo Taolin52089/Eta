@@ -59,6 +59,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -273,14 +274,16 @@ internal fun MangaSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextField(
-                        state = usernameState,
-                        enabled = !loggingIn,
-                        title = stringResource(R.string.manga_settings_account_username_label),
-                        minLines = 1,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+                        TextField(
+                            state = usernameState,
+                            enabled = !loggingIn,
+                            title = stringResource(R.string.manga_settings_account_username_label),
+                            minLines = 1,
+                            maxLines = 1,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     SecureTextField(
                         state = passwordState,
                         label = stringResource(R.string.manga_settings_account_password_label),
@@ -405,19 +408,21 @@ internal fun MangaSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextField(
-                        state = domainTextState,
-                        title = stringResource(
-                            if (activeTarget == DomainDialogTarget.IMAGE_HOST) {
-                                R.string.manga_settings_custom_image_hint
-                            } else {
-                                R.string.manga_settings_custom_api_hint
-                            },
-                        ),
-                        minLines = 1,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    EtaTextFieldSurface(modifier = Modifier.fillMaxWidth()) {
+                        TextField(
+                            state = domainTextState,
+                            title = stringResource(
+                                if (activeTarget == DomainDialogTarget.IMAGE_HOST) {
+                                    R.string.manga_settings_custom_image_hint
+                                } else {
+                                    R.string.manga_settings_custom_api_hint
+                                },
+                            ),
+                            minLines = 1,
+                            maxLines = 1,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     if (activeTarget == DomainDialogTarget.API) {
                         EtaText(
                             text = stringResource(R.string.manga_settings_custom_api_security_note),

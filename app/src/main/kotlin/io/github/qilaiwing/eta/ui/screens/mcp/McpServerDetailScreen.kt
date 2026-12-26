@@ -64,6 +64,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
@@ -595,9 +596,8 @@ internal fun McpServerDetailScreen(
                             )
                         },
                         summary = {
-                            Text(
+                            EtaItemSummary(
                                 text = stringResource(reason.summaryRes()),
-                                kind = CouiTextKind.ItemSummary,
                                 color = EtaTheme.colors.onSurfaceVariantSummary,
                             )
                         },
@@ -646,9 +646,8 @@ internal fun McpServerDetailScreen(
                         )
                     },
                     summary = {
-                        Text(
+                        EtaItemSummary(
                             text = stringResource(R.string.mcp_delete_server_summary),
-                            kind = CouiTextKind.ItemSummary,
                             color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                     },

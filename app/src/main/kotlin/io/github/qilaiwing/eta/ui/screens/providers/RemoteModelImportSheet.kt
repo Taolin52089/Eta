@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.Model
 import io.github.qilaiwing.eta.data.repository.catalog.RemoteModelCatalog
-import io.github.qilaiwing.eta.ui.components.SettingsTextField
+import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -129,10 +129,10 @@ private fun RemoteModelImportContent(
                 primary = true,
             )
         }
-        SettingsTextField(
+        SettingsSearchField(
             label = stringResource(R.string.ui_search_model_df5586),
             value = query,
-            inputTransformation = null,
+            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 8.dp),
             onChange = { query = it },
         )
         LazyColumn(

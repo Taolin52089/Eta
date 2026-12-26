@@ -565,7 +565,7 @@ internal fun SpeechInputFeedback(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp)
+                .padding(bottom = io.github.qilaiwing.eta.ui.components.chat.ChatInputAboveCapsuleGap)
                 .heightIn(min = 38.dp)
                 .etaSurface(
                     color = containerColor,

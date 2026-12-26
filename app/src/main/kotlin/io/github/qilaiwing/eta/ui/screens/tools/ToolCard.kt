@@ -34,6 +34,7 @@ import io.github.qilaiwing.eta.agent.tool.RootRequirement
 import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSwitch
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -101,11 +102,12 @@ internal fun ToolSwitchRow(
                         }
                     }
                 }
-                Text(
+                EtaCouiText(
                     text = description,
                     kind = CouiTextKind.ItemSummary,
                     color = colors.onSurfaceVariantSummary,
                     maxLines = 2,
+                    softWrap = true,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )

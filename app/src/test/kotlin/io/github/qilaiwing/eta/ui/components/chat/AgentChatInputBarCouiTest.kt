@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,9 +32,12 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
 import io.github.qilaiwing.eta.R
@@ -46,6 +52,7 @@ import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
 import io.github.qilaiwing.eta.ui.components.RoleplayChatUi
 import io.github.qilaiwing.eta.ui.coui.ComposeTestHarness
+import io.github.qilaiwing.eta.ui.layout.MaxChatContentWidth
 import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
 import io.github.qilaiwing.eta.ui.model.PendingFileReferenceUi
 import io.github.qilaiwing.eta.ui.model.PendingImageUi
@@ -963,6 +970,123 @@ class AgentChatInputBarCouiTest {
                         ?.any { it.startsWith(reasoningPrefix) } == true
                 },
             )
+        }
+    }
+
+    @Test
+    fun couiCapsuleGeometryConstantsAndMotionHelpersMatchDefaults() {
+        assertEquals(16.dp, ChatInputCapsuleHorizontalMargin)
+        assertEquals(28.dp, ChatInputSurfaceTopInset)
+        assertEquals(16.dp, ChatInputSurfaceBottomInset)
+        assertEquals(50.dp, ChatInputCapsuleMinHeight)
+        assertEquals(24.dp, ChatInputCapsuleCornerRadius)
+        assertEquals(48.dp, ChatCapsuleActionSize)
+        assertEquals(40.dp, ChatInputLeadingActionSize)
+        assertEquals(16.dp, ChatInputAboveCapsuleHorizontalPadding)
+        assertEquals(8.dp, ChatInputAboveCapsuleGap)
+        assertEquals(16.dp, chatInputTextStart(0f))
+        assertEquals(46.dp, chatInputTextStart(1f))
+        assertEquals(16.dp, chatInputTextEnd(hasTrailingAction = false, hasPrimaryAction = false))
+        assertEquals(58.dp, chatInputTextEnd(hasTrailingAction = true, hasPrimaryAction = false))
+        assertEquals(58.dp, chatInputTextEnd(hasTrailingAction = false, hasPrimaryAction = true))
+        assertEquals(96.dp, chatInputTextEnd(hasTrailingAction = true, hasPrimaryAction = true))
+        assertEquals(0.8f, chatInputActionIconScale(0f), 0.0001f)
+        assertEquals(1f, chatInputActionIconScale(1f), 0.0001f)
+        assertEquals((-38).dp, chatInputTrailingActionOffsetX(1f))
+        assertEquals(0.dp, chatInputTrailingActionOffsetX(0f))
+        assertEquals(280, ChatInputActionAnimationMillis)
+        assertEquals(0.8f, ChatInputHiddenActionScale, 0.0001f)
+        // 真机 COUI 路径与 fallback 共用同一套推导值：16dp 横向 / 28dp 顶部 / 50dp 最小高度。
+        assertEquals(ChatInputCapsuleHorizontalMargin, ChatInputAboveCapsuleHorizontalPadding)
+    }
+
+    @Test
+    fun headerCapsulesAlignWithCouiCapsuleEdgesAndKeepCompactGap() {
+        setSpeechRecognition(false)
+        var chromeHeightPx = 0
+        val headerDescription = "test_above_capsule_header"
+        val harness = Harness()
+        try {
+            harness.setContent {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AgentChatInputBar(
+                        input = "",
+                        isCompacting = false,
+                        contextUsage = AgentContextUsageUi(contextTokens = null, contextWindow = null),
+                        showContextUsage = false,
+                        isStreaming = false,
+                        pendingImages = emptyList(),
+                        pendingFileReferences = emptyList(),
+                        isEditingMessage = false,
+                        editHasLaterTurns = false,
+                        preserveFollowingMessages = false,
+                        onCompactContext = {},
+                        canCompactContext = false,
+                        onSubmit = {},
+                        onStop = {},
+                        onAttachImage = {},
+                        onRemoveImage = {},
+                        onAttachFiles = {},
+                        onAttachFolder = {},
+                        onAttachFilePath = {},
+                        onRemoveFileReference = {},
+                        onCancelMessageEdit = {},
+                        header = {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            start = ChatInputAboveCapsuleHorizontalPadding,
+                                            end = ChatInputAboveCapsuleHorizontalPadding,
+                                            bottom = ChatInputAboveCapsuleGap,
+                                        ),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(40.dp)
+                                            .semantics { contentDescription = headerDescription },
+                                    )
+                                }
+                            }
+                        },
+                        onInputChromeHeightChanged = { chromeHeightPx = it },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = MaxChatContentWidth)
+                            .fillMaxWidth(),
+                    )
+                }
+            }
+            harness.settle()
+            val density = context.resources.displayMetrics.density
+            val attach = harness.byDescription(context.getString(R.string.ui_add_attachment_dba9e8))
+            val header = harness.byDescription(headerDescription)
+            assertNotNull("expected leading attachment slot", attach)
+            assertNotNull("expected above-capsule header card", header)
+            assertTrue("input chrome height callback must report measured bar height", chromeHeightPx > 0)
+            val attachBounds = attach!!.boundsInRoot
+            val headerBounds = header!!.boundsInRoot
+            // leading 操作位距胶囊左缘 6dp：反推胶囊左缘后，上方 header 卡片左缘应与之相等（16dp 对齐）。
+            val capsuleLeft = attachBounds.left - 6f * density
+            assertEquals(
+                "above-capsule header must align with COUI capsule start edge",
+                capsuleLeft,
+                headerBounds.left,
+                1.5f,
+            )
+            // 输入栏贴底（2400px 测试窗口），胶囊顶边 = 输入栏顶边 + 28dp 顶部留白；
+            // header 卡片自带 8dp 底部间距，因此应位于胶囊顶边上方 8dp，而不是被 28dp 留白推远。
+            val capsuleTop = 2400f - chromeHeightPx + 28f * density
+            assertEquals(
+                "above-capsule header must sit 8dp above the COUI capsule top edge",
+                capsuleTop - 8f * density,
+                headerBounds.bottom,
+                2f,
+            )
+        } finally {
+            harness.close()
         }
     }
 

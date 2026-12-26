@@ -60,6 +60,7 @@ import io.github.qilaiwing.eta.ui.components.PageScaffold
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaCouiText
 import io.github.qilaiwing.eta.ui.coui.EtaDialog
 import io.github.qilaiwing.eta.ui.coui.EtaDivider
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -170,7 +171,7 @@ internal fun AgentMemoryScreen(
                 onDraftChange = { onAction(AgentMemoryAction.DraftChanged(it)) },
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp),
             )
             MemorySaveBar(
                 state = state,
@@ -187,7 +188,7 @@ private fun MemorySettingsGroup(
     state: AgentMemoryUiState,
     onAction: (AgentMemoryAction) -> Unit,
 ) {
-    EtaSettingsGroup {
+    EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
         EtaSwitchItem(
             title = stringResource(R.string.ui_enable_memory_4b69b7),
             summary = stringResource(R.string.ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23),
@@ -239,10 +240,11 @@ private fun MemoryDocumentCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaCouiText(
                         text = "MEMORY.md",
                         kind = CouiTextKind.ItemTitle,
                         color = colors.onSurface,
+                        maxLines = 1,
                     )
                     BasicText(
                         text = "${formatBytes(state.draftBytes)} / ${formatBytes(state.maxBytes)}",
@@ -294,18 +296,20 @@ private fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
+            EtaCouiText(
                 text = stringResource(R.string.memory_empty_title),
                 kind = CouiTextKind.ItemTitle,
                 color = colors.onSurface,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(6.dp))
-            Text(
+            EtaCouiText(
                 text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
                 kind = CouiTextKind.ItemSummary,
                 color = colors.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         return
@@ -395,7 +399,7 @@ private fun MemorySaveBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = 16.dp)
                 .padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -410,11 +414,12 @@ private fun MemorySaveBar(
                         ),
                 )
                 Spacer(Modifier.width(8.dp))
-                Text(
+                EtaCouiText(
                     text = stringResource(if (overLimit) R.string.memory_over_limit else R.string.memory_unsaved_changes),
                     kind = CouiTextKind.ItemSummary,
                     color = if (overLimit) colors.error else colors.onSurfaceVariantSummary,
                     maxLines = 2,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Button(

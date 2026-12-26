@@ -57,6 +57,7 @@ import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.WidePageContent
 import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
@@ -318,9 +319,8 @@ internal fun ConversationTitleSettingsScreen(
                             )
                         },
                         summary = {
-                            Text(
+                            EtaItemSummary(
                                 text = modelSummary,
-                                kind = CouiTextKind.ItemSummary,
                                 color = if (titleSettings.enabled) {
                                     etaColors.onSurfaceVariantSummary
                                 } else {
@@ -387,9 +387,8 @@ internal fun ConversationTitleSettingsScreen(
                                 )
                             },
                             summary = {
-                                Text(
+                                EtaItemSummary(
                                     text = unsupportedSummary,
-                                    kind = CouiTextKind.ItemSummary,
                                     color = etaColors.disabledOnSurface,
                                 )
                             },

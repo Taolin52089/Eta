@@ -28,6 +28,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -133,9 +134,8 @@ private fun SpeechPreviewSection(store: SpeechSettingsStore) {
                 title = { EtaItemTitle(text = title) },
                 summary = summary?.let { value ->
                     {
-                        Text(
+                        EtaItemSummary(
                             text = value,
-                            kind = CouiTextKind.ItemSummary,
                             color = if (playback.error != null) colors.error else colors.onSurfaceVariantSummary,
                         )
                     }

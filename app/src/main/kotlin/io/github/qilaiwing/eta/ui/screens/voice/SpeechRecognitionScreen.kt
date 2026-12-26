@@ -27,6 +27,7 @@ import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.rememberSpeechPermission
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
@@ -206,9 +207,8 @@ private fun SpeechRecognitionTestSection(store: SpeechSettingsStore) {
                 title = { EtaItemTitle(text = title) },
                 summary = summary?.let { text ->
                     {
-                        Text(
+                        EtaItemSummary(
                             text = text,
-                            kind = CouiTextKind.ItemSummary,
                             color = if (state.error != null) StatusError else colors.onSurfaceVariantSummary,
                         )
                     }

@@ -2,6 +2,7 @@ package io.github.qilaiwing.eta.ui.screens.characters
 
 import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
+import io.github.qilaiwing.eta.ui.coui.EtaTextFieldSurface
 import io.github.qilaiwing.eta.ui.coui.etaSurface
 
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
@@ -211,23 +212,40 @@ internal fun CharacterTextField(
     minLines: Int = 2,
     horizontalPadding: Dp = CharacterCardPadding,
     bottomPadding: Dp = 12.dp,
+    surface: Boolean = true,
     inputTransformation: InputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val fieldState = rememberDraftTextFieldState(value, onChange)
-    TextField(
-        state = fieldState,
-        minLines = if (singleLine) 1 else minLines,
-        maxLines = if (singleLine) 1 else Int.MAX_VALUE,
-        title = label,
-        enabled = enabled,
-        inputTransformation = inputTransformation,
-        keyboardOptions = keyboardOptions,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding)
-            .padding(bottom = bottomPadding),
-    )
+    val field: @Composable (Modifier) -> Unit = { modifier ->
+        TextField(
+            state = fieldState,
+            minLines = if (singleLine) 1 else minLines,
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+            title = label,
+            enabled = enabled,
+            inputTransformation = inputTransformation,
+            keyboardOptions = keyboardOptions,
+            modifier = modifier,
+        )
+    }
+    if (surface) {
+        EtaTextFieldSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding)
+                .padding(bottom = bottomPadding),
+        ) {
+            field(Modifier.fillMaxWidth())
+        }
+    } else {
+        field(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding)
+                .padding(bottom = bottomPadding),
+        )
+    }
 }
 
 @Composable

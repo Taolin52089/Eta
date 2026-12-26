@@ -49,6 +49,7 @@ import io.github.qilaiwing.eta.data.repository.ScheduledTaskRepository
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
@@ -464,9 +465,8 @@ private fun RunTimelineItem(
                 }
             }.takeIf { it.isNotBlank() }?.let { text ->
                 {
-                    Text(
+                    EtaItemSummary(
                         text = text,
-                        kind = CouiTextKind.ItemSummary,
                         color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 }
