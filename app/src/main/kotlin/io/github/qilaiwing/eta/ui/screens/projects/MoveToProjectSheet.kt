@@ -27,20 +27,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.components.EtaMonospace
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.ProjectSummaryUi
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AddFolder
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Remove2
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun MoveToProjectSheet(
@@ -53,21 +47,18 @@ internal fun MoveToProjectSheet(
     onRemoveFromProject: () -> Unit,
     onCreateProjectAndMove: () -> Unit,
 ) {
-    GlassBottomSheet(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
+    EtaBottomSheet(
+        visible = show,
         title = stringResource(R.string.project_move_sheet_title),
         onDismissRequest = onDismiss,
-    ) { innerPadding ->
-        if (!show) return@GlassBottomSheet
-        val colors = MiuixTheme.colorScheme
-        // verticalScroll 置于 innerPadding 之前，使列表滚动时平滑进入 GlassBottomSheet 顶栏渐进模糊带背后。
+        scrollableContent = false,
+    ) {
+        val colors = EtaTheme.colors
+        // 列表滚动内容置于 EtaBottomSheet 正文区域，底部保留导航栏避让间距。
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(innerPadding)
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 16.dp),
@@ -75,8 +66,8 @@ internal fun MoveToProjectSheet(
         ) {
             MoveSheetActionRow(
                 icon = {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.AddFolder),
+                    EtaIcon(
+                        imageVector = EtaIcons.AddFolder,
                         contentDescription = null,
                         modifier = Modifier.size(21.dp),
                         tint = colors.primary,
@@ -90,8 +81,8 @@ internal fun MoveToProjectSheet(
             if (canRemoveFromProject) {
                 MoveSheetActionRow(
                     icon = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Remove2),
+                        EtaIcon(
+                            imageVector = EtaIcons.Remove2,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = colors.onSurfaceVariantSummary,
@@ -104,16 +95,15 @@ internal fun MoveToProjectSheet(
             }
 
             if (projects.isNotEmpty()) {
-                HorizontalDivider(
+                EtaDivider(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    thickness = 0.5.dp,
                 )
                 projects.forEach { project ->
                     val isCurrent = project.id == currentProjectId
                     MoveSheetActionRow(
                         icon = {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+                            EtaIcon(
+                                imageVector = EtaIcons.Folder,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                                 tint = if (isCurrent) colors.primary else colors.onSurface.copy(alpha = 0.82f),
@@ -130,8 +120,8 @@ internal fun MoveToProjectSheet(
                         titleColor = if (isCurrent) colors.primary else colors.onSurface,
                         trailing = if (isCurrent) {
                             {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                                EtaIcon(
+                                    imageVector = EtaIcons.Ok,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                     tint = colors.primary,
@@ -143,9 +133,9 @@ internal fun MoveToProjectSheet(
                 }
             } else {
                 Spacer(Modifier.height(8.dp))
-                Text(
+                EtaText(
                     text = stringResource(R.string.project_move_sheet_empty),
-                    style = MiuixTheme.textStyles.body2.copy(fontSize = 13.5.sp),
+                    style = EtaTheme.textStyles.body2.copy(fontSize = 13.5.sp),
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 )
@@ -175,9 +165,9 @@ private fun MoveSheetActionRow(
         icon()
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = title,
-                style = MiuixTheme.textStyles.body1.copy(
+                style = EtaTheme.textStyles.body1.copy(
                     fontSize = 15.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
@@ -186,10 +176,10 @@ private fun MoveSheetActionRow(
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(
+                EtaText(
                     text = subtitle,
-                    style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),

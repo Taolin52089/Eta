@@ -42,7 +42,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
-import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
@@ -139,29 +138,27 @@ class DimensionDeckCoverClickTest {
         var clickedId: String? = null
         harness.setContent {
             AgentAppTheme(appearance = AppearanceSettings()) {
-                CompositionLocalProvider(LocalSquircleEnabled provides false) {
-                    DimensionDeckCard(
-                        messageId = "deck-click-test",
-                        items = listOf(
-                            DimensionDeckItem(id = "101", title = "第一本", subtitle = "作者"),
-                            DimensionDeckItem(id = "102", title = "第二本", subtitle = "作者"),
-                        ),
-                        batchIndex = 1,
-                        hasMore = false,
-                        totalCount = 2,
-                        assistantOverlay = false,
-                        module = DimensionCardModule.MANGA,
-                        emptyText = "",
-                        onItemClick = { clickedId = it.id },
-                        coverContent = { _, modifier ->
-                            MangaCoverThumbnailContent(
-                                state = MangaCoverUiState.Loading,
-                                onRetry = {},
-                                modifier = modifier,
-                            )
-                        },
-                    )
-                }
+                DimensionDeckCard(
+                    messageId = "deck-click-test",
+                    items = listOf(
+                        DimensionDeckItem(id = "101", title = "第一本", subtitle = "作者"),
+                        DimensionDeckItem(id = "102", title = "第二本", subtitle = "作者"),
+                    ),
+                    batchIndex = 1,
+                    hasMore = false,
+                    totalCount = 2,
+                    assistantOverlay = false,
+                    module = DimensionCardModule.MANGA,
+                    emptyText = "",
+                    onItemClick = { clickedId = it.id },
+                    coverContent = { _, modifier ->
+                        MangaCoverThumbnailContent(
+                            state = MangaCoverUiState.Loading,
+                            onRetry = {},
+                            modifier = modifier,
+                        )
+                    },
+                )
             }
         }
         harness.advance(8)

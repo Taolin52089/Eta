@@ -1,5 +1,10 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -34,15 +39,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal data class TerminalBottomLayout(
     val totalItemsCount: Int,
@@ -274,7 +272,6 @@ internal fun rememberTerminalAutoFollow(
 @Composable
 internal fun TerminalScrollToBottomButton(
     transition: Transition<Boolean>,
-    backdrop: Backdrop?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -288,36 +285,26 @@ internal fun TerminalScrollToBottomButton(
     ) { visible -> if (visible) 1f else 0.84f }
 
     if (transition.currentState || transition.targetState) {
-        val shadow = GlassShadows.Regular
-        val shadowOutsets = remember(shadow) {
-            val reach = (shadow.radius / GlassDefaults.SourceDensity).dp
-            val offsetX = (shadow.offsetX / GlassDefaults.SourceDensity).dp
-            val offsetY = (shadow.offsetY / GlassDefaults.SourceDensity).dp
-            LayerOutsets(
-                left = (reach - offsetX).coerceAtLeast(0.dp),
-                top = (reach - offsetY).coerceAtLeast(0.dp),
-                right = (reach + offsetX).coerceAtLeast(0.dp),
-                bottom = (reach + offsetY).coerceAtLeast(0.dp),
-            )
-        }
-        // 淡入淡出期间在绘制阶段读取进度，并通过 outsets 扩出阴影边界避免被离屏层裁切。
-        GlassIconButton(
+        // 仅渐变淡入期间在绘制阶段读取透明度；容器采用 COUI 圆角、容器色与层级阴影。
+        EtaIconButton(
             onClick = onClick,
-            backdrop = backdrop,
-            shadow = shadow,
-            size = 40.dp,
-            modifier = modifier.graphicsLayer {
-                this.alpha = alpha.value
-                scaleX = scale.value
-                scaleY = scale.value
-                outsets = shadowOutsets
-            },
+            backgroundColor = EtaTheme.colors.surfaceContainerHigh,
+            cornerRadius = 20.dp,
+            minWidth = 40.dp,
+            minHeight = 40.dp,
+            modifier = modifier
+                .shadow(elevation = 6.dp, shape = RoundedCornerShape(20.dp), clip = false)
+                .graphicsLayer {
+                    this.alpha = alpha.value
+                    scaleX = scale.value
+                    scaleY = scale.value
+                },
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+            EtaIcon(
+                imageVector = EtaIcons.ArrowDown,
                 contentDescription = stringResource(R.string.ui_back_to_bottom_32282e),
                 modifier = Modifier.size(18.dp),
-                tint = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                tint = EtaTheme.colors.onSurface.copy(alpha = 0.85f),
             )
         }
     }

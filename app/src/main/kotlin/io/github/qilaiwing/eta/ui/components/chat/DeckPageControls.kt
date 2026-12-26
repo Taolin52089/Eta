@@ -33,9 +33,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal const val DECK_DEFAULT_PAGE_SIZE = 18
 
@@ -78,7 +78,7 @@ internal fun DeckPageControls(
     onNextPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
     val safeCurrentPage = currentPage.coerceAtLeast(1)
     val pageLabel = if (totalPages != null) {
         stringResource(
@@ -103,9 +103,9 @@ internal fun DeckPageControls(
             enabled = prevEnabled,
             onClick = onPrevPage,
         )
-        Text(
+        EtaText(
             text = pageLabel,
-            style = MiuixTheme.textStyles.footnote1.copy(fontFeatureSettings = "tnum"),
+            style = EtaTheme.textStyles.footnote1.copy(fontFeatureSettings = "tnum"),
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = summaryColor,
@@ -135,14 +135,14 @@ private fun DeckPageArrowButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val highlightAlpha = deckPageArrowHighlightAlpha(enabled = enabled, pressed = pressed)
     val containerColor = if (highlightAlpha > 0f) {
-        MiuixTheme.colorScheme.primary.copy(alpha = highlightAlpha)
+        EtaTheme.colors.primary.copy(alpha = highlightAlpha)
     } else {
         Color.Transparent
     }
     val iconColor = when {
-        !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
-        pressed -> MiuixTheme.colorScheme.primary
-        else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+        !enabled -> EtaTheme.colors.disabledOnSecondaryVariant
+        pressed -> EtaTheme.colors.primary
+        else -> EtaTheme.colors.onSurfaceVariantSummary
     }
     Box(
         contentAlignment = Alignment.Center,
@@ -159,7 +159,7 @@ private fun DeckPageArrowButton(
             )
             .semantics { if (!enabled) disabled() },
     ) {
-        Icon(
+        EtaIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = iconColor,

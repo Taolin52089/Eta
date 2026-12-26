@@ -19,15 +19,13 @@ import io.github.qilaiwing.eta.data.model.SpeechCredentialField
 import io.github.qilaiwing.eta.data.model.SpeechRegion
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Boolean) {
@@ -103,11 +101,10 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
                     stringResource(R.string.speech_region_beijing),
                     stringResource(R.string.speech_region_singapore),
                 )
-                GlassDropdownPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.speech_region),
-                    items = regionItems,
+                    items = regionItems.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = config.region.ordinal,
-                    backdrop = currentGlassOverlayBackdrop(),
                     onSelectedIndexChange = { index ->
                         SpeechRegion.entries.getOrNull(index)?.let { change(config.copy(region = it)) }
                     },
@@ -145,19 +142,20 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
             }
 
             val chevronRotation by animateFloatAsState(if (advanced) 180f else 0f)
-            BasicComponent(
+            EtaNavItem(
                 title = stringResource(R.string.speech_advanced),
-                endActions = {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+                onClick = { advanced = !advanced },
+                showChevron = false,
+                trailing = {
+                    EtaIcon(
+                        imageVector = EtaIcons.ExpandList,
                         contentDescription = stringResource(
                             if (advanced) R.string.speech_collapse else R.string.speech_expand,
                         ),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        tint = EtaTheme.colors.onSurfaceVariantActions,
                         modifier = Modifier.rotate(chevronRotation),
                     )
                 },
-                onClick = { advanced = !advanced },
             )
             AnimatedVisibility(visible = advanced) {
                 Column {
@@ -183,7 +181,7 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
                                 else settings.copy(doubaoAsr = config.copy(legacyAuth = enabled)),
                             )
                         }
-                        SwitchPreference(
+                        EtaSwitchItem(
                             title = stringResource(R.string.speech_legacy_auth),
                             checked = config.legacyAuth,
                             onCheckedChange = onLegacyChange,

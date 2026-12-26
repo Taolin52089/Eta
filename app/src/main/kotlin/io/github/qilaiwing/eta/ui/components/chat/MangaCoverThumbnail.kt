@@ -28,8 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal sealed interface MangaCoverUiState {
     data object Loading : MangaCoverUiState
@@ -85,8 +85,8 @@ internal fun MangaCoverThumbnailContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val placeholderBg = MiuixTheme.colorScheme.surfaceContainerHighest
-    val iconTint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.55f)
+    val placeholderBg = EtaTheme.colors.surfaceContainerHighest
+    val iconTint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.55f)
 
     Box(
         modifier = modifier.background(placeholderBg),
@@ -103,7 +103,7 @@ internal fun MangaCoverThumbnailContent(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                         contentDescription = null,
                         tint = iconTint,
@@ -112,7 +112,7 @@ internal fun MangaCoverThumbnailContent(
                 }
             }
             MangaCoverUiState.Loading -> {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                     contentDescription = null,
                     tint = iconTint,
@@ -127,10 +127,10 @@ internal fun MangaCoverThumbnailContent(
                         .clip(CircleShape)
                         .clickable(onClick = onRetry),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.manga_card_retry),
-                        tint = MiuixTheme.colorScheme.primary.copy(alpha = 0.85f),
+                        tint = EtaTheme.colors.primary.copy(alpha = 0.85f),
                         modifier = Modifier.size(20.dp),
                     )
                 }

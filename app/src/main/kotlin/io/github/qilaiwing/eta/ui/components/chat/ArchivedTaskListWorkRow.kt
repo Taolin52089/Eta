@@ -31,8 +31,8 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.tasklist.TaskListSnapshot
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 「工作过程」时间线里已归档的任务清单。
@@ -49,7 +49,7 @@ internal fun ArchivedTaskListWorkRow(
 ) {
     var expanded by rememberSaveable(snapshot.title) { mutableStateOf(false) }
     val onExpandItem = LocalOnChatItemExpand.current
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val fraction = taskListProgressFraction(snapshot)
     val progressColor = if (snapshot.allCompleted) StatusSuccess else colors.primary
@@ -96,7 +96,7 @@ internal fun ArchivedTaskListWorkRow(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Checklist,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
@@ -106,7 +106,7 @@ internal fun ArchivedTaskListWorkRow(
             ShimmerText(
                 text = summary,
                 active = running,
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = colors.onSurfaceVariantSummary,
                 modifier = Modifier.weight(1f),
             )

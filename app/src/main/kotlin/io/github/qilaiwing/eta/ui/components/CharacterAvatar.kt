@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 /** 角色在对话与列表中的身份信息；头像路径为空时用名字生成字标头像。 */
 @Immutable
@@ -132,7 +132,7 @@ internal fun CharacterMonogram(name: String, size: Dp, modifier: Modifier = Modi
         modifier = modifier.background(Brush.linearGradient(gradient)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = name.trim().firstOrNull()?.uppercase() ?: "?",
             color = Color.White,
             fontWeight = FontWeight.Medium,

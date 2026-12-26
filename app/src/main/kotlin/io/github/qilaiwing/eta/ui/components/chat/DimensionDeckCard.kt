@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -58,10 +60,9 @@ import androidx.compose.ui.zIndex
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.StatusError
 import kotlin.math.abs
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Immutable
 internal data class DimensionDeckItem(
@@ -109,18 +110,18 @@ internal fun DimensionDeckCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = modifier.padding(vertical = 10.dp),
             ) {
-                CircularProgressIndicator(size = 16.dp)
-                Text(
+                EtaLoadingIndicator(size = 16.dp)
+                EtaText(
                     text = stringResource(R.string.dimension_deck_loading),
                     fontSize = 12.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             }
         } else {
-            Text(
+            EtaText(
                 text = emptyText,
                 fontSize = 13.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 modifier = modifier.padding(vertical = 8.dp),
             )
         }
@@ -474,12 +475,12 @@ private fun DeckBackgroundLayer(
     modifier: Modifier = Modifier,
     coverContent: @Composable (item: DimensionDeckItem, modifier: Modifier) -> Unit,
 ) {
-    val borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.22f)
+    val borderColor = EtaTheme.colors.outline.copy(alpha = 0.22f)
     Box(
         modifier = modifier
             .size(width = width, height = height)
             .clip(RoundedCornerShape(16.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainerHighest)
+            .background(EtaTheme.colors.surfaceContainerHighest)
             .border(0.75.dp, borderColor, RoundedCornerShape(16.dp)),
     ) {
         coverContent(item, Modifier.fillMaxSize())
@@ -503,13 +504,13 @@ private fun DeckPortraitCard(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.26f)
+    val borderColor = EtaTheme.colors.outline.copy(alpha = 0.26f)
 
     Box(
         modifier = modifier
             .size(width = width, height = height)
             .clip(shape)
-            .background(MiuixTheme.colorScheme.surfaceContainerHighest)
+            .background(EtaTheme.colors.surfaceContainerHighest)
             .border(0.75.dp, borderColor, shape)
             .clickable(enabled = !isItemLoading, onClick = onClick),
     ) {
@@ -525,7 +526,7 @@ private fun DeckPortraitCard(
                     .padding(7.dp),
             ) {
                 if (!item.topBadge.isNullOrBlank()) {
-                    Text(
+                    EtaText(
                         text = item.topBadge,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -550,7 +551,7 @@ private fun DeckPortraitCard(
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.60f)),
                     ) {
-                        CircularProgressIndicator(size = 12.dp)
+                        EtaLoadingIndicator(size = 12.dp)
                     }
                 }
             }
@@ -576,7 +577,7 @@ private fun DeckPortraitCard(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 9.dp),
         ) {
-            Text(
+            EtaText(
                 text = item.title,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -593,7 +594,7 @@ private fun DeckPortraitCard(
                         append(item.progressLabel)
                     }
                 }
-                Text(
+                EtaText(
                     text = bottomLine,
                     fontSize = 10.sp,
                     color = Color.White.copy(alpha = 0.84f),
@@ -658,7 +659,7 @@ private fun DeckBatchErrorRow(
     message: String,
     onRetry: () -> Unit,
 ) {
-    val accent = MiuixTheme.colorScheme.primary
+    val accent = EtaTheme.colors.primary
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -668,13 +669,13 @@ private fun DeckBatchErrorRow(
             .background(StatusError.copy(alpha = 0.12f))
             .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
-        Icon(
+        EtaIcon(
             imageVector = Icons.Rounded.ErrorOutline,
             contentDescription = null,
             tint = StatusError,
             modifier = Modifier.size(15.dp),
         )
-        Text(
+        EtaText(
             text = message,
             fontSize = 11.sp,
             color = StatusError,
@@ -682,7 +683,7 @@ private fun DeckBatchErrorRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(
+        EtaText(
             text = stringResource(R.string.dimension_deck_retry),
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,

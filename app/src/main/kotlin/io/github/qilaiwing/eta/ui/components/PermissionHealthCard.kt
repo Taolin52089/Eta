@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,25 +10,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.PermissionHealthUiState
 import io.github.qilaiwing.eta.ui.model.PermissionStatusUi
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Error2
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun PermissionHealthCard(
@@ -35,29 +35,32 @@ fun PermissionHealthCard(
     modifier: Modifier = Modifier,
 ) {
     val issueCount = state.items.count { it.status != PermissionStatusUi.Available }
-    Card(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        onClick = onOpenPermissions,
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(EtaTheme.colors.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpenPermissions)
+            .padding(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        run {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.ui_permission_health_3048bb),
                     modifier = Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.headline1,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    style = EtaTheme.textStyles.headline1,
+                    color = EtaTheme.colors.onSurfaceContainer,
                 )
-                Text(
+                EtaText(
                     text = if (issueCount == 0) {
                         stringResource(R.string.permission_health_ok)
                     } else {
                         pluralStringResource(R.plurals.permission_health_issues, issueCount, issueCount)
                     },
-                    style = MiuixTheme.textStyles.body2,
+                    style = EtaTheme.textStyles.body2,
                     color = if (issueCount == 0) {
-                        MiuixTheme.colorScheme.onSurfaceVariantActions
+                        EtaTheme.colors.onSurfaceVariantActions
                     } else {
                         StatusWarning
                     },
@@ -70,18 +73,18 @@ fun PermissionHealthCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     PermissionStatusIcon(item.status)
-                    Text(
+                    EtaText(
                         text = item.title,
                         modifier = Modifier.weight(1f),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        style = EtaTheme.textStyles.body2,
+                        color = EtaTheme.colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    EtaText(
                         text = statusLabel(item.status),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        style = EtaTheme.textStyles.footnote1,
+                        color = EtaTheme.colors.onSurfaceVariantActions,
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -96,24 +99,24 @@ private fun PermissionStatusIcon(status: PermissionStatusUi) {
         PermissionStatusUi.Available -> StatusSuccess
         PermissionStatusUi.Warning -> StatusWarning
         PermissionStatusUi.Missing,
-        PermissionStatusUi.Disabled -> MiuixTheme.colorScheme.onSurfaceVariantActions
+        PermissionStatusUi.Disabled -> EtaTheme.colors.onSurfaceVariantActions
     }
     when (status) {
-        PermissionStatusUi.Available -> Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+        PermissionStatusUi.Available -> EtaIcon(
+            imageVector = EtaIcons.Ok,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = tint,
         )
-        PermissionStatusUi.Warning -> Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Error2),
+        PermissionStatusUi.Warning -> EtaIcon(
+            imageVector = EtaIcons.Error2,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = tint,
         )
         PermissionStatusUi.Missing,
-        PermissionStatusUi.Disabled -> Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+        PermissionStatusUi.Disabled -> EtaIcon(
+            imageVector = EtaIcons.Close1,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = tint,

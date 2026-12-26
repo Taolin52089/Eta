@@ -35,9 +35,9 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivActivityPayload
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun PixivErrorCardBody(
@@ -56,10 +56,10 @@ internal fun PixivErrorCardBody(
             title = title,
             subtitle = null,
         )
-        Text(
+        EtaText(
             text = message,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = EtaTheme.textStyles.footnote1,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
         )
         CardActionButton(
             text = stringResource(R.string.pixiv_card_open_settings),
@@ -76,7 +76,7 @@ internal fun PixivCardHeader(
     icon: ImageVector,
     title: String,
     subtitle: String?,
-    iconTint: Color = MiuixTheme.colorScheme.primary,
+    iconTint: Color = EtaTheme.colors.primary,
     badge: String? = null,
 ) {
     Row(
@@ -84,39 +84,39 @@ internal fun PixivCardHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Icon(
+        EtaIcon(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
             modifier = Modifier.size(18.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = title,
-                style = MiuixTheme.textStyles.subtitle,
+                style = EtaTheme.textStyles.subtitle,
                 fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = EtaTheme.colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(
+                EtaText(
                     text = subtitle,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote2,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         if (!badge.isNullOrBlank()) {
-            Text(
+            EtaText(
                 text = badge,
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHighest)
+                    .background(EtaTheme.colors.surfaceContainerHighest)
                     .padding(horizontal = 7.dp, vertical = 3.dp),
             )
         }
@@ -134,13 +134,13 @@ internal fun CardActionButton(
 ) {
     val bg = when {
         destructive -> StatusError
-        primary -> MiuixTheme.colorScheme.primary
-        else -> MiuixTheme.colorScheme.surfaceContainerHighest
+        primary -> EtaTheme.colors.primary
+        else -> EtaTheme.colors.surfaceContainerHighest
     }
     val fg = when {
         destructive -> Color.White
-        primary -> MiuixTheme.colorScheme.onPrimary
-        else -> MiuixTheme.colorScheme.onSurface
+        primary -> EtaTheme.colors.onPrimary
+        else -> EtaTheme.colors.onSurface
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -152,7 +152,7 @@ internal fun CardActionButton(
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
         if (icon != null) {
-            Icon(
+            EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = fg,
@@ -160,9 +160,9 @@ internal fun CardActionButton(
             )
             Spacer(modifier = Modifier.width(6.dp))
         }
-        Text(
+        EtaText(
             text = text,
-            style = MiuixTheme.textStyles.footnote1,
+            style = EtaTheme.textStyles.footnote1,
             fontWeight = FontWeight.Medium,
             color = fg,
             maxLines = 1,

@@ -1,4 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.pane
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,6 +35,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,38 +74,22 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.layout.rememberFloatingBottomBarInsets
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.glass.glassPress
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.MoveFile
-import top.yukonga.miuix.kmp.icon.symbol.NewMessage
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
-import top.yukonga.miuix.kmp.icon.symbol.Security2
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import io.github.qilaiwing.eta.ui.components.BottomBarBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.TopBarBackdrop
+import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import io.github.qilaiwing.eta.ui.components.color
 import io.github.qilaiwing.eta.ui.components.label
-import io.github.qilaiwing.eta.ui.components.progressiveTopBarBackdrop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -142,7 +131,7 @@ internal object ConversationPanelMetrics {
  * 在首页 [io.github.qilaiwing.eta.ui.app.HomeChatTheme] 中与聊天主舞台 `surface` 及卡片 `surfaceContainer` 拉开层级。
  */
 @Composable
-internal fun conversationPaneContainerColor(): Color = MiuixTheme.colorScheme.surfaceVariant
+internal fun conversationPaneContainerColor(): Color = EtaTheme.colors.surfaceVariant
 
 /**
  * 侧栏内分组卡片与浅色选中态共用的抬升块底色：
@@ -151,7 +140,7 @@ internal fun conversationPaneContainerColor(): Color = MiuixTheme.colorScheme.su
  */
 @Composable
 internal fun conversationPaneCardColor(): Color {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     return if (colors.surface.luminance() < 0.5f) {
         colors.surfaceContainer
     } else {
@@ -161,29 +150,42 @@ internal fun conversationPaneCardColor(): Color {
 
 @Composable
 internal fun conversationPaneEdgeBorderColor(): Color {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     return colors.dividerLine.copy(alpha = if (isDark) 0.62f else 0.42f)
 }
 
 @Composable
-internal fun rememberGlassShadowOutsets(shadow: top.yukonga.miuix.kmp.material.GlassShadow = GlassShadows.Regular): LayerOutsets =
-    remember(shadow) {
-        val reach = (shadow.radius / GlassDefaults.SourceDensity).dp
-        val offsetX = (shadow.offsetX / GlassDefaults.SourceDensity).dp
-        val offsetY = (shadow.offsetY / GlassDefaults.SourceDensity).dp
-        LayerOutsets(
-            left = (reach - offsetX).coerceAtLeast(0.dp),
-            top = (reach - offsetY).coerceAtLeast(0.dp),
-            right = (reach + offsetX).coerceAtLeast(0.dp),
-            bottom = (reach + offsetY).coerceAtLeast(0.dp),
+private fun PaneBrandHeader(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.padding(start = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(28.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_splash_mascot),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(48.dp),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        EtaText(
+            text = stringResource(R.string.app_name),
+            style = EtaTheme.textStyles.title2.copy(letterSpacing = (-0.3).sp),
+            fontWeight = FontWeight.SemiBold,
+            color = EtaTheme.colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
+}
 
 @Composable
 internal fun ConversationPaneTopBar(
     containerColor: Color,
-    backdrop: LayerBackdrop?,
     onNewConversation: () -> Unit,
     modifier: Modifier = Modifier,
     backdropAlpha: (() -> Float)? = null,
@@ -202,15 +204,19 @@ internal fun ConversationPaneTopBar(
             1.0f to Color.Transparent,
         )
     }
-    val shadowOutsets = rememberGlassShadowOutsets()
+    val alphaModifier = if (backdropAlpha != null) {
+        Modifier.graphicsLayer { alpha = backdropAlpha().coerceIn(0f, 1f) }
+    } else {
+        Modifier
+    }
 
-    TopBarBackdrop(
-        progressiveBackdrop = progressiveTopBarBackdrop(backdrop),
-        backgroundColor = containerColor,
-        fallbackBrush = fallbackBandBrush,
-        backdropAlpha = backdropAlpha,
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(alphaModifier)
+                .background(fallbackBandBrush),
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -236,13 +242,11 @@ internal fun ConversationPaneTopBar(
                             val scale = 0.96f + 0.04f * a
                             scaleX = scale
                             scaleY = scale
-                            outsets = shadowOutsets
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PaneBrandHeader(modifier = Modifier.weight(1f))
                     PaneNewChatButton(
-                        backdrop = backdrop,
                         onClick = { if (!selectionMode) onNewConversation() },
                     )
                 }
@@ -259,14 +263,12 @@ internal fun ConversationPaneTopBar(
                             val scale = 0.96f + 0.04f * a
                             scaleX = scale
                             scaleY = scale
-                            outsets = shadowOutsets
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PaneSelectionTopBarContent(
                         selectedCount = selectedCount,
                         allSelected = allSelected,
-                        backdrop = backdrop,
                         onCancel = { if (selectionMode) onCancelSelection() },
                         onToggleSelectAll = { if (selectionMode) onToggleSelectAll() },
                     )
@@ -277,47 +279,14 @@ internal fun ConversationPaneTopBar(
 }
 
 @Composable
-private fun PaneBrandHeader(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.padding(start = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier.size(28.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_splash_mascot),
-                contentDescription = null,
-                modifier = Modifier.requiredSize(48.dp),
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MiuixTheme.textStyles.title2.copy(letterSpacing = (-0.3).sp),
-            fontWeight = FontWeight.SemiBold,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
 private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarContent(
     selectedCount: Int,
     allSelected: Boolean,
-    backdrop: Backdrop?,
     onCancel: () -> Unit,
     onToggleSelectAll: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
-    val isDark = colors.surface.luminance() < 0.5f
-    val activeBackdrop = if (isRuntimeShaderSupported()) backdrop else null
-    val fallbackBg = GlassTopAppBarDefaults.buttonFill()
-    val toggleShape = remember { GlassShape(GlassTopAppBarDefaults.ButtonSize / 2) }
-    val toggleInteraction = remember { MutableInteractionSource() }
+    val colors = EtaTheme.colors
+    val fallbackBg = colors.surfaceContainerHigh
     val cancelLabel = stringResource(R.string.action_cancel)
     val toggleLabel = stringResource(
         if (allSelected) R.string.conversation_deselect_all else R.string.conversation_select_all,
@@ -328,22 +297,24 @@ private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarConte
         stringResource(R.string.conversation_select_title)
     }
 
-    GlassIconButton(
+    EtaIconButton(
         onClick = onCancel,
-        backdrop = backdrop,
-        size = GlassTopAppBarDefaults.ButtonSize,
+        minWidth = 44.dp,
+        minHeight = 44.dp,
+        backgroundColor = fallbackBg,
+        cornerRadius = 22.dp,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+        EtaIcon(
+            imageVector = EtaIcons.Close1,
             contentDescription = cancelLabel,
             modifier = Modifier.size(22.dp),
             tint = colors.onSurface,
         )
     }
     Spacer(Modifier.width(12.dp))
-    Text(
+    EtaText(
         text = titleText,
-        style = MiuixTheme.textStyles.title3,
+        style = EtaTheme.textStyles.title3,
         fontWeight = FontWeight.SemiBold,
         color = colors.onSurface,
         maxLines = 1,
@@ -352,33 +323,19 @@ private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarConte
     )
     Box(
         modifier = Modifier
-            .height(GlassTopAppBarDefaults.ButtonSize)
-            .glassPress(toggleInteraction)
-            .glassPanel(
-                backdrop = activeBackdrop,
-                shape = toggleShape,
-                style = GlassDefaults.style(isDark),
-                material = GlassTopAppBarDefaults.buttonMaterial(),
-                stroke = GlassTopAppBarDefaults.buttonStroke(),
-                shadow = GlassShadows.Regular,
-                shading = false,
-                fallback = Modifier
-                    .clip(CircleShape)
-                    .background(fallbackBg),
-            )
+            .height(44.dp)
             .clip(CircleShape)
+            .background(fallbackBg)
             .clickable(
-                interactionSource = toggleInteraction,
-                indication = null,
                 role = Role.Button,
                 onClick = onToggleSelectAll,
             )
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = toggleLabel,
-            style = MiuixTheme.textStyles.body2,
+            style = EtaTheme.textStyles.body2,
             fontWeight = FontWeight.Medium,
             color = if (allSelected) colors.onSurface else colors.primary,
             maxLines = 1,
@@ -388,18 +345,19 @@ private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarConte
 
 @Composable
 private fun PaneNewChatButton(
-    backdrop: Backdrop?,
     onClick: () -> Unit,
 ) {
     val description = stringResource(R.string.action_new_conversation)
-    val colors = MiuixTheme.colorScheme
-    GlassIconButton(
+    val colors = EtaTheme.colors
+    EtaIconButton(
         onClick = onClick,
-        backdrop = backdrop,
-        size = GlassTopAppBarDefaults.ButtonSize,
+        minWidth = 44.dp,
+        minHeight = 44.dp,
+        backgroundColor = colors.surfaceContainerHigh,
+        cornerRadius = 22.dp,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.NewMessage),
+        EtaIcon(
+            imageVector = EtaIcons.NewMessage,
             contentDescription = description,
             modifier = Modifier.size(28.dp),
             tint = colors.onSurface,
@@ -413,7 +371,6 @@ internal fun ConversationPaneBottomDock(
     isRevealed: Boolean,
     hasPermissionAttention: Boolean,
     containerColor: Color,
-    backdrop: LayerBackdrop?,
     onSearchChange: (String) -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -434,13 +391,17 @@ internal fun ConversationPaneBottomDock(
     )
     val dockInsets = if (applyIme) safeDockInsets.union(WindowInsets.ime) else safeDockInsets
 
-    val activeBackdrop = if (isRuntimeShaderSupported()) backdrop else null
     val fallbackBandBrush = remember(containerColor) {
         Brush.verticalGradient(
             0.0f to Color.Transparent,
             0.2f to containerColor.copy(alpha = 0.94f),
             1.0f to containerColor,
         )
+    }
+    val alphaModifier = if (backdropAlpha != null) {
+        Modifier.graphicsLayer { alpha = backdropAlpha().coerceIn(0f, 1f) }
+    } else {
+        Modifier
     }
 
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
@@ -467,6 +428,12 @@ internal fun ConversationPaneBottomDock(
         }
     }
 
+    val searchBackState = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = searchBackState,
+        isBackEnabled = searchExpanded,
+        onBackCompleted = { setSearchExpanded(false) },
+    )
     val permissionsDesc = if (hasPermissionAttention) {
         stringResource(R.string.conversation_permission_attention)
     } else {
@@ -483,13 +450,13 @@ internal fun ConversationPaneBottomDock(
         label = "PaneDockButtonsProgress",
     )
 
-    BottomBarBackdrop(
-        progressiveBackdrop = progressiveTopBarBackdrop(backdrop),
-        backgroundColor = containerColor,
-        fallbackBrush = fallbackBandBrush,
-        backdropAlpha = backdropAlpha,
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(alphaModifier)
+                .background(fallbackBandBrush),
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -501,11 +468,9 @@ internal fun ConversationPaneBottomDock(
                     bottom = ConversationPanelMetrics.BottomDockVerticalPadding,
                 ),
         ) {
-            val colors = MiuixTheme.colorScheme
+            val colors = EtaTheme.colors
             val isDark = colors.surface.luminance() < 0.5f
-            val pillShape = remember { GlassShape(ConversationPanelMetrics.BottomDockHeight / 2) }
-            val fallbackBg = GlassTopAppBarDefaults.buttonFill()
-            val shadowOutsets = rememberGlassShadowOutsets()
+            val fallbackBg = colors.surfaceContainerHigh
 
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -523,120 +488,122 @@ internal fun ConversationPaneBottomDock(
                                 val scale = 0.96f + 0.04f * a
                                 scaleX = scale
                                 scaleY = scale
-                                outsets = shadowOutsets
                             },
                     ) {
                         CoordinatedDockSearchLayout(
-                searchExpanded = searchExpanded,
-                buttonsProgress = { buttonsProgress },
-                horizontalMargin = ConversationPanelMetrics.PaneHorizontalPadding + 4.dp,
-                buttonGap = ConversationPanelMetrics.BottomDockGap,
-                searchBar = {
-                    SearchBar(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = DpSize(0.dp, 0.dp),
-                        expanded = searchExpanded,
-                        onExpandedChange = setSearchExpanded,
-                        inputField = {
-                            InputField(
-                                query = query,
-                                onQueryChange = onSearchChange,
-                                onSearch = {
-                                    keyboard?.hide()
-                                    focusManager.clearFocus()
-                                },
-                                expanded = searchExpanded,
-                                onExpandedChange = setSearchExpanded,
-                                label = placeholder,
-                                color = Color.Transparent,
-                                textStyle = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
-                                modifier = Modifier
-                                    .height(ConversationPanelMetrics.BottomDockHeight)
-                                    .glassPanel(
-                                        backdrop = activeBackdrop,
-                                        shape = pillShape,
-                                        style = GlassDefaults.style(isDark),
-                                        material = GlassTopAppBarDefaults.buttonMaterial(),
-                                        stroke = GlassTopAppBarDefaults.buttonStroke(),
-                                        shadow = GlassShadows.Regular,
-                                        shading = false,
-                                        fallback = Modifier
-                                            .clip(CircleShape)
-                                            .background(fallbackBg),
-                                    ),
-                                leadingIcon = {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                                        contentDescription = null,
+                            searchExpanded = searchExpanded,
+                            buttonsProgress = { buttonsProgress },
+                            horizontalMargin = ConversationPanelMetrics.PaneHorizontalPadding + 4.dp,
+                            buttonGap = ConversationPanelMetrics.BottomDockGap,
+                            searchBar = {
+                                val searchState = rememberDraftTextFieldState(query, onSearchChange)
+                                val searchFocusRequester = remember { FocusRequester() }
+                                LaunchedEffect(searchExpanded) {
+                                    if (searchExpanded) {
+                                        runCatching { searchFocusRequester.requestFocus() }
+                                    } else {
+                                        runCatching { searchFocusRequester.freeFocus() }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    TextField(
+                                        state = searchState,
+                                        minLines = 1,
+                                        maxLines = 1,
+                                        title = placeholder,
                                         modifier = Modifier
-                                            .padding(start = 14.dp, end = 8.dp)
-                                            .size(20.dp),
-                                        tint = if (searchExpanded) colors.primary else colors.onSurfaceVariantSummary,
-                                    )
-                                },
-                                trailingIcon = {
-                                    AnimatedVisibility(
-                                        visible = query.isNotEmpty(),
-                                        enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                                        exit = fadeOut() + scaleOut(targetScale = 0.8f),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(end = 8.dp)
-                                                .size(28.dp)
-                                                .clip(CircleShape)
-                                                .semantics { contentDescription = clearDescription }
-                                                .clickable(role = Role.Button) { onSearchChange("") },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                painter = rememberSymbolPainter(MiuixIcons.Symbol.SearchBoxClear),
+                                            .weight(1f)
+                                            .height(ConversationPanelMetrics.BottomDockHeight)
+                                            .focusRequester(searchFocusRequester)
+                                            .onFocusChanged { state ->
+                                                if (state.isFocused && !searchExpanded) {
+                                                    setSearchExpanded(true)
+                                                }
+                                            }
+                                            .etaSurface(
+                                                color = fallbackBg,
+                                                cornerRadius = ConversationPanelMetrics.BottomDockHeight / 2,
+                                            ),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                        onKeyboardAction = {
+                                            keyboard?.hide()
+                                            focusManager.clearFocus()
+                                        },
+                                        leading = {
+                                            EtaIcon(
+                                                imageVector = EtaIcons.Search,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
-                                                tint = colors.onSurfaceVariantActions,
+                                                modifier = Modifier
+                                                    .padding(start = 14.dp, end = 8.dp)
+                                                    .size(20.dp),
+                                                tint = if (searchExpanded) colors.primary else colors.onSurfaceVariantSummary,
                                             )
+                                        },
+                                        trailing = {
+                                            AnimatedVisibility(
+                                                visible = query.isNotEmpty(),
+                                                enter = fadeIn() + scaleIn(initialScale = 0.8f),
+                                                exit = fadeOut() + scaleOut(targetScale = 0.8f),
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .padding(end = 8.dp)
+                                                        .size(28.dp)
+                                                        .clip(CircleShape)
+                                                        .semantics { contentDescription = clearDescription }
+                                                        .clickable(role = Role.Button) { onSearchChange("") },
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    EtaIcon(
+                                                        imageVector = EtaIcons.SearchBoxClear,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(18.dp),
+                                                        tint = colors.onSurfaceVariantActions,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
+                                    if (searchExpanded) {
+                                        Box(
+                                            modifier = Modifier.padding(
+                                                start = ConversationPanelMetrics.BottomDockGap,
+                                                top = 16.dp,
+                                                bottom = 16.dp,
+                                            ),
+                                        ) {
+                                            EtaIconButton(
+                                                onClick = { setSearchExpanded(false) },
+                                                minWidth = ConversationPanelMetrics.DockButtonSize,
+                                                minHeight = ConversationPanelMetrics.DockButtonSize,
+                                                backgroundColor = fallbackBg,
+                                                cornerRadius = ConversationPanelMetrics.DockButtonSize / 2,
+                                            ) {
+                                                EtaIcon(
+                                                    imageVector = EtaIcons.Close1,
+                                                    contentDescription = cancelText,
+                                                    modifier = Modifier.size(24.dp),
+                                                    tint = colors.onSurface,
+                                                )
+                                            }
                                         }
                                     }
-                                },
-                            )
-                        },
-                        outsideEndAction = {
-                            Box(
-                                modifier = Modifier.padding(
-                                    start = ConversationPanelMetrics.BottomDockGap,
-                                    top = 16.dp,
-                                    bottom = 16.dp,
-                                ),
-                            ) {
-                                GlassIconButton(
-                                    onClick = { setSearchExpanded(false) },
-                                    backdrop = activeBackdrop,
-                                    size = ConversationPanelMetrics.DockButtonSize,
-                                ) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
-                                        contentDescription = cancelText,
-                                        modifier = Modifier.size(24.dp),
-                                        tint = colors.onSurface,
-                                    )
                                 }
-                            }
-                        },
-                        content = {},
-                    )
-                },
-                trailingButtons = {
-                    PaneDockActionButtons(
-                        enabled = !searchExpanded && !selectionMode,
-                        hasPermissionAttention = hasPermissionAttention,
-                        permissionsDesc = permissionsDesc,
-                        settingsDesc = settingsDesc,
-                        backdrop = activeBackdrop,
-                        onOpenPermissions = onOpenPermissions,
-                        onOpenSettings = onOpenSettings,
-                    )
-                },
-            )
+                            },
+                            trailingButtons = {
+                                PaneDockActionButtons(
+                                    enabled = !searchExpanded && !selectionMode,
+                                    hasPermissionAttention = hasPermissionAttention,
+                                    permissionsDesc = permissionsDesc,
+                                    settingsDesc = settingsDesc,
+                                    onOpenPermissions = onOpenPermissions,
+                                    onOpenSettings = onOpenSettings,
+                                )
+                            },
+                        )
                     }
                 }
                 if (selectionMode || keepBothBarsMounted) {
@@ -651,13 +618,10 @@ internal fun ConversationPaneBottomDock(
                                 val scale = 0.96f + 0.04f * a
                                 scaleX = scale
                                 scaleY = scale
-                                outsets = shadowOutsets
                             },
                     ) {
                         PaneSelectionBottomBar(
                             selectedCount = selectedCount,
-                            backdrop = activeBackdrop,
-                            pillShape = pillShape,
                             fallbackBg = fallbackBg,
                             isDark = isDark,
                             onBatchMove = { if (selectionMode) onBatchMove() },
@@ -673,14 +637,12 @@ internal fun ConversationPaneBottomDock(
 @Composable
 private fun PaneSelectionBottomBar(
     selectedCount: Int,
-    backdrop: Backdrop?,
-    pillShape: GlassShape,
     fallbackBg: Color,
     isDark: Boolean,
     onBatchMove: () -> Unit,
     onBatchDelete: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val enabled = selectedCount > 0
     val moveInteraction = remember { MutableInteractionSource() }
     val deleteInteraction = remember { MutableInteractionSource() }
@@ -714,20 +676,10 @@ private fun PaneSelectionBottomBar(
             modifier = Modifier
                 .weight(1f)
                 .height(ConversationPanelMetrics.BottomDockHeight)
-                .glassPress(moveInteraction, enabled = enabled)
-                .glassPanel(
-                    backdrop = backdrop,
-                    shape = pillShape,
-                    style = GlassDefaults.style(isDark),
-                    material = GlassTopAppBarDefaults.buttonMaterial(),
-                    stroke = GlassTopAppBarDefaults.buttonStroke(),
-                    shadow = GlassShadows.Regular,
-                    shading = false,
-                    fallback = Modifier
-                        .clip(CircleShape)
-                        .background(fallbackBg),
+                .etaSurface(
+                    color = fallbackBg,
+                    cornerRadius = ConversationPanelMetrics.BottomDockHeight / 2,
                 )
-                .clip(CircleShape)
                 .clickable(
                     interactionSource = moveInteraction,
                     indication = null,
@@ -738,16 +690,16 @@ private fun PaneSelectionBottomBar(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.MoveFile),
+            EtaIcon(
+                imageVector = EtaIcons.MoveFile,
                 contentDescription = null,
                 modifier = Modifier.size(19.dp),
                 tint = moveContentColor,
             )
             Spacer(Modifier.width(6.dp))
-            Text(
+            EtaText(
                 text = moveLabel,
-                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
+                style = EtaTheme.textStyles.body1.copy(fontSize = 15.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = moveContentColor,
                 maxLines = 1,
@@ -758,20 +710,10 @@ private fun PaneSelectionBottomBar(
             modifier = Modifier
                 .weight(1f)
                 .height(ConversationPanelMetrics.BottomDockHeight)
-                .glassPress(deleteInteraction, enabled = enabled)
-                .glassPanel(
-                    backdrop = backdrop,
-                    shape = pillShape,
-                    style = GlassDefaults.style(isDark),
-                    material = GlassTopAppBarDefaults.buttonMaterial(),
-                    stroke = GlassTopAppBarDefaults.buttonStroke(),
-                    shadow = GlassShadows.Regular,
-                    shading = false,
-                    fallback = Modifier
-                        .clip(CircleShape)
-                        .background(fallbackBg),
+                .etaSurface(
+                    color = fallbackBg,
+                    cornerRadius = ConversationPanelMetrics.BottomDockHeight / 2,
                 )
-                .clip(CircleShape)
                 .background(deleteOverlay)
                 .border(width = 0.5.dp, color = deleteBorder, shape = CircleShape)
                 .clickable(
@@ -784,16 +726,16 @@ private fun PaneSelectionBottomBar(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+            EtaIcon(
+                imageVector = EtaIcons.Delete,
                 contentDescription = null,
                 modifier = Modifier.size(19.dp),
                 tint = deleteContentColor,
             )
             Spacer(Modifier.width(6.dp))
-            Text(
+            EtaText(
                 text = deleteLabel,
-                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
+                style = EtaTheme.textStyles.body1.copy(fontSize = 15.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = deleteContentColor,
                 maxLines = 1,
@@ -803,7 +745,7 @@ private fun PaneSelectionBottomBar(
 }
 
 /**
- * 协调原生 SearchBar 与右侧权限/设置双按钮的同步过渡：
+ * 协调搜索栏与右侧权限/设置双按钮的同步过渡。
  * 展开时双按钮立即禁用点击、焦点和语义，并随弹簧同步缩放滑出，搜索栏平滑扩展至全宽；
  * 收起时按反向弹簧回归，避免与取消按钮争抢位置或点击范围。
  */
@@ -879,26 +821,23 @@ private fun PaneDockActionButtons(
     hasPermissionAttention: Boolean,
     permissionsDesc: String,
     settingsDesc: String,
-    backdrop: Backdrop?,
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         PaneDockCircleButton(
-            icon = MiuixIcons.Symbol.Security2,
+            icon = EtaIcons.Security2,
             contentDescription = permissionsDesc,
             showBadge = hasPermissionAttention,
             enabled = enabled,
-            backdrop = backdrop,
             onClick = onOpenPermissions,
         )
         Spacer(Modifier.width(ConversationPanelMetrics.BottomDockGap))
         PaneDockCircleButton(
-            icon = MiuixIcons.Symbol.Settings,
+            icon = EtaIcons.Settings,
             contentDescription = settingsDesc,
             showBadge = false,
             enabled = enabled,
-            backdrop = backdrop,
             onClick = onOpenSettings,
         )
     }
@@ -906,26 +845,28 @@ private fun PaneDockActionButtons(
 
 @Composable
 private fun PaneDockCircleButton(
-    icon: VariableSymbol,
+    icon: ImageVector,
     contentDescription: String,
     showBadge: Boolean,
     enabled: Boolean,
-    backdrop: Backdrop? = null,
     onClick: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val iconTint = colors.onSurface
-    val badgeBorderColor = GlassTopAppBarDefaults.buttonFill()
+    val badgeBorderColor = colors.surfaceContainerHigh
 
     Box(modifier = Modifier.size(ConversationPanelMetrics.DockButtonSize)) {
-        GlassIconButton(
+        EtaIconButton(
             onClick = { if (enabled) onClick() },
-            backdrop = backdrop,
-            size = ConversationPanelMetrics.DockButtonSize,
+            enabled = enabled,
+            minWidth = ConversationPanelMetrics.DockButtonSize,
+            minHeight = ConversationPanelMetrics.DockButtonSize,
+            backgroundColor = colors.surfaceContainerHigh,
+            cornerRadius = ConversationPanelMetrics.DockButtonSize / 2,
             modifier = Modifier.fillMaxSize(),
         ) {
-            Icon(
-                painter = rememberSymbolPainter(icon),
+            EtaIcon(
+                imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(28.dp),
                 tint = iconTint,

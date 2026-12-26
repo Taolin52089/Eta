@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,27 +10,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.ActiveRunSummaryUi
 import io.github.qilaiwing.eta.ui.model.RunStatusUi
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AgentStatusCard(
@@ -37,46 +36,46 @@ fun AgentStatusCard(
     onStopRun: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        onClick = onOpenRun,
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(EtaTheme.colors.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpenRun)
+            .padding(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StatusIndicator(status = activeRun.status)
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = activeRun.title,
-                    modifier = Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.headline1,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = activeRun.currentStep,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatusIndicator(status = activeRun.status)
+            Spacer(modifier = Modifier.width(10.dp))
+            EtaText(
+                text = activeRun.title,
+                modifier = Modifier.weight(1f),
+                style = EtaTheme.textStyles.headline1,
+                color = EtaTheme.colors.onSurfaceContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = activeRun.elapsedLabel,
-                    modifier = Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        EtaText(
+            text = activeRun.currentStep,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            EtaText(
+                text = activeRun.elapsedLabel,
+                modifier = Modifier.weight(1f),
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantActions,
+            )
+            if (activeRun.status == RunStatusUi.Running) {
+                EtaTextButton(
+                    text = stringResource(R.string.ui_stop_a17f70),
+                    onClick = onStopRun,
                 )
-                if (activeRun.status == RunStatusUi.Running) {
-                    TextButton(
-                        text = stringResource(R.string.ui_stop_a17f70),
-                        onClick = onStopRun,
-                        colors = ButtonDefaults.textButtonColors(),
-                    )
-                }
             }
         }
     }
@@ -85,27 +84,27 @@ fun AgentStatusCard(
 @Composable
 private fun StatusIndicator(status: RunStatusUi) {
     when (status) {
-        RunStatusUi.Running -> InfiniteProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            color = MiuixTheme.colorScheme.primary,
+        RunStatusUi.Running -> EtaLoadingIndicator(
+            size = 18.dp,
+            color = EtaTheme.colors.primary,
         )
-        RunStatusUi.Success -> Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+        RunStatusUi.Success -> EtaIcon(
+            imageVector = EtaIcons.Ok,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = StatusSuccess,
         )
-        RunStatusUi.Failed -> Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+        RunStatusUi.Failed -> EtaIcon(
+            imageVector = EtaIcons.Close1,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = StatusError,
         )
-        RunStatusUi.Cancelled -> Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+        RunStatusUi.Cancelled -> EtaIcon(
+            imageVector = EtaIcons.More,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
 }

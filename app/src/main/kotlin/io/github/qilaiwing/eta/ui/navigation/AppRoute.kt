@@ -2,7 +2,7 @@ package io.github.qilaiwing.eta.ui.navigation
 
 import kotlinx.serialization.Serializable
 import io.github.qilaiwing.eta.agent.browser.BrowserSessionRegistry
-import top.yukonga.miuix.kmp.nav.core.NavKey
+import androidx.navigation3.runtime.NavKey
 
 @Serializable
 sealed interface AppRoute : NavKey {

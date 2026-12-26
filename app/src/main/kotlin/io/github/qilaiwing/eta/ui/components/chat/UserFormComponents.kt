@@ -1,5 +1,8 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,18 +45,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.chat.shell.ChatGlassCornerRadius
-import io.github.qilaiwing.eta.ui.components.chat.shell.chatGlassSurface
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 候选表单浮层与折叠摘要共用的材质规格：
@@ -112,27 +108,14 @@ internal fun userFormFallbackSurfaceColor(surfaceContainerHigh: Color): Color = 
 /** 浮层：优先与输入框共享 backdrop 的玻璃材质；摘要/无采样场景使用 surfaceContainerHigh + outline。 */
 @Composable
 internal fun Modifier.userFormGlassSurface(
-    glassBackdrop: Backdrop?,
     isDark: Boolean,
 ): Modifier {
-    val colors = MiuixTheme.colorScheme
-    val shape = remember(UserFormCardStyle.CornerRadius) {
-        GlassShape(UserFormCardStyle.CornerRadius)
-    }
-    if (glassBackdrop != null) {
-        return chatGlassSurface(
-            backdrop = glassBackdrop,
-            isDark = isDark,
-            shape = shape,
-            borderColor = colors.outline.copy(alpha = UserFormCardStyle.BorderAlpha),
-            borderWidth = UserFormCardStyle.BorderWidth,
-        )
-    }
+    val colors = EtaTheme.colors
     val fill = userFormFallbackSurfaceColor(colors.surfaceContainerHigh)
-    return squircleSurface(
+    return etaSurface(
         color = fill,
         cornerRadius = UserFormCardStyle.CornerRadius,
-    ).squircleBorder(
+    ).etaBorder(
         width = UserFormCardStyle.BorderWidth,
         color = colors.outline.copy(alpha = UserFormCardStyle.FallbackBorderAlpha),
         cornerRadius = UserFormCardStyle.CornerRadius,
@@ -147,7 +130,7 @@ internal fun UserFormChoiceIndicator(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val active = colors.primary
     val idleBorder = colors.outline.copy(alpha = 0.55f)
     val shape = if (multiSelect) RoundedCornerShape(5.dp) else CircleShape
@@ -170,8 +153,8 @@ internal fun UserFormChoiceIndicator(
     ) {
         if (selected) {
             if (multiSelect) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                EtaIcon(
+                    imageVector = EtaIcons.Ok,
                     contentDescription = null,
                     modifier = Modifier.size(11.dp),
                     tint = colors.onPrimary,
@@ -197,7 +180,7 @@ private fun UserFormOptionLetterBadge(
     emphasized: Boolean,
     enabled: Boolean,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = RoundedCornerShape(7.dp)
     val background = when {
         emphasized -> colors.primary.copy(alpha = 0.16f)
@@ -221,9 +204,9 @@ private fun UserFormOptionLetterBadge(
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = letter,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -239,12 +222,12 @@ private fun UserFormOptionLetterBadge(
 internal fun UserFormRecommendedBadge(
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = CircleShape
     val label = stringResource(R.string.user_form_recommended)
-    Text(
+    EtaText(
         text = label,
-        style = MiuixTheme.textStyles.footnote2.copy(
+        style = EtaTheme.textStyles.footnote2.copy(
             fontSize = 10.sp,
             lineHeight = 13.sp,
             fontWeight = FontWeight.Medium,
@@ -268,7 +251,7 @@ internal fun UserFormRecommendationNote(
     reason: String,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = RoundedCornerShape(8.dp)
     val optionText = if (letter != null) "$letter · $optionLabel" else optionLabel
     val title = stringResource(R.string.user_form_recommendation_title, optionText)
@@ -283,9 +266,9 @@ internal fun UserFormRecommendationNote(
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
+        EtaText(
             text = title,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
@@ -293,9 +276,9 @@ internal fun UserFormRecommendationNote(
             color = colors.primary,
         )
         if (reason.isNotBlank()) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.user_form_recommendation_reason_value, reasonLabel, reason),
-                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
                 color = colors.onSurfaceVariantSummary,
             )
         }
@@ -321,7 +304,7 @@ internal fun UserFormOptionRow(
     letter: String = "",
     recommended: Boolean = false,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = RoundedCornerShape(UserFormCardStyle.OptionCornerRadius)
     val selectedState = stringResource(R.string.user_form_option_selected_state)
     val unselectedState = stringResource(R.string.user_form_option_unselected_state)
@@ -393,9 +376,9 @@ internal fun UserFormOptionRow(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                EtaText(
                     text = label,
-                    style = MiuixTheme.textStyles.body2.copy(
+                    style = EtaTheme.textStyles.body2.copy(
                         fontSize = 13.5.sp,
                         lineHeight = 19.sp,
                         fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
@@ -409,9 +392,9 @@ internal fun UserFormOptionRow(
                 }
             }
             if (description.isNotBlank()) {
-                Text(
+                EtaText(
                     text = description,
-                    style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                    style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(top = 1.dp),
                 )
@@ -432,11 +415,11 @@ internal fun UserFormInputField(
     enabled: Boolean = true,
     onFocusChanged: (Boolean) -> Unit = {},
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = RoundedCornerShape(UserFormCardStyle.OptionCornerRadius)
     var focused by remember { mutableStateOf(false) }
     val borderColor = if (focused) colors.primary.copy(alpha = 0.75f) else colors.outline.copy(alpha = 0.55f)
-    val textStyle = MiuixTheme.textStyles.body2.copy(
+    val textStyle = EtaTheme.textStyles.body2.copy(
         fontSize = 13.sp,
         lineHeight = 19.sp,
         color = if (enabled) colors.onSurface else colors.onSurfaceVariantSummary,
@@ -468,7 +451,7 @@ internal fun UserFormInputField(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isEmpty()) {
-                    Text(
+                    EtaText(
                         text = placeholder,
                         style = textStyle.copy(color = colors.onSurfaceVariantSummary),
                         maxLines = maxLines,
@@ -493,7 +476,7 @@ internal fun UserFormActionButton(
     contentDescription: String = label,
     loadingDescription: String? = null,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = CircleShape
     val background = when (tone) {
         UserFormActionTone.Danger -> if (enabled) colors.error else colors.error.copy(alpha = 0.14f)
@@ -547,12 +530,12 @@ internal fun UserFormActionButton(
         horizontalArrangement = Arrangement.Center,
     ) {
         if (loading) {
-            CircularProgressIndicator(size = 14.dp)
+            EtaLoadingIndicator(size = 14.dp)
             Spacer(modifier = Modifier.width(6.dp))
         }
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.body2.copy(
+            style = EtaTheme.textStyles.body2.copy(
                 fontSize = 13.sp,
                 fontWeight = if (tone == UserFormActionTone.Danger) FontWeight.SemiBold else FontWeight.Medium,
                 lineHeight = 18.sp,
@@ -570,7 +553,7 @@ internal fun UserFormStateBadge(
     highlighted: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val shape = CircleShape
     val background = if (highlighted) {
         colors.primary.copy(alpha = 0.12f)
@@ -578,9 +561,9 @@ internal fun UserFormStateBadge(
         colors.surfaceContainerHighest.copy(alpha = 0.75f)
     }
     val color = if (highlighted) colors.primary else colors.onSurfaceVariantSummary
-    Text(
+    EtaText(
         text = label,
-        style = MiuixTheme.textStyles.footnote2.copy(
+        style = EtaTheme.textStyles.footnote2.copy(
             fontSize = 10.5.sp,
             fontWeight = FontWeight.Medium,
             lineHeight = 14.sp,

@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.overlay.ui
+﻿package io.github.qilaiwing.eta.agent.overlay.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -85,22 +86,14 @@ import io.github.qilaiwing.eta.agent.overlay.OverlayRect
 import io.github.qilaiwing.eta.agent.overlay.VirtualDisplayStageGeometry
 import io.github.qilaiwing.eta.agent.overlay.localizedText
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Compress
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.Pause
-import top.yukonga.miuix.kmp.icon.symbol.Play
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 空间多态流体浮窗（运行在常驻全屏舞台画布内，窗口尺寸恒定不变，彻底杜绝跨进程扩缩窗闪烁）：
@@ -241,10 +234,10 @@ internal fun AgentOverlayCapsule(
     }
 
     val surfaceBg = stagePalette?.stageBackground
-        ?: MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
+        ?: EtaTheme.colors.surfaceContainer.copy(alpha = 0.96f)
     val borderBase = stagePalette?.let { palette ->
         OverlayStageNativeChrome.darkStageBorder(accent, palette)
-    } ?: MiuixTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+    } ?: EtaTheme.colors.onSurface.copy(alpha = 0.09f)
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 展开态全屏微暗环境遮罩：点击舞台外任意空白区域平滑飞回停靠点。
@@ -665,10 +658,10 @@ private fun ExpandedStagePanel(
     fluidCloudStage: Boolean,
 ) {
     val palette = OverlayStagePalette.resolve(fluidCloudStage)
-    val actionBackground = palette?.controlBackground ?: MiuixTheme.colorScheme.surfaceContainerHigh
-    val actionTint = palette?.controlForeground ?: MiuixTheme.colorScheme.onSurface
-    val activeTint = palette?.controlActive ?: MiuixTheme.colorScheme.primary
-    val stopTint = palette?.stopForeground ?: MiuixTheme.colorScheme.error
+    val actionBackground = palette?.controlBackground ?: EtaTheme.colors.surfaceContainerHigh
+    val actionTint = palette?.controlForeground ?: EtaTheme.colors.onSurface
+    val activeTint = palette?.controlActive ?: EtaTheme.colors.primary
+    val stopTint = palette?.stopForeground ?: EtaTheme.colors.error
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -729,7 +722,7 @@ private fun ExpandedStagePanel(
                     ),
                 ) {
                     CapsuleAction(
-                        icon = MiuixIcons.Symbol.Edit,
+                        icon = EtaIcons.Edit,
                         label = stringResource(R.string.overlay_supplement),
                         tint = actionTint,
                         backgroundColor = actionBackground,
@@ -737,7 +730,7 @@ private fun ExpandedStagePanel(
                     )
                     if (state.phase == AgentOverlayPhase.RUNNING) {
                         CapsuleAction(
-                            icon = MiuixIcons.Symbol.Pause,
+                            icon = EtaIcons.Pause,
                             label = stringResource(R.string.overlay_pause),
                             tint = actionTint,
                             backgroundColor = actionBackground,
@@ -745,7 +738,7 @@ private fun ExpandedStagePanel(
                         )
                     } else if (state.phase == AgentOverlayPhase.PAUSED) {
                         CapsuleAction(
-                            icon = MiuixIcons.Symbol.Play,
+                            icon = EtaIcons.Play,
                             label = stringResource(R.string.overlay_resume),
                             tint = activeTint,
                             backgroundColor = actionBackground,
@@ -754,7 +747,7 @@ private fun ExpandedStagePanel(
                     }
                     if (isDockedAtSide) {
                         CapsuleAction(
-                            icon = MiuixIcons.Symbol.ExpandLess,
+                            icon = EtaIcons.ExpandLess,
                             label = stringResource(R.string.overlay_restore_top_capsule),
                             tint = actionTint,
                             backgroundColor = actionBackground,
@@ -762,7 +755,7 @@ private fun ExpandedStagePanel(
                         )
                     }
                     CapsuleAction(
-                        icon = MiuixIcons.Symbol.Compress,
+                        icon = EtaIcons.Compress,
                         label = stringResource(
                             if (fluidCloudStage) R.string.overlay_virtual_collapse else R.string.overlay_tuck_edge,
                         ),
@@ -771,7 +764,7 @@ private fun ExpandedStagePanel(
                         onClick = onTuckToEdge,
                     )
                     CapsuleAction(
-                        icon = MiuixIcons.Symbol.Close1,
+                        icon = EtaIcons.Close1,
                         label = stringResource(R.string.action_stop),
                         tint = stopTint,
                         backgroundColor = actionBackground,
@@ -794,9 +787,9 @@ private fun StatusTextHeadline(statusText: String, palette: OverlayStagePalette?
         },
         label = "capsule_status",
     ) { text ->
-        Text(
+        EtaText(
             text = text,
-            color = palette?.headlineText ?: MiuixTheme.colorScheme.onSurface,
+            color = palette?.headlineText ?: EtaTheme.colors.onSurface,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -815,9 +808,9 @@ private fun ThoughtLine(thought: String, palette: OverlayStagePalette? = null) {
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(220), label = "thought_alpha")
     var lastThought by remember { mutableStateOf("") }
     if (shown) lastThought = thought
-    Text(
+    EtaText(
         text = lastThought,
-        color = palette?.secondaryText ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        color = palette?.secondaryText ?: EtaTheme.colors.onSurfaceVariantSummary,
         fontSize = 11.sp,
         lineHeight = 14.sp,
         maxLines = 1,
@@ -830,21 +823,21 @@ private fun ThoughtLine(thought: String, palette: OverlayStagePalette? = null) {
 
 @Composable
 private fun CapsuleAction(
-    icon: VariableSymbol,
+    icon: ImageVector,
     label: String,
     tint: Color,
     backgroundColor: Color,
     onClick: () -> Unit,
 ) {
-    IconButton(
+    EtaIconButton(
         onClick = onClick,
         backgroundColor = backgroundColor,
         minWidth = 39.dp,
         minHeight = 34.dp,
         cornerRadius = 17.dp,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
+        EtaIcon(
+            imageVector = icon,
             contentDescription = label,
             modifier = Modifier.size(17.dp),
             tint = tint,

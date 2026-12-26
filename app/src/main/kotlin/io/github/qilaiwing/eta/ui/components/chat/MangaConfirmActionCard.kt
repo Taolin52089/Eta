@@ -34,11 +34,11 @@ import io.github.qilaiwing.eta.agent.manga.MangaFavoriteActionPayload
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaConfirmActionCard(
@@ -62,14 +62,14 @@ internal fun MangaConfirmActionCard(
         "#${favoriteAction.folderId}"
     }
 
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val accent = MiuixTheme.colorScheme.primary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
+    val accent = EtaTheme.colors.primary
 
     val borderColor = when (execState) {
         is ConfirmExecutionState.Succeeded -> StatusSuccess.copy(alpha = 0.35f)
-        is ConfirmExecutionState.Cancelled -> MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
+        is ConfirmExecutionState.Cancelled -> EtaTheme.colors.outline.copy(alpha = 0.24f)
         else -> StatusError.copy(alpha = 0.35f)
     }
 
@@ -77,8 +77,8 @@ internal fun MangaConfirmActionCard(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, borderColor, 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, borderColor, 18.dp)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -86,7 +86,7 @@ internal fun MangaConfirmActionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = when (execState) {
                     is ConfirmExecutionState.Succeeded -> Icons.Rounded.CheckCircle
                     is ConfirmExecutionState.Cancelled -> Icons.Rounded.BookmarkBorder
@@ -100,7 +100,7 @@ internal fun MangaConfirmActionCard(
                 },
                 modifier = Modifier.size(18.dp),
             )
-            Text(
+            EtaText(
                 text = stringResource(
                     if (isDeleteFolder) {
                         R.string.manga_card_confirm_delete_folder_title
@@ -131,7 +131,7 @@ internal fun MangaConfirmActionCard(
             }
         }
 
-        Text(
+        EtaText(
             text = bodyText,
             fontSize = 12.sp,
             color = if (execState is ConfirmExecutionState.Failed) StatusError else summaryColor,
@@ -148,13 +148,13 @@ internal fun MangaConfirmActionCard(
                     .clickable(onClick = onOpenSettings)
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.AutoMirrored.Rounded.Login,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(15.dp),
                 )
-                Text(
+                EtaText(
                     text = stringResource(R.string.manga_card_go_login),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -174,13 +174,13 @@ internal fun MangaConfirmActionCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f))
+                        .background(EtaTheme.colors.surfaceContainerHighest.copy(alpha = 0.7f))
                         .clickable(enabled = !busy) {
                             MangaRuntime.confirmActionStore.markCancelled(messageId)
                         }
                         .padding(vertical = 8.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_card_confirm_cancel_btn),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -235,7 +235,7 @@ internal fun MangaConfirmActionCard(
                         }
                         .padding(vertical = 8.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(
                             when {
                                 busy -> R.string.manga_card_confirm_executing

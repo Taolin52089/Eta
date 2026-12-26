@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.pixiv
+﻿package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivDownloadProgress
 import io.github.qilaiwing.eta.agent.pixiv.PixivIllust
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun PixivViewerLoadState(
@@ -54,16 +54,16 @@ internal fun PixivViewerLoadState(
         modifier = Modifier.fillMaxSize(),
     ) {
         if (loading) {
-            CircularProgressIndicator()
+            EtaLoadingIndicator()
         } else {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(24.dp),
             ) {
-                Text(
+                EtaText(
                     text = loadError ?: stringResource(R.string.pixiv_viewer_load_failed),
-                    style = MiuixTheme.textStyles.body2,
+                    style = EtaTheme.textStyles.body2,
                     color = Color.White,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -112,17 +112,17 @@ internal fun PixivViewerTopBar(
                 .statusBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
-            IconButton(onClick = onClose) {
-                Icon(
+            EtaIconButton(onClick = onClose) {
+                EtaIcon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.pixiv_viewer_close),
                     tint = Color.White,
                 )
             }
             Column(modifier = Modifier.weight(1f).padding(horizontal = 6.dp)) {
-                Text(
+                EtaText(
                     text = illust.title.ifBlank { "Pixiv #${illust.id}" },
-                    style = MiuixTheme.textStyles.subtitle,
+                    style = EtaTheme.textStyles.subtitle,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     maxLines = 1,
@@ -136,20 +136,20 @@ internal fun PixivViewerTopBar(
                     }
                 }
                 if (sub.isNotEmpty()) {
-                    Text(
+                    EtaText(
                         text = sub,
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = Color.White.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            IconButton(
+            EtaIconButton(
                 onClick = onToggleBookmark,
                 enabled = !bookmarkBusy,
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                     contentDescription = stringResource(
                         if (isBookmarked) R.string.pixiv_viewer_bookmark_remove else R.string.pixiv_viewer_bookmark_add,
@@ -207,20 +207,20 @@ internal fun PixivViewerBottomBar(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        CircularProgressIndicator(size = 18.dp)
-                        Text(
+                        EtaLoadingIndicator(size = 18.dp)
+                        EtaText(
                             text = stringResource(
                                 R.string.pixiv_viewer_downloading,
                                 prog.completedPages,
                                 prog.totalPages,
                             ),
-                            style = MiuixTheme.textStyles.footnote1,
+                            style = EtaTheme.textStyles.footnote1,
                             color = Color.White,
                         )
                     }
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.pixiv_viewer_download_cancel),
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFFFF8A80),
                         modifier = Modifier

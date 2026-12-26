@@ -5,6 +5,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -21,28 +22,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.tool.AgentToolCapabilities
 import io.github.qilaiwing.eta.agent.tool.RootRequirement
 import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.AgentToolsAction
 import io.github.qilaiwing.eta.ui.model.ToolItemUi
 import io.github.qilaiwing.eta.ui.model.actualToolName
 import io.github.qilaiwing.eta.ui.model.toolCardAction
 import io.github.qilaiwing.eta.ui.model.toolCardRequirement
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ToolSwitchRow(
@@ -71,98 +70,98 @@ internal fun ToolSwitchRow(
         AgentToolsAction.OpenEnhancements -> null
         else -> null
     }
-    BasicComponent(
+    val dark = CouiTheme.isDark
+    val colors = EtaTheme.colors
+    Item(
         modifier = modifier,
-        onClick = { onCheckedChange(!checked) },
-        role = Role.Switch,
-        endActions = {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button) { showDescription = true }
-                    .align(Alignment.CenterVertically),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
-                    contentDescription = stringResource(R.string.ui_description_named, tool.title),
-                    modifier = Modifier.size(16.dp),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            )
-        },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = tool.title,
-                fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (requirementText != null) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+        title = {
+            Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = requirementText,
-                        style = MiuixTheme.textStyles.footnote1.copy(fontSize = 11.sp),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.basicMarquee(),
+                    EtaItemTitle(
+                        text = tool.title,
                     )
+                    if (requirementText != null) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(colors.onSurface.copy(alpha = 0.06f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = requirementText,
+                                kind = CouiTextKind.ItemSummary,
+                                color = colors.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                modifier = Modifier.basicMarquee(),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = description,
+                    kind = CouiTextKind.ItemSummary,
+                    color = colors.onSurfaceVariantSummary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                if (action != null && actionLabel != null) {
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(role = Role.Button) { onAction(action) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            kind = CouiTextKind.ItemValue,
+                            color = colors.primary,
+                            maxLines = 1,
+                        )
+                        EtaIcon(
+                            imageVector = EtaIcons.ChevronForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = colors.primary,
+                        )
+                    }
                 }
             }
-        }
-        Text(
-            text = description,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-        if (action != null && actionLabel != null) {
-            Row(
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(role = Role.Button) { onAction(action) }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = actionLabel,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-                    contentDescription = null,
-                    modifier = Modifier.size(10.dp),
-                    tint = MiuixTheme.colorScheme.primary,
+        },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button) { showDescription = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EtaIcon(
+                        imageVector = EtaIcons.Info,
+                        contentDescription = stringResource(R.string.ui_description_named, tool.title),
+                        modifier = Modifier.size(18.dp),
+                        tint = colors.onSurfaceVariantActions,
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+                EtaSwitch(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    dark = dark,
                 )
             }
-        }
-    }
+        },
+        onClick = { onCheckedChange(!checked) },
+        dark = dark,
+    )
 
     ItemDescriptionDialog(
         show = showDescription,

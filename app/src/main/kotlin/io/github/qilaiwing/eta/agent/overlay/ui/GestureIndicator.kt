@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.overlay.ui
+﻿package io.github.qilaiwing.eta.agent.overlay.ui
 
 import android.content.Context
 import android.graphics.Canvas as AndroidCanvas
@@ -45,7 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 物理屏手势视觉反馈描述。
@@ -424,7 +424,7 @@ object GestureIndicator {
  */
 @Composable
 internal fun AgentGestureOverlayLayer(
-    accent: Color = MiuixTheme.colorScheme.primary,
+    accent: Color = EtaTheme.colors.primary,
     modifier: Modifier = Modifier,
 ) {
     DisposableEffect(Unit) {

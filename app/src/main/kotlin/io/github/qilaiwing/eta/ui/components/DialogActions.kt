@@ -8,14 +8,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
- * 弹窗底部 OS4 操作按钮行：取消在左、确认在右，平分整行。
+ * 弹窗底部操作按钮行：取消在左、确认在右，平分整行。
+ *
+ * 使用 COUI `Button`（Secondary / Primary / 破坏性强调色），可直接放入 COUI `Dialog` 正文，
+ * 也兼容仍在旧弹窗正文内的页面，迁移后统一由 COUI `Dialog` 的 `confirmAction` / `dismissAction` 取代。
  *
  * @param confirmText 确认按钮文案。
  * @param onCancel 取消回调。
@@ -44,29 +49,39 @@ fun DialogActions(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showCancel) {
-            GlassDialogButton(
+            val cancelColors = CouiButtonDefaults.secondaryColors()
+            Button(
+                modifier = Modifier.weight(1f),
                 onClick = onCancel,
                 enabled = cancelEnabled,
-                role = GlassDialogButtonRole.Normal,
-                modifier = Modifier.weight(1f),
+                style = CouiButtonStyle.Secondary,
+                colors = cancelColors,
             ) {
                 Text(
                     text = cancelText ?: stringResource(R.string.action_cancel),
-                    style = MiuixTheme.textStyles.button,
+                    kind = CouiTextKind.Button,
+                    color = if (cancelEnabled) cancelColors.content else cancelColors.disabledContent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        GlassDialogButton(
+        val confirmColors = if (destructive) {
+            CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
+        } else {
+            CouiButtonDefaults.primaryColors()
+        }
+        Button(
+            modifier = Modifier.weight(1f),
             onClick = onConfirm,
             enabled = confirmEnabled,
-            role = if (destructive) GlassDialogButtonRole.Destructive else GlassDialogButtonRole.Primary,
-            modifier = Modifier.weight(1f),
+            style = CouiButtonStyle.Primary,
+            colors = confirmColors,
         ) {
             Text(
                 text = confirmText,
-                style = MiuixTheme.textStyles.button,
+                kind = CouiTextKind.Button,
+                color = if (confirmEnabled) confirmColors.content else confirmColors.disabledContent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

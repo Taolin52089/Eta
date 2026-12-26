@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.voice.ui
+﻿package io.github.qilaiwing.eta.agent.voice.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -75,9 +75,9 @@ import io.github.qilaiwing.eta.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 private val ComposerModeEasing = CubicBezierEasing(0.20f, 0f, 0f, 1f)
 
@@ -295,7 +295,7 @@ private fun AssistantInputBar(
             decorator = { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (input.text.isEmpty()) {
-                        Text(
+                        EtaText(
                             text = stringResource(
                                 if (speech.holdToTalk) R.string.voice_release_to_send else R.string.voice_input_hint,
                             ),
@@ -517,7 +517,7 @@ private fun AssistantVoiceEntry(
                 )
                 Spacer(Modifier.width(8.dp))
                 if (hasTranscript) {
-                    Text(
+                    EtaText(
                         text = input.text.toString(),
                         fontSize = 14.5.sp,
                         lineHeight = 20.sp,
@@ -535,7 +535,7 @@ private fun AssistantVoiceEntry(
                         },
                         label = "assistant_voice_status_label",
                     ) { text ->
-                        Text(
+                        EtaText(
                             text = text,
                             fontSize = 14.5.sp,
                             lineHeight = 20.sp,

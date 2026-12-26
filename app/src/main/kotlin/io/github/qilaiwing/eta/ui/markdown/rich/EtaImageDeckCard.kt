@@ -64,9 +64,9 @@ import io.github.qilaiwing.eta.ui.components.chat.DeckPageControls
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /** 牌堆当前索引安全钳制；空列表返回 0。 */
 internal fun clampDeckIndex(index: Int, itemCount: Int): Int =
@@ -193,7 +193,7 @@ internal fun EtaImageDeckCard(
     }
 
     val containerShape = RoundedCornerShape(20.dp)
-    val accent = MiuixTheme.colorScheme.primary
+    val accent = EtaTheme.colors.primary
 
     Column(
         modifier = modifier
@@ -212,17 +212,17 @@ internal fun EtaImageDeckCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(20.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EtaText(
                     text = spec.title?.takeIf { it.isNotBlank() }
                         ?: stringResource(R.string.tool_image_search),
-                    style = MiuixTheme.textStyles.footnote1.copy(
+                    style = EtaTheme.textStyles.footnote1.copy(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
@@ -231,9 +231,9 @@ internal fun EtaImageDeckCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!spec.subtitle.isNullOrBlank()) {
-                    Text(
+                    EtaText(
                         text = spec.subtitle,
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 12.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 12.sp),
                         color = style.secondaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -242,9 +242,9 @@ internal fun EtaImageDeckCard(
             }
             val rightBadge = spec.badge?.takeIf { it.isNotBlank() }
             if (!rightBadge.isNullOrBlank()) {
-                Text(
+                EtaText(
                     text = rightBadge,
-                    style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+                    style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
                     color = style.secondaryColor,
                     maxLines = 1,
                 )
@@ -667,9 +667,9 @@ private fun androidx.compose.foundation.layout.BoxScope.DeckCardMetadata(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (!primaryTitle.isNullOrBlank()) {
-            Text(
+            EtaText(
                 text = primaryTitle,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = if (compact) 11.5.sp else 13.5.sp,
                     lineHeight = if (compact) 14.5.sp else 17.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -680,9 +680,9 @@ private fun androidx.compose.foundation.layout.BoxScope.DeckCardMetadata(
             )
         }
         if (subMeta.isNotBlank()) {
-            Text(
+            EtaText(
                 text = subMeta,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = if (compact) 10.sp else 11.5.sp,
                 ),
                 color = Color.White.copy(alpha = 0.88f),

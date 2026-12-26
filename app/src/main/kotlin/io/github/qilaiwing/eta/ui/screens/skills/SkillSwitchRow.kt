@@ -2,6 +2,8 @@ package io.github.qilaiwing.eta.ui.screens.skills
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,32 +19,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
-import io.github.qilaiwing.eta.ui.components.TopLayer
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.SkillItemUi
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import io.github.qilaiwing.eta.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SkillSwitchRow(
@@ -54,101 +46,89 @@ internal fun SkillSwitchRow(
     var showDescription by remember(skill.id) { mutableStateOf(false) }
     val description = skill.description.ifBlank { stringResource(R.string.skills_no_description) }
     var showMenu by remember { mutableStateOf(false) }
-    val moreAnchor = rememberGlassPopupAnchor()
-    val overlayBackdrop = currentGlassOverlayBackdrop()
-
-    BasicComponent(
-        enabled = enabled,
-        onClick = { onToggle(!skill.enabled) },
-        endActions = {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .glassPopupAnchor(
-                        anchor = moreAnchor,
-                        cornerRadius = 16.dp,
-                    )
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { showMenu = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                    contentDescription = stringResource(R.string.skills_more_named, skill.name),
-                    modifier = Modifier
-                        .size(20.dp)
-                        .glassPopupAnchorContent(moreAnchor),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Switch(
-                checked = skill.enabled,
-                onCheckedChange = onToggle,
-                enabled = enabled,
-                modifier = Modifier.align(Alignment.CenterVertically),
-            )
-        },
-    ) {
-        Text(
-            text = skill.name,
-            fontSize = MiuixTheme.textStyles.headline1.fontSize,
-            fontWeight = FontWeight.Medium,
-            color = if (enabled) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-        )
-        Text(
-            text = description,
-            style = MiuixTheme.textStyles.body2,
-            color = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-    }
-    TopLayer {
-        GlassTransformPopup(
-            show = showMenu,
-            onDismissRequest = { showMenu = false },
-            anchor = moreAnchor,
-            backdrop = overlayBackdrop,
-            anchorContent = {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            },
-        ) {
-            GlassPopupItem(
-                text = stringResource(R.string.ui_view_description),
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Info),
-                onClick = {
-                    showMenu = false
-                    showDescription = true
-                },
+    val dark = CouiTheme.isDark
+    val colors = EtaTheme.colors
+    val viewDescriptionText = stringResource(R.string.ui_view_description)
+    val deleteText = stringResource(R.string.ui_delete_3755f5)
+    val menuItems = remember(description, enabled, onDelete, viewDescriptionText, deleteText) {
+        buildList {
+            add(
+                EtaMenuItem(
+                    value = SkillMenuAction.ViewDescription,
+                    text = viewDescriptionText,
+                    icon = EtaIcons.Info,
+                ),
             )
             if (onDelete != null) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(
-                        horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                        vertical = GlassPopupDefaults.DividerPaddingVertical,
+                add(
+                    EtaMenuItem(
+                        value = SkillMenuAction.Delete,
+                        text = deleteText,
+                        icon = EtaIcons.Delete,
+                        enabled = enabled,
+                        dividerBefore = true,
+                        contentColor = colors.error,
                     ),
-                    thickness = GlassPopupDefaults.DividerThickness,
-                )
-                GlassPopupItem(
-                    text = stringResource(R.string.ui_delete_3755f5),
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Delete),
-                    enabled = enabled,
-                    contentColor = MiuixTheme.colorScheme.error,
-                    onClick = {
-                        showMenu = false
-                        if (enabled) onDelete()
-                    },
                 )
             }
         }
+    }
+
+    EtaAnchoredMenu(
+        expanded = showMenu,
+        onExpandedChange = { showMenu = it },
+        items = menuItems,
+        onItemClick = { item ->
+            showMenu = false
+            when (item.value) {
+                SkillMenuAction.ViewDescription -> showDescription = true
+                SkillMenuAction.Delete -> if (enabled) onDelete?.invoke()
+            }
+        },
+    ) { openMenu ->
+        Item(
+            title = {
+                Column {
+                    EtaItemTitle(text = skill.name, enabled = enabled)
+                    Text(
+                        text = description,
+                        kind = CouiTextKind.ItemSummary,
+                        color = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = openMenu),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EtaIcon(
+                            imageVector = EtaIcons.More,
+                            contentDescription = stringResource(R.string.skills_more_named, skill.name),
+                            modifier = Modifier.size(20.dp),
+                            tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    EtaSwitch(
+                        checked = skill.enabled,
+                        onCheckedChange = onToggle,
+                        enabled = enabled,
+                        dark = dark,
+                    )
+                }
+            },
+            onClick = { if (enabled) onToggle(!skill.enabled) },
+            enabled = enabled,
+            dark = dark,
+        )
     }
     ItemDescriptionDialog(
         show = showDescription,
@@ -156,4 +136,9 @@ internal fun SkillSwitchRow(
         description = description,
         onDismiss = { showDescription = false },
     )
+}
+
+private enum class SkillMenuAction {
+    ViewDescription,
+    Delete,
 }

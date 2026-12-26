@@ -1,5 +1,11 @@
 package io.github.qilaiwing.eta.ui.screens.characters
 
+import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -46,20 +52,11 @@ import io.github.qilaiwing.eta.ui.state.CharacterLibraryStore
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun CharacterEditorScreen(
@@ -82,7 +79,7 @@ internal fun CharacterEditorScreen(
         modifier = Modifier.imePadding(),
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Ok,
+                icon = EtaIcons.Ok,
                 contentDescription = saveActionDesc,
                 enabled = canSave,
                 onClick = { store.saveEditor(onSaved) },
@@ -117,7 +114,7 @@ internal fun CharacterEditorScreen(
                             minLines = 2,
                         )
                     }
-                    IconButton(
+                    EtaIconButton(
                         onClick = {
                             store.updateDraft { it.withEdits(alternateGreetings = it.alternateGreetings.filterIndexed { i, _ -> i != index }) }
                         },
@@ -125,10 +122,10 @@ internal fun CharacterEditorScreen(
                         minWidth = 36.dp,
                         minHeight = 36.dp,
                     ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                        EtaIcon(
+                            imageVector = EtaIcons.Close1,
                             contentDescription = stringResource(R.string.character_greeting_remove),
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            tint = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -138,7 +135,7 @@ internal fun CharacterEditorScreen(
                 val onAddGreeting: () -> Unit = {
                     store.updateDraft { it.withEdits(alternateGreetings = it.alternateGreetings + "") }
                 }
-                TextButton(
+                EtaTextButton(
                     text = addGreetingText,
                     onClick = onAddGreeting,
                     enabled = !store.busy,
@@ -189,7 +186,7 @@ internal fun CharacterEditorScreen(
             }
             item(key = "save") {
                 val saveText = stringResource(if (store.busy) R.string.character_editor_processing else R.string.character_action_save)
-                TextButton(
+                EtaTextButton(
                     text = saveText,
                     onClick = { store.saveEditor(onSaved) },
                     enabled = canSave,
@@ -197,7 +194,7 @@ internal fun CharacterEditorScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
                         .padding(bottom = 12.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }
@@ -220,9 +217,9 @@ internal fun CharacterTextField(
     val fieldState = rememberDraftTextFieldState(value, onChange)
     TextField(
         state = fieldState,
-        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = minLines),
-        label = label,
-        useLabelAsPlaceholder = !singleLine,
+        minLines = if (singleLine) 1 else minLines,
+        maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+        title = label,
         enabled = enabled,
         inputTransformation = inputTransformation,
         keyboardOptions = keyboardOptions,
@@ -235,7 +232,7 @@ internal fun CharacterTextField(
 
 @Composable
 internal fun CharacterSectionHeader(text: String) {
-    SmallTitle(text)
+    EtaSectionTitle(text)
 }
 
 @Composable
@@ -243,10 +240,10 @@ internal fun CharacterFieldGroupLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.footnote1,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         modifier = modifier.padding(horizontal = 16.dp),
     )
 }
@@ -255,7 +252,7 @@ internal fun CharacterFieldGroupLabel(
 internal fun ExpandableChevron(
     expanded: Boolean,
     modifier: Modifier = Modifier,
-    tint: Color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+    tint: Color = EtaTheme.colors.onSurfaceVariantActions,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val expandProgress = animateFloatAsState(
@@ -264,7 +261,7 @@ internal fun ExpandableChevron(
         label = "expand_progress",
     )
     Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+        imageVector = EtaIcons.ChevronForward,
         contentDescription = null,
         modifier = modifier
             .size(15.dp)
@@ -285,36 +282,33 @@ internal fun ExpandableSectionCard(
     onToggle: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    Card(
+    Row(
         modifier = Modifier
+            .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggle()
-                }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MiuixTheme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = summary,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
+            .padding(bottom = 12.dp)
+            .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 16.dp)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggle()
             }
-            Spacer(Modifier.width(8.dp))
-            ExpandableChevron(expanded = expanded)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            EtaText(
+                text = title,
+                style = EtaTheme.textStyles.headline1,
+                fontWeight = FontWeight.Medium,
+                color = EtaTheme.colors.onSurface,
+            )
+            EtaText(
+                text = summary,
+                style = EtaTheme.textStyles.body2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
+            )
         }
+        Spacer(Modifier.width(8.dp))
+        ExpandableChevron(expanded = expanded)
     }
 }

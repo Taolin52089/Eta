@@ -13,8 +13,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
-import top.yukonga.miuix.kmp.nav.core.NavBackStack
-import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import androidx.navigation3.runtime.NavBackStack
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
@@ -43,7 +42,7 @@ class AgentNavigationRestorationTest {
     }
 
     class NavigationActivity : ComponentActivity() {
-        lateinit var backStack: NavBackStack
+        lateinit var backStack: NavBackStack<AppRoute>
         private lateinit var composeView: ComposeView
 
         override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +50,7 @@ class AgentNavigationRestorationTest {
             composeView = ComposeView(this)
             setContentView(composeView)
             composeView.setContent {
-                backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
+                backStack = rememberAppBackStack(AppRoute.Home)
             }
         }
 

@@ -1,33 +1,32 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
-import io.github.qilaiwing.eta.ui.model.formatContextUsage
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import io.github.qilaiwing.eta.ui.model.AgentContextUsageUi
+import io.github.qilaiwing.eta.ui.model.formatContextUsage
 
 @Composable
 internal fun AgentContextUsageButton(
@@ -37,9 +36,11 @@ internal fun AgentContextUsageButton(
     canCompact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val unusedInputTop = inputContainerTopPx
     val progress = usage.progress
-    val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-    val ink = MiuixTheme.colorScheme.onSurface.copy(alpha = 1f)
+    val isDark = EtaTheme.colors.surface.luminance() < 0.5f
+    val ink = EtaTheme.colors.onSurface.copy(alpha = 1f)
     // 常态低占用采用中性细环，避免小比例蓝色缺口在输入栏里看起来像卡住的加载圈；高水位再亮起预警色。
     val progressColor = when {
         progress == null -> ink.copy(alpha = if (isDark) 0.36f else 0.32f)
@@ -65,48 +66,21 @@ internal fun AgentContextUsageButton(
         summary.replace('\n', ' '),
     )
     var showPopover by remember { mutableStateOf(false) }
-    var buttonTopPx by remember { mutableFloatStateOf(0f) }
-    var buttonBottomPx by remember { mutableFloatStateOf(0f) }
-    var measuredPopupHeightPx by remember { mutableFloatStateOf(0f) }
-    val popupAnchor = rememberGlassPopupAnchor()
-    val popupLayout = rememberInputBarPopupLayout(
-        inputContainerTopPx = inputContainerTopPx,
-        anchorTopPx = buttonTopPx,
-        anchorBottomPx = buttonBottomPx,
-        measuredHeightPx = measuredPopupHeightPx,
-    )
-    val indicatorContent: @Composable () -> Unit = {
-        CircularProgressIndicator(
-            progress = progress ?: 0f,
-            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                foregroundColor = progressColor,
-                disabledForegroundColor = progressColor,
-                backgroundColor = trackColor,
-            ),
-            strokeWidth = 1.8.dp,
-            size = 16.dp,
-            modifier = Modifier.semantics {
-                contentDescription = usageDescription
-            },
-        )
-    }
 
     Box(modifier = modifier) {
-        IconButton(
+        EtaIconButton(
             onClick = { showPopover = !showPopover },
             minWidth = 34.dp,
             minHeight = 34.dp,
-            modifier = Modifier
-                .glassPopupAnchor(anchor = popupAnchor, cornerRadius = 17.dp)
-                .onGloballyPositioned {
-                    val bounds = it.boundsInWindow()
-                    buttonTopPx = bounds.top
-                    buttonBottomPx = bounds.bottom
-                },
         ) {
-            Box(modifier = Modifier.glassPopupAnchorContent(popupAnchor)) {
-                indicatorContent()
-            }
+            ContextUsageRing(
+                progress = progress,
+                color = progressColor,
+                trackColor = trackColor,
+                modifier = Modifier
+                    .size(16.dp)
+                    .semantics { contentDescription = usageDescription },
+            )
         }
         ContextUsageStatsPopoverPopup(
             usage = usage,
@@ -116,11 +90,46 @@ internal fun AgentContextUsageButton(
             onCompact = onCompact,
             onDismissRequest = { showPopover = false },
             show = showPopover,
-            anchor = popupAnchor,
-            anchorContent = indicatorContent,
-            gap = popupLayout.gap,
-            maxHeight = popupLayout.maxHeight,
-            onMeasured = { measuredPopupHeightPx = it.height },
         )
+    }
+}
+
+/** COUI 视觉的上下文占用圆环：按占用比例绘制前景弧，无历史用量时仅显示中性轨道环。 */
+@Composable
+private fun ContextUsageRing(
+    progress: Float?,
+    color: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = size.minDimension * 0.14f
+        val inset = strokeWidth / 2f
+        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+        val topLeft = Offset(inset, inset)
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+        drawArc(
+            color = trackColor,
+            startAngle = 0f,
+            sweepAngle = 360f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = stroke,
+        )
+        if (progress != null) {
+            val fraction = progress.coerceIn(0f, 1f)
+            if (fraction > 0f) {
+                drawArc(
+                    color = color,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = stroke,
+                )
+            }
+        }
     }
 }

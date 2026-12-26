@@ -55,29 +55,35 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivConnectivityResult
 import io.github.qilaiwing.eta.agent.pixiv.PixivImageQuality
 import io.github.qilaiwing.eta.agent.pixiv.PixivPkce
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.text.style.TextOverflow
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.screens.browser.AgentBrowserActivity
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun PixivSettingsScreen(
@@ -198,14 +204,11 @@ internal fun PixivSettingsScreen(
         title = stringResource(R.string.pixiv_settings_title),
         onBack = onBack,
         overlay = {
-            val backdrop = currentGlassOverlayBackdrop()
-
             // 手动 refresh_token 登录兜底弹窗
-            GlassDialog(
-                show = showTokenDialog,
-                backdrop = backdrop,
+            EtaDialog(
+                visible = showTokenDialog,
                 title = stringResource(R.string.pixiv_settings_token_dialog_title),
-                summary = stringResource(R.string.pixiv_settings_token_dialog_desc),
+                message = stringResource(R.string.pixiv_settings_token_dialog_desc),
                 onDismissRequest = {
                     if (!tokenSubmitting) {
                         clearTokenMemory()
@@ -219,6 +222,57 @@ internal fun PixivSettingsScreen(
                         tokenError = null
                     }
                 },
+                confirmAction = CouiDialogAction(
+                    text = stringResource(R.string.pixiv_common_confirm),
+                    enabled = !tokenSubmitting,
+                    style = com.itos.coui.button.CouiButtonStyle.Primary,
+                    onClick = {
+                        if (!tokenSubmitting) {
+                            val rawToken = tokenState.text.toString().trim()
+                            if (rawToken.isEmpty()) {
+                                tokenError = appContext.getString(R.string.pixiv_settings_token_hint)
+                            } else {
+                                tokenSubmitting = true
+                                tokenError = null
+                                coroutineScope.launch {
+                                    val result = runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            PixivRuntime.get(appContext).loginWithRefreshToken(rawToken)
+                                        }
+                                    }
+                                    tokenSubmitting = false
+                                    result.fold(
+                                        onSuccess = { logged ->
+                                            clearTokenMemory()
+                                            tokenError = null
+                                            showTokenDialog = false
+                                            val display = logged.name.ifBlank { logged.account.ifBlank { logged.userId } }
+                                            Toast.makeText(
+                                                appContext,
+                                                appContext.getString(R.string.pixiv_settings_login_success, display),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        },
+                                        onFailure = { err ->
+                                            tokenError = err.message ?: appContext.getString(R.string.pixiv_settings_token_verify_failed)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                ),
+                dismissAction = CouiDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    enabled = !tokenSubmitting,
+                    onClick = {
+                        if (!tokenSubmitting) {
+                            clearTokenMemory()
+                            tokenError = null
+                            showTokenDialog = false
+                        }
+                    },
+                ),
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -230,178 +284,123 @@ internal fun PixivSettingsScreen(
                         visible = tokenVisible,
                         enabled = !tokenSubmitting,
                         trailingIcon = {
-                            IconButton(
+                            EtaIconButton(
                                 onClick = { tokenVisible = !tokenVisible },
                                 enabled = !tokenSubmitting,
                             ) {
-                                Icon(
+                                EtaIcon(
                                     imageVector = if (tokenVisible) {
-                                        Icons.Rounded.VisibilityOff
+                                        EtaIcons.Hide
                                     } else {
-                                        Icons.Rounded.Visibility
+                                        EtaIcons.Show
                                     },
                                     contentDescription = null,
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    tint = EtaTheme.colors.onSurfaceVariantSummary,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
                         },
                     )
                     tokenError?.let { err ->
-                        Text(
+                        EtaText(
                             text = err,
-                            style = MiuixTheme.textStyles.footnote1,
+                            style = EtaTheme.textStyles.footnote1,
                             color = StatusError,
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    DialogActions(
-                        confirmText = stringResource(R.string.pixiv_common_confirm),
-                        cancelEnabled = !tokenSubmitting,
-                        confirmEnabled = !tokenSubmitting,
-                        onCancel = {
-                            if (!tokenSubmitting) {
-                                clearTokenMemory()
-                                tokenError = null
-                                showTokenDialog = false
-                            }
-                        },
-                        onConfirm = {
-                            if (tokenSubmitting) return@DialogActions
-                            val rawToken = tokenState.text.toString().trim()
-                            if (rawToken.isEmpty()) {
-                                tokenError = appContext.getString(R.string.pixiv_settings_token_hint)
-                                return@DialogActions
-                            }
-                            tokenSubmitting = true
-                            tokenError = null
-                            coroutineScope.launch {
-                                val result = runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        PixivRuntime.get(appContext).loginWithRefreshToken(rawToken)
-                                    }
-                                }
-                                tokenSubmitting = false
-                                result.fold(
-                                    onSuccess = { logged ->
-                                        clearTokenMemory()
-                                        tokenError = null
-                                        showTokenDialog = false
-                                        val display = logged.name.ifBlank { logged.account.ifBlank { logged.userId } }
-                                        Toast.makeText(
-                                            appContext,
-                                            appContext.getString(R.string.pixiv_settings_login_success, display),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    },
-                                    onFailure = { err ->
-                                        tokenError = err.message ?: appContext.getString(R.string.pixiv_settings_token_verify_failed)
-                                    },
-                                )
-                            }
-                        },
-                    )
                 }
             }
 
             // 退出登录确认弹窗
-            GlassDialog(
-                show = showLogoutDialog,
-                backdrop = backdrop,
+            EtaConfirmDialog(
+                visible = showLogoutDialog,
                 title = stringResource(R.string.pixiv_settings_logout_confirm_title),
-                summary = stringResource(R.string.pixiv_settings_logout_confirm_desc),
-                onDismissRequest = { showLogoutDialog = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.pixiv_settings_logout_title),
-                    destructive = true,
-                    onCancel = { showLogoutDialog = false },
-                    onConfirm = {
-                        showLogoutDialog = false
-                        latestTestResult = null
-                        coroutineScope.launch {
-                            val logoutRes = runCatching {
-                                withContext(NonCancellable + Dispatchers.IO) {
-                                    PixivRuntime.get(appContext).logout()
-                                }
+                message = stringResource(R.string.pixiv_settings_logout_confirm_desc),
+                confirmText = stringResource(R.string.pixiv_settings_logout_title),
+                destructive = true,
+                onConfirm = {
+                    showLogoutDialog = false
+                    latestTestResult = null
+                    coroutineScope.launch {
+                        val logoutRes = runCatching {
+                            withContext(NonCancellable + Dispatchers.IO) {
+                                PixivRuntime.get(appContext).logout()
                             }
-                            clearPixivDomainCookies()
-                            usedCacheBytes = withContext(Dispatchers.IO) {
-                                PixivRuntime.get(appContext).cacheUsageBytes()
-                            }
-                            logoutRes.fold(
-                                onSuccess = {
-                                    Toast.makeText(
-                                        appContext,
-                                        appContext.getString(R.string.pixiv_settings_logout_success),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                },
-                                onFailure = { err ->
-                                    Toast.makeText(
-                                        appContext,
-                                        err.message ?: appContext.getString(R.string.pixiv_settings_logout_failed),
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                },
-                            )
                         }
-                    },
-                )
-            }
+                        clearPixivDomainCookies()
+                        usedCacheBytes = withContext(Dispatchers.IO) {
+                            PixivRuntime.get(appContext).cacheUsageBytes()
+                        }
+                        logoutRes.fold(
+                            onSuccess = {
+                                Toast.makeText(
+                                    appContext,
+                                    appContext.getString(R.string.pixiv_settings_logout_success),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                            onFailure = { err ->
+                                Toast.makeText(
+                                    appContext,
+                                    err.message ?: appContext.getString(R.string.pixiv_settings_logout_failed),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            },
+                        )
+                    }
+                },
+                onDismissRequest = { showLogoutDialog = false },
+                cancelText = stringResource(R.string.action_cancel),
+            )
 
             // 清理缓存确认弹窗
-            GlassDialog(
-                show = showClearCacheDialog,
-                backdrop = backdrop,
+            EtaConfirmDialog(
+                visible = showClearCacheDialog,
                 title = stringResource(R.string.pixiv_settings_cache_clear_title),
-                summary = stringResource(
+                message = stringResource(
                     R.string.pixiv_settings_cache_usage,
                     formatBytes(usedCacheBytes),
                     config.cacheLimitMb,
                 ),
-                onDismissRequest = { showClearCacheDialog = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.pixiv_common_confirm),
-                    destructive = true,
-                    onCancel = { showClearCacheDialog = false },
-                    onConfirm = {
-                        showClearCacheDialog = false
-                        coroutineScope.launch {
-                            withContext(Dispatchers.IO) {
-                                PixivRuntime.get(appContext).clearImageCaches()
-                            }
-                            usedCacheBytes = 0L
-                            Toast.makeText(
-                                appContext,
-                                appContext.getString(R.string.pixiv_settings_cache_cleared),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                confirmText = stringResource(R.string.pixiv_common_confirm),
+                destructive = true,
+                onConfirm = {
+                    showClearCacheDialog = false
+                    coroutineScope.launch {
+                        withContext(Dispatchers.IO) {
+                            PixivRuntime.get(appContext).clearImageCaches()
                         }
-                    },
-                )
-            }
+                        usedCacheBytes = 0L
+                        Toast.makeText(
+                            appContext,
+                            appContext.getString(R.string.pixiv_settings_cache_cleared),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                onDismissRequest = { showClearCacheDialog = false },
+                cancelText = stringResource(R.string.action_cancel),
+            )
         },
     ) {
         // 1. 账号与认证
         item(key = "section_account") {
-            SmallTitle(text = stringResource(R.string.pixiv_settings_group_account))
-            PixivSettingsCard {
+            EtaSettingsGroup(title = stringResource(R.string.pixiv_settings_group_account)) {
                 val acc = account
                 when {
                     acc == null -> {
-                        BasicComponent(
+                        PixivSettingsRow(
                             title = stringResource(R.string.pixiv_settings_account_logged_out),
                             summary = stringResource(R.string.pixiv_settings_account_logged_out_summary),
-                            startAction = { PixivSettingsIcon(Icons.Rounded.AccountCircle) },
+                            icon = Icons.Rounded.AccountCircle,
                         )
                     }
                     acc.expired -> {
-                        BasicComponent(
+                        PixivSettingsRow(
                             title = acc.name.ifBlank { acc.account.ifBlank { "Pixiv #${acc.userId}" } },
                             summary = stringResource(R.string.pixiv_settings_account_expired),
-                            startAction = { PixivSettingsIcon(Icons.Rounded.WarningAmber, tint = StatusWarning) },
+                            icon = Icons.Rounded.WarningAmber,
+                            iconTint = StatusWarning,
                         )
                     }
                     else -> {
@@ -411,57 +410,56 @@ internal fun PixivSettingsScreen(
                         } else {
                             baseTitle
                         }
-                        BasicComponent(
+                        PixivSettingsRow(
                             title = titleWithBadge,
                             summary = stringResource(
                                 R.string.pixiv_settings_account_logged_in_summary,
                                 acc.userId.ifBlank { "-" },
                                 acc.account.ifBlank { "-" },
                             ),
-                            startAction = {
-                                PixivSettingsIcon(
-                                    Icons.Rounded.AccountCircle,
-                                    tint = MiuixTheme.colorScheme.primary,
-                                )
-                            },
+                            icon = Icons.Rounded.AccountCircle,
+                            iconTint = EtaTheme.colors.primary,
                         )
                     }
                 }
 
-                ArrowPreference(
+                EtaDivider()
+                PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_login_webview_title),
                     summary = stringResource(R.string.pixiv_settings_login_webview_summary),
-                    startAction = { PixivSettingsIcon(Icons.AutoMirrored.Rounded.Login) },
+                    icon = Icons.AutoMirrored.Rounded.Login,
                     enabled = !exchangingCode,
                     onClick = {
-                        if (exchangingCode) return@ArrowPreference
-                        clearPixivDomainCookies()
-                        cleanupPixivAuthBrowserSession()
-                        val session = PixivPkce.createSession()
-                        val request = preparePixivAuthFlow(session)
-                        viewModel.beginPkceLogin(session)
-                        try {
-                            authLauncher.launch(
-                                AgentBrowserActivity.createAuthIntent(appContext, request.sessionKey),
-                            )
-                        } catch (failure: Exception) {
-                            cleanupPixivAuthBrowserSession()
+                        if (!exchangingCode) {
                             clearPixivDomainCookies()
-                            viewModel.clearPendingPkce()
-                            Toast.makeText(
-                                appContext,
-                                failure.message
-                                    ?: appContext.getString(R.string.pixiv_settings_oauth_browser_failed),
-                                Toast.LENGTH_LONG,
-                            ).show()
+                            cleanupPixivAuthBrowserSession()
+                            val session = PixivPkce.createSession()
+                            val request = preparePixivAuthFlow(session)
+                            viewModel.beginPkceLogin(session)
+                            try {
+                                authLauncher.launch(
+                                    AgentBrowserActivity.createAuthIntent(appContext, request.sessionKey),
+                                )
+                            } catch (failure: Exception) {
+                                cleanupPixivAuthBrowserSession()
+                                clearPixivDomainCookies()
+                                viewModel.clearPendingPkce()
+                                Toast.makeText(
+                                    appContext,
+                                    failure.message
+                                        ?: appContext.getString(R.string.pixiv_settings_oauth_browser_failed),
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
                         }
                     },
                 )
 
-                ArrowPreference(
+                EtaDivider()
+                PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_login_token_title),
                     summary = stringResource(R.string.pixiv_settings_login_token_summary),
-                    startAction = { PixivSettingsIcon(Icons.Rounded.Key) },
+                    icon = Icons.Rounded.Key,
                     onClick = {
                         tokenState = TextFieldState("")
                         tokenVisible = false
@@ -492,39 +490,43 @@ internal fun PixivSettingsScreen(
                     else -> stringResource(R.string.pixiv_settings_test_idle)
                 }
 
-                ArrowPreference(
+                EtaDivider()
+                PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_test_title),
                     summary = testSummary,
-                    startAction = { PixivSettingsIcon(Icons.Rounded.NetworkCheck) },
+                    icon = Icons.Rounded.NetworkCheck,
                     enabled = !testingConnection,
                     onClick = {
-                        if (testingConnection) return@ArrowPreference
-                        testingConnection = true
-                        coroutineScope.launch {
-                            try {
-                                val res = withContext(Dispatchers.IO) {
-                                    PixivRuntime.get(appContext).testConnection()
+                        if (!testingConnection) {
+                            testingConnection = true
+                            coroutineScope.launch {
+                                try {
+                                    val res = withContext(Dispatchers.IO) {
+                                        PixivRuntime.get(appContext).testConnection()
+                                    }
+                                    latestTestResult = res
+                                    PixivConfigStore.update(appContext) {
+                                        it.copy(
+                                            lastTestOk = res.ok,
+                                            lastTestLatencyMs = res.latencyMs,
+                                            lastTestMessage = if (res.ok) res.accountName else res.errorMessage.orEmpty(),
+                                        )
+                                    }
+                                } finally {
+                                    testingConnection = false
                                 }
-                                latestTestResult = res
-                                PixivConfigStore.update(appContext) {
-                                    it.copy(
-                                        lastTestOk = res.ok,
-                                        lastTestLatencyMs = res.latencyMs,
-                                        lastTestMessage = if (res.ok) res.accountName else res.errorMessage.orEmpty(),
-                                    )
-                                }
-                            } finally {
-                                testingConnection = false
                             }
                         }
                     },
                 )
 
                 if (acc != null) {
-                    ArrowPreference(
+                    EtaDivider()
+                    PixivSettingsRow(
                         title = stringResource(R.string.pixiv_settings_logout_title),
                         summary = stringResource(R.string.pixiv_settings_logout_summary),
-                        startAction = { PixivSettingsIcon(Icons.AutoMirrored.Rounded.Logout, tint = StatusError) },
+                        icon = Icons.AutoMirrored.Rounded.Logout,
+                        iconTint = StatusError,
                         onClick = { showLogoutDialog = true },
                     )
                 }
@@ -533,13 +535,11 @@ internal fun PixivSettingsScreen(
 
         // 3. 内容与浏览偏好
         item(key = "section_preferences") {
-            val backdrop = currentGlassOverlayBackdrop()
-            SmallTitle(text = stringResource(R.string.pixiv_settings_group_preferences))
-            PixivSettingsCard {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.pixiv_settings_group_preferences)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.pixiv_settings_hide_r18_title),
                     summary = stringResource(R.string.pixiv_settings_hide_r18_summary),
-                    startAction = { PixivSettingsIcon(Icons.Rounded.Shield) },
+                    icon = Icons.Rounded.Shield,
                     checked = config.hideR18,
                     onCheckedChange = { checked ->
                         PixivConfigStore.update(appContext) { it.copy(hideR18 = checked) }
@@ -551,12 +551,12 @@ internal fun PixivSettingsScreen(
                     stringResource(R.string.pixiv_settings_quality_original),
                 )
                 val qualityIndex = if (config.imageQuality == PixivImageQuality.ORIGINAL) 1 else 0
-                GlassDropdownPreference(
+                EtaDivider()
+                EtaDropdownPreference(
                     title = stringResource(R.string.pixiv_settings_quality_title),
-                    items = qualityOptions,
+                    items = qualityOptions.map { EtaDropdownItem(text = it) },
                     selectedIndex = qualityIndex,
-                    backdrop = backdrop,
-                    startAction = { PixivSettingsIcon(Icons.Rounded.HighQuality) },
+                    startAction = { PixivSettingsLeadingIcon(Icons.Rounded.HighQuality) },
                     onSelectedIndexChange = { idx ->
                         val next = if (idx == 1) PixivImageQuality.ORIGINAL else PixivImageQuality.LARGE
                         PixivConfigStore.update(appContext) { it.copy(imageQuality = next) }
@@ -568,12 +568,12 @@ internal fun PixivSettingsScreen(
                     stringResource(R.string.pixiv_settings_restrict_public),
                 )
                 val restrictIndex = if (config.bookmarkRestrict == PixivBookmarkRestrict.PUBLIC) 1 else 0
-                GlassDropdownPreference(
+                EtaDivider()
+                EtaDropdownPreference(
                     title = stringResource(R.string.pixiv_settings_restrict_title),
-                    items = restrictOptions,
+                    items = restrictOptions.map { EtaDropdownItem(text = it) },
                     selectedIndex = restrictIndex,
-                    backdrop = backdrop,
-                    startAction = { PixivSettingsIcon(Icons.Rounded.BookmarkBorder) },
+                    startAction = { PixivSettingsLeadingIcon(Icons.Rounded.BookmarkBorder) },
                     onSelectedIndexChange = { idx ->
                         val next = if (idx == 1) PixivBookmarkRestrict.PUBLIC else PixivBookmarkRestrict.PRIVATE
                         PixivConfigStore.update(appContext) { it.copy(bookmarkRestrict = next) }
@@ -584,19 +584,16 @@ internal fun PixivSettingsScreen(
 
         // 4. 缓存管理
         item(key = "section_cache") {
-            val backdrop = currentGlassOverlayBackdrop()
-            SmallTitle(text = stringResource(R.string.pixiv_settings_group_cache))
-            PixivSettingsCard {
+            EtaSettingsGroup(title = stringResource(R.string.pixiv_settings_group_cache)) {
                 val limitOptions = PixivConfig.CACHE_LIMIT_OPTIONS_MB.map { "$it MB" }
                 val selectedLimitIndex = PixivConfig.CACHE_LIMIT_OPTIONS_MB
                     .indexOf(config.cacheLimitMb)
                     .takeIf { it >= 0 } ?: 2
-                GlassDropdownPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.pixiv_settings_cache_limit_title),
-                    items = limitOptions,
+                    items = limitOptions.map { EtaDropdownItem(text = it) },
                     selectedIndex = selectedLimitIndex,
-                    backdrop = backdrop,
-                    startAction = { PixivSettingsIcon(Icons.Rounded.Storage) },
+                    startAction = { PixivSettingsLeadingIcon(Icons.Rounded.Storage) },
                     onSelectedIndexChange = { idx ->
                         val nextMb = PixivConfig.CACHE_LIMIT_OPTIONS_MB.getOrElse(idx) {
                             PixivConfig.DEFAULT_CACHE_LIMIT_MB
@@ -613,14 +610,15 @@ internal fun PixivSettingsScreen(
                     },
                 )
 
-                ArrowPreference(
+                EtaDivider()
+                PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_cache_clear_title),
                     summary = stringResource(
                         R.string.pixiv_settings_cache_usage,
                         formatBytes(usedCacheBytes),
                         config.cacheLimitMb,
                     ),
-                    startAction = { PixivSettingsIcon(Icons.Rounded.CleaningServices) },
+                    icon = Icons.Rounded.CleaningServices,
                     onClick = { showClearCacheDialog = true },
                 )
             }
@@ -658,22 +656,75 @@ internal fun clearPixivDomainCookies() {
 }
 
 @Composable
-private fun PixivSettingsCard(content: @Composable () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        content()
-    }
+private fun PixivSettingsLeadingIcon(
+    imageVector: ImageVector,
+    tint: Color = Color.Unspecified,
+) {
+    val colors = EtaTheme.colors
+    EtaIcon(
+        imageVector = imageVector,
+        contentDescription = null,
+        tint = tint.takeIf { it.isSpecified } ?: colors.onSurfaceVariantActions,
+        modifier = Modifier.padding(end = 12.dp).size(22.dp),
+    )
 }
 
 @Composable
-private fun PixivSettingsIcon(
-    imageVector: ImageVector,
-    tint: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+private fun PixivSettingsRow(
+    title: String,
+    icon: ImageVector,
+    summary: String? = null,
+    iconTint: Color = Color.Unspecified,
+    enabled: Boolean = true,
+    onClick: (() -> Unit)? = null,
 ) {
-    Icon(
-        imageVector = imageVector,
-        contentDescription = null,
-        tint = tint,
-        modifier = Modifier.padding(end = 12.dp).size(22.dp),
+    val dark = CouiTheme.isDark
+    val colors = EtaTheme.colors
+    val resolvedTint = iconTint.takeIf { it.isSpecified }
+        ?: if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface
+    Item(
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            EtaIcon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = resolvedTint,
+            )
+        },
+        title = {
+            CouiText(
+                text = title,
+                kind = CouiTextKind.ItemTitle,
+                color = if (enabled) colors.onSurface else colors.disabledOnSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        summary = summary?.takeIf { it.isNotBlank() }?.let { text ->
+            {
+                CouiText(
+                    text = text,
+                    kind = CouiTextKind.ItemSummary,
+                    color = if (enabled) colors.onSurfaceVariantSummary else colors.disabledOnSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        trailing = {
+            if (onClick != null) {
+                EtaIcon(
+                    imageVector = EtaIcons.ChevronForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = if (enabled) colors.onSurfaceVariantActions else colors.disabledOnSurface,
+                )
+            }
+        },
+        onClick = if (enabled) onClick else null,
+        enabled = enabled,
+        dark = dark,
     )
 }
 

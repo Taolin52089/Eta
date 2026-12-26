@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,11 +47,11 @@ import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaProgress
 import io.github.qilaiwing.eta.ui.screens.manga.MangaReaderActivity
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal data class MangaDetailSheetSeed(
     val albumId: String,
@@ -79,6 +80,7 @@ internal fun rememberPrimaryReadTarget(
     preferredPageIndex: Int,
 ): ResolvedPrimaryReadTarget {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val validSavedProgress = savedProgress?.takeIf { it.chapterId.isNotBlank() }
     return remember(album.albumId, album.chapters, validSavedProgress, preferredChapterId, preferredPageIndex, context) {
         val chapter = if (validSavedProgress != null) {
@@ -86,7 +88,7 @@ internal fun rememberPrimaryReadTarget(
                 ?: MangaChapterBrief(
                     chapterId = validSavedProgress.chapterId,
                     title = validSavedProgress.chapterTitle.ifBlank {
-                        context.getString(
+                        resources.getString(
                             R.string.manga_card_chapter_default,
                             validSavedProgress.chapterIndex.coerceAtLeast(1),
                         )
@@ -98,7 +100,7 @@ internal fun rememberPrimaryReadTarget(
                 ?: album.chapters.firstOrNull()
                 ?: MangaChapterBrief(
                     album.albumId,
-                    context.getString(R.string.manga_card_chapter_default, 1),
+                    resources.getString(R.string.manga_card_chapter_default, 1),
                     1,
                 )
         }
@@ -125,7 +127,7 @@ internal fun MangaPrimaryReadPill(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
+    val isDark = EtaTheme.colors.surface.luminance() < 0.5f
     val pillBg = if (isDark) Color(0xFFE8ECF4) else Color(0xFF1D2433)
     val pillFg = if (isDark) Color(0xFF151924) else Color.White
 
@@ -141,14 +143,14 @@ internal fun MangaPrimaryReadPill(
                 vertical = if (compact) 10.dp else 12.dp,
             ),
     ) {
-        Icon(
+        EtaIcon(
             imageVector = Icons.Rounded.PlayArrow,
             contentDescription = null,
             tint = pillFg,
             modifier = Modifier.size(if (compact) 17.dp else 18.dp),
         )
         Spacer(modifier = Modifier.width(5.dp))
-        Text(
+        EtaText(
             text = label,
             fontSize = if (compact) 12.5.sp else 13.5.sp,
             fontWeight = FontWeight.SemiBold,
@@ -172,6 +174,7 @@ internal fun MangaDetailPosterCard(
     detailStateKey: String = "detail_${album.albumId}",
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val effectiveChapterCount = maxOf(totalChapterCount, album.chapters.size)
     val readTarget = rememberPrimaryReadTarget(
         album = album,
@@ -191,10 +194,10 @@ internal fun MangaDetailPosterCard(
 
     var sheetOpen by remember(detailStateKey) { mutableStateOf(false) }
 
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val secondaryPillBg = MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.78f)
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val outline = EtaTheme.colors.outline.copy(alpha = 0.24f)
+    val onSurface = EtaTheme.colors.onSurface
+    val secondaryPillBg = EtaTheme.colors.surfaceContainerHighest.copy(alpha = 0.78f)
 
     val topBadgeText = buildString {
         append("JM")
@@ -232,8 +235,8 @@ internal fun MangaDetailPosterCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-                .squircleBorder(0.75.dp, outline, 18.dp)
+                .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+                .etaBorder(0.75.dp, outline, 18.dp)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -249,7 +252,7 @@ internal fun MangaDetailPosterCard(
                         .fillMaxWidth()
                         .height(posterHeight)
                         .clip(posterShape)
-                        .background(MiuixTheme.colorScheme.surfaceContainerHighest)
+                        .background(EtaTheme.colors.surfaceContainerHighest)
                         .border(0.75.dp, outline, posterShape)
                         .clickable(onClick = openSheet),
                 ) {
@@ -268,7 +271,7 @@ internal fun MangaDetailPosterCard(
                             .border(0.6.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = topBadgeText,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
@@ -302,7 +305,7 @@ internal fun MangaDetailPosterCard(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = album.title,
                             fontSize = if (assistantOverlay) 14.sp else 15.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -312,7 +315,7 @@ internal fun MangaDetailPosterCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (album.authors.isNotEmpty()) {
-                            Text(
+                            EtaText(
                                 text = album.authors.joinToString(", "),
                                 fontSize = 11.5.sp,
                                 color = Color.White.copy(alpha = 0.82f),
@@ -335,7 +338,7 @@ internal fun MangaDetailPosterCard(
                                             .border(0.5.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                                             .padding(horizontal = 8.dp, vertical = 2.5.dp),
                                     ) {
-                                        Text(
+                                        EtaText(
                                             text = tag,
                                             fontSize = 10.5.sp,
                                             color = Color.White.copy(alpha = 0.94f),
@@ -375,13 +378,13 @@ internal fun MangaDetailPosterCard(
                             vertical = if (assistantOverlay) 10.dp else 12.dp,
                         ),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.Info,
                         contentDescription = null,
                         tint = onSurface.copy(alpha = 0.82f),
                         modifier = Modifier.size(16.dp),
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_card_work_info),
                         fontSize = if (assistantOverlay) 12.sp else 13.sp,
                         fontWeight = FontWeight.Medium,

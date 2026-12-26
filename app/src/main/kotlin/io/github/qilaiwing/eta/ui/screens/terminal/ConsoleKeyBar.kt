@@ -1,4 +1,6 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -48,18 +50,10 @@ import io.github.qilaiwing.eta.agent.terminal.TerminalModifiers
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CollapseList
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Keyboard
-import top.yukonga.miuix.kmp.icon.symbol.Paste
-import top.yukonga.miuix.kmp.icon.symbol.Reset
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBackground
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal enum class StickyModifier { OFF, ONCE, LOCKED }
 
@@ -106,7 +100,7 @@ private sealed interface BarKey {
     data class Special(
         val key: TerminalKey,
         val label: String? = null,
-        val icon: VariableSymbol? = null,
+        val icon: ImageVector? = null,
         val iconRotation: Float = 0f,
         val repeatable: Boolean = false,
     ) : BarKey
@@ -123,11 +117,11 @@ private val BAR_KEYS: List<BarKey> = listOf(
     BarKey.Special(TerminalKey.TAB, label = "Tab"),
     BarKey.Ctrl,
     BarKey.Alt,
-    BarKey.Special(TerminalKey.LEFT, icon = MiuixIcons.Symbol.CollapseList, iconRotation = -90f, repeatable = true),
-    BarKey.Special(TerminalKey.UP, icon = MiuixIcons.Symbol.CollapseList, repeatable = true),
-    BarKey.Special(TerminalKey.DOWN, icon = MiuixIcons.Symbol.CollapseList, iconRotation = 180f, repeatable = true),
-    BarKey.Special(TerminalKey.RIGHT, icon = MiuixIcons.Symbol.CollapseList, iconRotation = 90f, repeatable = true),
-    BarKey.Special(TerminalKey.ENTER, icon = MiuixIcons.Symbol.Reset),
+    BarKey.Special(TerminalKey.LEFT, icon = EtaIcons.CollapseList, iconRotation = -90f, repeatable = true),
+    BarKey.Special(TerminalKey.UP, icon = EtaIcons.CollapseList, repeatable = true),
+    BarKey.Special(TerminalKey.DOWN, icon = EtaIcons.CollapseList, iconRotation = 180f, repeatable = true),
+    BarKey.Special(TerminalKey.RIGHT, icon = EtaIcons.CollapseList, iconRotation = 90f, repeatable = true),
+    BarKey.Special(TerminalKey.ENTER, icon = EtaIcons.Reset),
     BarKey.Special(TerminalKey.HOME, label = "Home"),
     BarKey.Special(TerminalKey.END, label = "End"),
     BarKey.Special(TerminalKey.PAGE_UP, label = "PgUp", repeatable = true),
@@ -156,7 +150,7 @@ internal fun ConsoleKeyBar(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val fadeColor = MiuixTheme.colorScheme.surface
+    val fadeColor = EtaTheme.colors.surface
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -202,7 +196,7 @@ internal fun ConsoleKeyBar(
                         onLongPress = modifierKeys::lockAlt,
                     )
                     BarKey.Paste -> KeyCap(
-                        icon = MiuixIcons.Symbol.Paste,
+                        icon = EtaIcons.Paste,
                         contentDescription = stringResource(R.string.terminal_key_paste),
                         onPress = onPaste,
                     )
@@ -214,10 +208,10 @@ internal fun ConsoleKeyBar(
                 .padding(horizontal = 2.dp)
                 .width(0.5.dp)
                 .height(20.dp)
-                .background(MiuixTheme.colorScheme.dividerLine),
+                .background(EtaTheme.colors.dividerLine),
         )
         KeyCap(
-            icon = if (keyboardVisible) MiuixIcons.Symbol.ExpandList else MiuixIcons.Symbol.Keyboard,
+            icon = if (keyboardVisible) EtaIcons.ExpandList else EtaIcons.Keyboard,
             contentDescription = stringResource(
                 if (keyboardVisible) R.string.terminal_keyboard_hide else R.string.terminal_keyboard_show,
             ),
@@ -234,7 +228,7 @@ private fun KeyCap(
     onPress: () -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
-    icon: VariableSymbol? = null,
+    icon: ImageVector? = null,
     iconRotation: Float = 0f,
     monospace: Boolean = false,
     sticky: StickyModifier = StickyModifier.OFF,
@@ -242,7 +236,7 @@ private fun KeyCap(
     repeatable: Boolean = false,
     onLongPress: (() -> Unit)? = null,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val currentOnPress by rememberUpdatedState(onPress)
@@ -269,7 +263,7 @@ private fun KeyCap(
         modifier = modifier
             .height(KEY_HEIGHT)
             .widthIn(min = KEY_MIN_WIDTH)
-            .squircleBackground(background, KEY_CORNER)
+            .etaBackground(background, KEY_CORNER)
             .semantics {
                 role = Role.Button
                 this.contentDescription = contentDescription
@@ -309,17 +303,17 @@ private fun KeyCap(
         contentAlignment = Alignment.Center,
     ) {
         when {
-            icon != null -> Icon(
-                painter = rememberSymbolPainter(icon),
+            icon != null -> EtaIcon(
+                imageVector = icon,
                 contentDescription = null,
                 tint = content,
                 modifier = Modifier
                     .size(20.dp)
                     .rotate(iconRotation),
             )
-            label != null -> Text(
+            label != null -> EtaText(
                 text = label,
-                style = MiuixTheme.textStyles.footnote1.let {
+                style = EtaTheme.textStyles.footnote1.let {
                     if (monospace) it.copy(fontFamily = EtaMonospace) else it
                 },
                 fontWeight = FontWeight.Medium,

@@ -1,5 +1,15 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import androidx.compose.ui.unit.IntRect
+import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.coui.EtaMenu
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import kotlin.math.roundToInt
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
+
 import android.content.ClipData
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -70,34 +80,16 @@ import io.github.qilaiwing.eta.agent.terminal.isLinux
 import io.github.qilaiwing.eta.ui.state.TerminalBlockUi
 import io.github.qilaiwing.eta.ui.state.UserTerminalStore
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
-import io.github.qilaiwing.eta.ui.components.TopLayer
 import io.github.qilaiwing.eta.ui.components.ansiPlainText
 import io.github.qilaiwing.eta.ui.components.ansiToAnnotatedString
-import io.github.qilaiwing.eta.ui.components.captureGlassBackdrop
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.rememberGlassBackdrop
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.glass.GlassPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import io.github.qilaiwing.eta.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Prohibit
-import top.yukonga.miuix.kmp.icon.symbol.Reset
-import top.yukonga.miuix.kmp.icon.symbol.Send
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.etaBackground
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 用户手动终端：块式输出（命令、输出、退出码），给人用；与 AI 工具调用的任务模型分开。
@@ -146,7 +138,7 @@ internal fun UserTerminalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface)
+            .background(EtaTheme.colors.surface)
             .horizontalCutoutPadding()
             .imePadding()
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
@@ -248,19 +240,16 @@ private fun BlockList(
                 autoFollow.snapToBottom()
             }
         }
-        val listBackdrop = rememberGlassBackdrop()
         val scrollButtonTransition = updateTransition(
             targetState = autoFollow.showScrollToBottom,
             label = "blockListScrollToBottom",
         )
-        val buttonActive = scrollButtonTransition.currentState || scrollButtonTransition.targetState
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(autoFollow.nestedScrollConnection)
-                    .captureGlassBackdrop(if (buttonActive) listBackdrop else null),
+                    .nestedScroll(autoFollow.nestedScrollConnection),
                 // 尾部 1.dp 哨兵与 14.dp 间距共同构成底边距，既保持原留白，也让单块高于整屏时能直接滚到块尾。
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 0.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -282,7 +271,6 @@ private fun BlockList(
             }
             TerminalScrollToBottomButton(
                 transition = scrollButtonTransition,
-                backdrop = listBackdrop,
                 onClick = { autoFollow.scrollToBottom(animate = true) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -302,7 +290,7 @@ private fun CommandBlock(
     var blockBounds by remember { mutableStateOf(Rect.Zero) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val exitCode = block.exitCode
     val failed = exitCode != null && exitCode != 0
     Box {
@@ -318,25 +306,25 @@ private fun CommandBlock(
                 ),
         ) {
             if (block.cwdAtStart.isNotEmpty()) {
-                Text(
+                EtaText(
                     text = block.cwdAtStart,
-                    style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
+                    style = EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
                     color = colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
+            EtaText(
                 text = blockHeader(block.command, promptColor = if (failed) colors.error else colors.primary),
-                style = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+                style = EtaTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
                 color = colors.onSurface,
                 modifier = Modifier.padding(top = 2.dp),
             )
             if (block.output.isNotEmpty()) {
                 val parsedOutput = remember(block.output) { ansiToAnnotatedString(block.output) }
-                Text(
+                EtaText(
                     text = parsedOutput,
-                    style = MiuixTheme.textStyles.footnote1.copy(fontFamily = EtaMonospace),
+                    style = EtaTheme.textStyles.footnote1.copy(fontFamily = EtaMonospace),
                     color = colors.onSurface.copy(alpha = 0.86f),
                     modifier = Modifier.padding(top = 6.dp),
                 )
@@ -357,7 +345,7 @@ private fun CommandBlock(
 
 @Composable
 private fun BlockFooter(block: TerminalBlockUi, failed: Boolean) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val labels = buildList {
         if (failed) add(stringResource(R.string.terminal_exit_code, block.exitCode ?: 0) to colors.error)
         if (block.truncated) add(stringResource(R.string.terminal_output_truncated) to colors.onSurfaceVariantSummary)
@@ -369,15 +357,15 @@ private fun BlockFooter(block: TerminalBlockUi, failed: Boolean) {
         modifier = Modifier.padding(top = 6.dp),
     ) {
         if (block.running) {
-            InfiniteProgressIndicator(size = 12.dp)
-            Text(
+            EtaLoadingIndicator(size = 12.dp)
+            EtaText(
                 text = stringResource(R.string.terminal_running),
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = colors.onSurfaceVariantSummary,
             )
         }
         labels.forEach { (text, color) ->
-            Text(text = text, style = MiuixTheme.textStyles.footnote2, color = color)
+            EtaText(text = text, style = EtaTheme.textStyles.footnote2, color = color)
         }
     }
 }
@@ -408,50 +396,60 @@ private fun BlockMenu(
     val copyCommandText = stringResource(R.string.terminal_copy_command)
     val copyOutputText = stringResource(R.string.terminal_copy_output)
     val reinputText = stringResource(R.string.terminal_reinput)
-    val overlayBackdrop = currentGlassOverlayBackdrop()
-    TopLayer {
-        GlassPopup(
-            show = show,
-            onDismissRequest = onDismiss,
-            anchorBounds = anchorBounds,
-            backdrop = overlayBackdrop,
-        ) {
-            val copyIcon = rememberSymbolVector(MiuixIcons.Symbol.Copy)
-            GlassPopupItem(
-                text = copyCommandText,
-                icon = copyIcon,
-                onClick = {
+    val copyIcon = EtaIcons.Copy
+    val items = listOf(
+        EtaMenuItem(
+            value = "copy_command",
+            text = copyCommandText,
+            icon = copyIcon,
+        ),
+        EtaMenuItem(
+            value = "copy_output",
+            text = copyOutputText,
+            icon = copyIcon,
+            enabled = hasOutput,
+        ),
+        EtaMenuItem(
+            value = "reinput",
+            text = reinputText,
+            icon = EtaIcons.Reset,
+        ),
+    )
+    EtaMenu(
+        expanded = show,
+        onDismissRequest = onDismiss,
+        items = items,
+        onItemClick = { item ->
+            when (item.value) {
+                "copy_command" -> {
                     onDismiss()
                     onCopyCommand()
-                },
-            )
-            GlassPopupItem(
-                text = copyOutputText,
-                icon = copyIcon,
-                enabled = hasOutput,
-                onClick = {
+                }
+                "copy_output" -> {
                     onDismiss()
                     onCopyOutput()
-                },
-            )
-            GlassPopupItem(
-                text = reinputText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Reset),
-                onClick = {
+                }
+                "reinput" -> {
                     onDismiss()
                     onReinput()
-                },
-            )
-        }
-    }
+                }
+            }
+        },
+        anchorBounds = IntRect(
+            left = anchorBounds.left.roundToInt(),
+            top = anchorBounds.top.roundToInt(),
+            right = anchorBounds.right.roundToInt(),
+            bottom = anchorBounds.bottom.roundToInt(),
+        ),
+    )
 }
 
 @Composable
 private fun SystemBlock(block: TerminalBlockUi) {
-    Text(
+    EtaText(
         text = block.output,
-        style = MiuixTheme.textStyles.footnote2,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.footnote2,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -469,7 +467,7 @@ private fun InputPanel(
     onSubmit: () -> Unit,
     onStop: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val canSend = input.text.isNotBlank()
     Column(
         modifier = Modifier
@@ -477,9 +475,9 @@ private fun InputPanel(
             .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp),
     ) {
         if (cwd.isNotEmpty()) {
-            Text(
+            EtaText(
                 text = cwd,
-                style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
+                style = EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
                 color = colors.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.StartEllipsis,
@@ -488,21 +486,21 @@ private fun InputPanel(
         }
         TextField(
             state = input,
-            lineLimits = TextFieldLineLimits.SingleLine,
+            minLines = 1,
+            maxLines = 1,
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(
+            title = stringResource(
                 if (running) R.string.terminal_input_running_hint else R.string.terminal_input_hint,
             ),
-            useLabelAsPlaceholder = true,
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Send,
                 autoCorrectEnabled = false,
             ),
             onKeyboardAction = { onSubmit() },
-            textStyle = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
-            trailingIcon = {
+            textStyle = EtaTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+            trailing = {
                 val stopMode = running && !canSend
-                IconButton(
+                EtaIconButton(
                     onClick = if (stopMode) onStop else onSubmit,
                     enabled = stopMode || canSend,
                     minWidth = 36.dp,
@@ -515,10 +513,8 @@ private fun InputPanel(
                     cornerRadius = 18.dp,
                     modifier = Modifier.padding(end = 8.dp),
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(
-                            if (stopMode) MiuixIcons.Symbol.Prohibit else MiuixIcons.Symbol.Send,
-                        ),
+                    EtaIcon(
+                        imageVector = if (stopMode) EtaIcons.Prohibit else EtaIcons.Send,
                         contentDescription = stringResource(
                             if (stopMode) R.string.terminal_stop else R.string.terminal_send,
                         ),
@@ -538,7 +534,7 @@ private fun InputPanel(
 @Composable
 private fun LinuxGuide(onOpenEnvironment: () -> Unit) {
     TerminalPlaceholder(
-        icon = MiuixIcons.Symbol.Computer,
+        icon = EtaIcons.Computer,
         message = stringResource(R.string.terminal_linux_not_ready),
         actionText = stringResource(R.string.terminal_open_environment),
         onAction = onOpenEnvironment,
@@ -548,7 +544,7 @@ private fun LinuxGuide(onOpenEnvironment: () -> Unit) {
 @Composable
 private fun EmptyHint(message: String? = null) {
     TerminalPlaceholder(
-        icon = MiuixIcons.Symbol.Computer,
+        icon = EtaIcons.Computer,
         message = message ?: stringResource(R.string.terminal_empty_hint),
     )
 }
@@ -556,7 +552,7 @@ private fun EmptyHint(message: String? = null) {
 /** 终端区域的居中占位：空态、环境未就绪与会话断开共用同一种层级与留白。 */
 @Composable
 internal fun TerminalPlaceholder(
-    icon: VariableSymbol,
+    icon: ImageVector,
     message: String,
     modifier: Modifier = Modifier,
     actionText: String? = null,
@@ -564,7 +560,7 @@ internal fun TerminalPlaceholder(
     secondaryActionText: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -575,33 +571,33 @@ internal fun TerminalPlaceholder(
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .squircleBackground(colors.surfaceContainer, 16.dp),
+                .etaBackground(colors.surfaceContainer, 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(icon),
+            EtaIcon(
+                imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(26.dp),
                 tint = colors.onSurfaceVariantSummary,
             )
         }
-        Text(
+        EtaText(
             text = message,
-            style = MiuixTheme.textStyles.footnote1,
+            style = EtaTheme.textStyles.footnote1,
             color = colors.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 14.dp),
         )
         if (actionText != null && onAction != null) {
-            TextButton(
+            EtaTextButton(
                 text = actionText,
                 onClick = onAction,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                primary = true,
                 modifier = Modifier.padding(top = 18.dp),
             )
         }
         if (secondaryActionText != null && onSecondaryAction != null) {
-            TextButton(
+            EtaTextButton(
                 text = secondaryActionText,
                 onClick = onSecondaryAction,
                 modifier = Modifier.padding(top = 12.dp),

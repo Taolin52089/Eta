@@ -8,19 +8,19 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthReject
@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,10 +47,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogDefaults
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AppearanceAccentColor
 import io.github.qilaiwing.eta.data.model.AppearancePaletteStyle
@@ -61,32 +66,23 @@ import io.github.qilaiwing.eta.data.model.normalizeAppearanceDensityScale
 import io.github.qilaiwing.eta.data.repository.AppearanceSettingsRepository
 import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.app.LocalResolvedDarkMode
-import io.github.qilaiwing.eta.ui.app.rememberAppearanceThemeColors
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaColors
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaPaletteEngine
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSlider
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val MIN_DENSITY_PERCENT = (MIN_APPEARANCE_DENSITY_SCALE * 100f)
 private const val MAX_DENSITY_PERCENT = (MAX_APPEARANCE_DENSITY_SCALE * 100f)
-private val DENSITY_KEY_POINTS = listOf(80f, 90f, 100f, 110f)
 private val DEFAULT_ILLUSTRATION_GRADIENT = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))
 private val PREVIEW_WIDE_MIN_WIDTH = 560.dp
 
@@ -94,7 +90,7 @@ private val PREVIEW_WIDE_MIN_WIDTH = 560.dp
 internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
     val appearance = LocalAppearanceSettings.current
     val isDark = LocalResolvedDarkMode.current
-    val isBlurSupported = isRuntimeShaderSupported()
+    val isBlurSupported = CouiDialogDefaults.isMaterialSupported()
     val coroutineScope = rememberCoroutineScope()
 
     var densityScaleDraft by remember {
@@ -157,6 +153,10 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
     ScaffoldPage(
         title = stringResource(R.string.appearance_title),
         onBack = onBack,
+        // "Appearance & theme" 在 32sp 折叠大标题下会被截断；该页使用固定小标题并按宽度自适应字号，
+        // 保证英文在窄屏/密度缩放下也完整可读，同时不改变其他页面的大标题样式。
+        compactTitle = true,
+        fitTitle = true,
         overlay = {
             DensityScaleDialog(
                 show = showDensityScaleDialog,
@@ -204,13 +204,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         }
 
         item(key = "appearance_color") {
-            val backdrop = currentGlassOverlayBackdrop()
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup {
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_theme_system),
                     checked = appearance.themeMode == AppearanceThemeMode.SYSTEM,
                     onCheckedChange = { followSystem ->
@@ -222,7 +217,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         update { current -> current.copy(themeMode = nextMode) }
                     },
                 )
-                SwitchPreference(
+                EtaDivider()
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_monet),
                     checked = appearance.monetEnabled,
                     onCheckedChange = { enabled ->
@@ -235,29 +231,30 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
                 ) {
                     Column {
-                        GlassDropdownPreference(
+                        EtaDivider()
+                        EtaDropdownPreference(
                             title = stringResource(R.string.appearance_palette_style),
-                            items = paletteLabels,
+                            items = paletteLabels.map { label -> EtaDropdownItem(text = label) },
                             selectedIndex = appearance.paletteStyle.ordinal,
-                            backdrop = backdrop,
                             onSelectedIndexChange = { index ->
                                 paletteStyles.getOrNull(index)?.let { style ->
                                     update { current -> current.copy(paletteStyle = style) }
                                 }
                             },
                         )
-                        GlassDropdownPreference(
+                        EtaDivider()
+                        EtaDropdownPreference(
                             title = stringResource(R.string.appearance_accent_color),
-                            items = accentLabels,
+                            items = accentLabels.map { label -> EtaDropdownItem(text = label) },
                             selectedIndex = appearance.accentColor.ordinal,
-                            backdrop = backdrop,
                             onSelectedIndexChange = { index ->
                                 accentColors.getOrNull(index)?.let { accent ->
                                     update { current -> current.copy(accentColor = accent) }
                                 }
                             },
                         )
-                        SwitchPreference(
+                        EtaDivider()
+                        EtaSwitchItem(
                             title = stringResource(R.string.appearance_pure_black),
                             summary = stringResource(R.string.appearance_pure_black_summary),
                             checked = appearance.pureBlackEnabled,
@@ -271,13 +268,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         }
 
         item(key = "appearance_interface") {
-            SmallTitle(text = stringResource(R.string.appearance_group_interface))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.appearance_group_interface)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_blur),
                     summary = stringResource(R.string.appearance_blur_summary),
                     checked = appearance.progressiveBlurEnabled && isBlurSupported,
@@ -286,44 +278,32 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         update { current -> current.copy(progressiveBlurEnabled = enabled) }
                     },
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.appearance_density_scale),
                     summary = stringResource(R.string.appearance_density_scale_summary),
-                    endActions = {
-                        Text(
-                            text = formatDensityScalePercent(densityScaleDraft),
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        )
-                    },
-                    bottomAction = {
-                        // 拖动中只更新页内草稿，松手后再提交持久化，避免滑动期间高频触发全局密度重组。
-                        Slider(
-                            value = densityScaleDraft.coerceIn(MIN_DENSITY_PERCENT, MAX_DENSITY_PERCENT),
-                            onValueChange = { value -> densityScaleDraft = value },
-                            modifier = Modifier.fillMaxWidth(),
-                            valueRange = MIN_DENSITY_PERCENT..MAX_DENSITY_PERCENT,
-                            onValueChangeFinished = { commitDensityScale(densityScaleDraft) },
-                            showKeyPoints = true,
-                            keyPoints = DENSITY_KEY_POINTS,
-                            magnetThreshold = 0.01f,
-                            hapticEffect = SliderDefaults.SliderHapticEffect.Step,
-                        )
-                    },
+                    value = formatDensityScalePercent(densityScaleDraft),
                     onClick = ::openDensityScaleDialog,
-                    holdDownState = showDensityScaleDialog,
+                )
+                // 拖动中只更新页内草稿，松手后再提交持久化，避免滑动期间高频触发全局密度重组。
+                EtaSlider(
+                    value = densityScaleDraft.coerceIn(MIN_DENSITY_PERCENT, MAX_DENSITY_PERCENT),
+                    onValueChange = { value -> densityScaleDraft = value },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 10.dp),
+                    valueRange = MIN_DENSITY_PERCENT..MAX_DENSITY_PERCENT,
+                    steps = 2,
+                    showTickMarks = true,
+                    onValueChangeFinished = { commitDensityScale(densityScaleDraft) },
                 )
             }
         }
 
         item(key = "appearance_navigation") {
-            SmallTitle(text = stringResource(R.string.appearance_group_navigation))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.appearance_group_navigation)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_swipe_dismiss),
                     summary = stringResource(R.string.appearance_swipe_dismiss_summary),
                     checked = appearance.swipeDismissEnabled,
@@ -331,7 +311,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         update { current -> current.copy(swipeDismissEnabled = enabled) }
                     },
                 )
-                SwitchPreference(
+                EtaDivider()
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_predictive_back),
                     summary = stringResource(R.string.appearance_predictive_back_summary),
                     checked = appearance.predictiveBackEnabled,
@@ -343,13 +324,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         }
 
         item(key = "appearance_conversation") {
-            SmallTitle(text = stringResource(R.string.appearance_group_conversation))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.appearance_group_conversation)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_assistant_bubble),
                     summary = stringResource(R.string.appearance_assistant_bubble_summary),
                     checked = appearance.showAssistantBubble,
@@ -357,7 +333,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         update { current -> current.copy(showAssistantBubble = enabled) }
                     },
                 )
-                SwitchPreference(
+                EtaDivider()
+                EtaSwitchItem(
                     title = stringResource(R.string.appearance_thinking_process),
                     summary = stringResource(R.string.appearance_thinking_process_summary),
                     checked = appearance.showThinkingProcess,
@@ -378,34 +355,28 @@ private fun DensityScaleDialog(
     onDismiss: () -> Unit,
     onConfirm: (Float) -> Unit,
 ) {
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaDialog(
+        visible = show,
         title = stringResource(R.string.appearance_density_scale),
-        summary = stringResource(R.string.appearance_density_scale_summary),
+        message = stringResource(R.string.appearance_density_scale_summary),
         onDismissRequest = onDismiss,
-    ) {
-        GlassTextField(
-            state = textState,
-            modifier = Modifier.fillMaxWidth(),
-            inputTransformation = DigitsOnlyTransformation.maxLengthReject(3),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            trailingIcon = {
-                Text(
-                    text = "%",
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            },
-        )
-        Spacer(Modifier.height(12.dp))
-        DialogActions(
-            confirmText = stringResource(R.string.action_confirm),
-            onCancel = onDismiss,
-            onConfirm = {
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.action_confirm),
+            style = CouiButtonStyle.Primary,
+            onClick = {
                 val percent = textState.text.toString().toIntOrNull()?.toFloat() ?: currentPercent()
                 onConfirm(percent)
             },
+        ),
+        dismissAction = CouiDialogAction(
+            text = stringResource(R.string.action_cancel),
+            onClick = onDismiss,
+        ),
+    ) {
+        TextField(
+            modifier = Modifier.fillMaxWidth(),
+            state = textState,
+            inputTransformation = DigitsOnlyTransformation.maxLengthReject(3),
         )
     }
 }
@@ -420,39 +391,39 @@ private fun ThemeModePreview(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primaryColor = MiuixTheme.colorScheme.primary
+    val themeColors = EtaTheme.colors
+    val primaryColor = themeColors.primary
     val borderColor by animateColorAsState(
         targetValue = if (isSelected) primaryColor else primaryColor.copy(alpha = 0f),
         animationSpec = tween(durationMillis = 180),
         label = "themePreviewBorder",
     )
     val labelColor by animateColorAsState(
-        targetValue = if (isSelected) primaryColor else MiuixTheme.colorScheme.onSurfaceSecondary,
+        targetValue = if (isSelected) primaryColor else themeColors.onSurfaceSecondary,
         animationSpec = tween(durationMillis = 180),
         label = "themePreviewLabel",
     )
-    Card(
-        modifier = modifier.semantics(mergeDescendants = true) {
-            role = Role.RadioButton
-            selected = isSelected
-        },
-        cornerRadius = 26.dp,
-        insideMargin = PaddingValues(vertical = 6.dp),
-        colors = CardDefaults.defaultColors(color = Color.Transparent),
-        onClick = onClick,
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                role = Role.RadioButton
+                selected = isSelected
+            }
+            .border(width = 3.dp, color = borderColor, shape = shape)
+            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleBorder(
-                    width = 3.dp,
-                    color = borderColor,
-                    cornerRadius = 26.dp,
-                )
-                .padding(6.dp),
+                .clip(RoundedCornerShape(20.dp)),
         ) {
             val monetColors = if (appearance.monetEnabled) {
-                rememberAppearanceThemeColors(appearance = appearance, isDark = dark)
+                remember(appearance, dark) {
+                    EtaPaletteEngine.generate(appearance = appearance, isDark = dark).colors
+                }
             } else {
                 null
             }
@@ -467,9 +438,8 @@ private fun ThemeModePreview(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
+            kind = CouiTextKind.ItemValue,
             color = labelColor,
-            style = MiuixTheme.textStyles.body2,
-            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
         )
     }
@@ -479,14 +449,13 @@ private fun ThemeModePreview(
 private fun ThemeModeIllustration(
     dark: Boolean,
     wide: Boolean,
-    monetColors: Colors?,
+    monetColors: EtaColors?,
     modifier: Modifier = Modifier,
 ) {
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(if (wide) 2f else 1f)
-            .squircleClip(20.dp),
+            .aspectRatio(if (wide) 2f else 1f),
     ) {
         if (monetColors != null) {
             drawRect(color = monetColors.background)

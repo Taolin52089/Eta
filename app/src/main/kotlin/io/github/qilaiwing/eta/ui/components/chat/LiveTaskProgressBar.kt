@@ -55,11 +55,9 @@ import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.chat.shell.ChatGlassCornerRadius
 import io.github.qilaiwing.eta.ui.components.chat.shell.chatGlassSurface
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 底部固定的实时任务进度条。
@@ -75,7 +73,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun LiveTaskProgressBar(
     snapshot: TaskListSnapshot,
     modifier: Modifier = Modifier,
-    glassBackdrop: Backdrop? = null,
 ) {
     var expanded by rememberSaveable(snapshot.title) { mutableStateOf(false) }
     LiveTaskListCard(
@@ -84,7 +81,6 @@ internal fun LiveTaskProgressBar(
         expanded = expanded,
         onToggle = { expanded = !expanded },
         modifier = modifier,
-        glassBackdrop = glassBackdrop,
     )
 }
 
@@ -100,10 +96,9 @@ private fun LiveTaskListCard(
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    glassBackdrop: Backdrop? = null,
 ) {
     val palette = rememberFlatChatPalette()
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = palette.isDark
     val fraction = taskListProgressFraction(snapshot)
     val progressColor = if (snapshot.allCompleted) StatusSuccess else colors.primary
@@ -114,11 +109,10 @@ private fun LiveTaskListCard(
         label = "live_task_arrow",
     )
 
-    val shellShape = remember { GlassShape(ChatGlassCornerRadius) }
+    val shellShape = remember { RoundedCornerShape(ChatGlassCornerRadius) }
     val fallbackBorderColor = colors.outline.copy(alpha = 0.5f)
     Column(
         modifier = modifier.chatGlassSurface(
-            backdrop = glassBackdrop,
             isDark = isDark,
             shape = shellShape,
             borderColor = fallbackBorderColor,
@@ -133,7 +127,7 @@ private fun LiveTaskListCard(
                 .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Checklist,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
@@ -141,9 +135,9 @@ private fun LiveTaskListCard(
             )
             Spacer(modifier = Modifier.width(8.dp))
 
-            Text(
+            EtaText(
                 text = headerText,
-                style = MiuixTheme.textStyles.body2.copy(fontSize = 13.sp),
+                style = EtaTheme.textStyles.body2.copy(fontSize = 13.sp),
                 color = palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -158,7 +152,7 @@ private fun LiveTaskListCard(
             )
             Spacer(modifier = Modifier.width(6.dp))
 
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.KeyboardArrowUp,
                 contentDescription = stringResource(
                     if (expanded) R.string.task_list_collapse else R.string.task_list_expand,
@@ -277,7 +271,7 @@ internal fun TaskListItemRow(
     isDark: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val primary = MiuixTheme.colorScheme.primary
+    val primary = EtaTheme.colors.primary
     // StatusError 是 @Composable getter，必须在这里取值后再传给绘制期，不能进 Canvas lambda。
     val errorColor = StatusError
     val secondaryInk = if (isDark) {
@@ -313,9 +307,9 @@ internal fun TaskListItemRow(
         }
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = item.title,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 12.5.sp,
                     lineHeight = 17.sp,
                     fontWeight = if (item.status == TaskListItemStatus.IN_PROGRESS) {
@@ -331,9 +325,9 @@ internal fun TaskListItemRow(
                 },
             )
             if (!item.detail.isNullOrBlank()) {
-                Text(
+                EtaText(
                     text = item.detail,
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.5.sp,
                         lineHeight = 15.sp,
                     ),

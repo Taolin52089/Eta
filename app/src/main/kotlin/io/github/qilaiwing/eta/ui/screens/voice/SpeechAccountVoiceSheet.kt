@@ -21,8 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.provider.AccountVoice
 import io.github.qilaiwing.eta.data.provider.AccountVoiceCategory
@@ -30,31 +33,23 @@ import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
 import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Error2
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun SpeechAccountVoiceSheet(store: SpeechSettingsStore) {
     val currentVoice = SpeechModelCatalog.voiceFor(store.settings, store.settings.tts)
-    GlassBottomSheet(
-        show = store.showAccountVoiceSheet,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = false,
+    EtaBottomSheet(
+        visible = store.showAccountVoiceSheet,
         title = stringResource(R.string.speech_account_voices_title),
         onDismissRequest = store::dismissAccountVoices,
-        insideMargin = DpSize(0.dp, 0.dp),
-    ) { _ ->
+        scrollableContent = false,
+    ) {
         SpeechAccountVoiceSheetContent(
             voices = store.accountVoices,
             loading = store.accountVoicesLoading,
@@ -109,7 +104,7 @@ private fun SpeechAccountVoiceSheetContent(
                         .padding(vertical = 48.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    InfiniteProgressIndicator(size = 24.dp)
+                    EtaLoadingIndicator(size = 24.dp)
                 }
             }
             error != null -> {
@@ -120,10 +115,10 @@ private fun SpeechAccountVoiceSheetContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ListEmptyState(title = error, icon = MiuixIcons.Symbol.Error2)
-                    TextButton(
+                    ListEmptyState(title = error, imageVector = EtaIcons.Error2)
+                    EtaTextButton(
                         text = stringResource(R.string.speech_account_voices_retry),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        primary = true,
                         onClick = onRefresh,
                     )
                 }
@@ -138,9 +133,9 @@ private fun SpeechAccountVoiceSheetContent(
                 ) {
                     ListEmptyState(
                         title = stringResource(R.string.speech_account_voices_empty),
-                        icon = MiuixIcons.Symbol.Search,
+                        imageVector = EtaIcons.Search,
                     )
-                    TextButton(
+                    EtaTextButton(
                         text = stringResource(R.string.speech_account_voices_refresh),
                         onClick = onRefresh,
                     )
@@ -162,11 +157,9 @@ private fun SpeechAccountVoiceSheetContent(
                             onChange = { query = it },
                         )
                     }
-                    TextButton(
+                    EtaTextButton(
                         text = stringResource(R.string.speech_account_voices_refresh),
                         onClick = onRefresh,
-                        minWidth = 0.dp,
-                        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
                 if (availableCategories.size > 1) {
@@ -199,7 +192,7 @@ private fun SpeechAccountVoiceSheetContent(
                     ) {
                         ListEmptyState(
                             title = stringResource(R.string.speech_account_voices_no_match),
-                            icon = MiuixIcons.Symbol.Search,
+                            imageVector = EtaIcons.Search,
                         )
                     }
                 } else {
@@ -226,19 +219,28 @@ private fun SpeechAccountVoiceSheetContent(
                                     append(voice.description)
                                 }
                             }
-                            BasicComponent(
-                                title = voice.name,
-                                summary = summary,
-                                endActions = if (selected) {
-                                    {
-                                        Icon(
-                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                            val colors = EtaTheme.colors
+                            Item(
+                                modifier = Modifier.fillMaxWidth(),
+                                title = { EtaItemTitle(text = voice.name) },
+                                summary = {
+                                    Text(
+                                        text = summary,
+                                        kind = CouiTextKind.ItemSummary,
+                                        color = colors.onSurfaceVariantSummary,
+                                    )
+                                },
+                                trailing = {
+                                    if (selected) {
+                                        EtaIcon(
+                                            imageVector = EtaIcons.Ok,
                                             contentDescription = stringResource(R.string.speech_account_voice_selected),
-                                            tint = MiuixTheme.colorScheme.primary,
+                                            tint = colors.primary,
                                         )
                                     }
-                                } else null,
+                                },
                                 onClick = { onSelect(voice) },
+                                dark = CouiTheme.isDark,
                             )
                         }
                     }

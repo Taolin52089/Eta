@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.scheduled
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -34,6 +36,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskHealthChecker
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskHealthSnapshot
@@ -44,21 +52,17 @@ import io.github.qilaiwing.eta.data.model.ScheduledTaskPresets
 import io.github.qilaiwing.eta.data.repository.ScheduledTaskRepository
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ScheduledTasksScreen(
@@ -114,7 +118,7 @@ internal fun ScheduledTasksScreen(
         onBack = onBack,
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Add,
+                icon = EtaIcons.Add,
                 contentDescription = createLabel,
                 onClick = { onNavigate(AppRoute.ScheduledTaskEditor()) },
             )
@@ -129,18 +133,11 @@ internal fun ScheduledTasksScreen(
             }
         }
         if (tasks.isEmpty()) {
-            item(key = "empty_intro") {
-                SmallTitle(text = stringResource(R.string.scheduled_section_quick_start))
-            }
             item(key = "presets_card") {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    ScheduledTaskPresets.all.forEach { preset ->
-                        ArrowPreference(
+                EtaSettingsGroup(title = stringResource(R.string.scheduled_section_quick_start)) {
+                    ScheduledTaskPresets.all.forEachIndexed { index, preset ->
+                        if (index > 0) EtaDivider()
+                        EtaNavItem(
                             title = stringResource(preset.titleRes),
                             summary = "${ScheduledTaskScheduleCalculator.describeSchedule(preset.schedule)} · ${stringResource(preset.subtitleRes)}",
                             onClick = { onNavigate(AppRoute.ScheduledTaskEditor(presetId = preset.id)) },
@@ -149,18 +146,23 @@ internal fun ScheduledTasksScreen(
                 }
             }
             item(key = "empty_hint") {
-                Text(
+                EtaText(
                     text = stringResource(R.string.scheduled_empty_hint),
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
                 )
             }
         } else {
             item(key = "tasks_header") {
                 val enabledCount = tasks.count { it.enabled }
-                SmallTitle(text = stringResource(R.string.scheduled_section_all_tasks, enabledCount, tasks.size))
+                EtaText(
+                    text = stringResource(R.string.scheduled_section_all_tasks, enabledCount, tasks.size),
+                    style = EtaTheme.textStyles.subtitle,
+                    color = EtaTheme.colors.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
             itemsIndexed(
                 items = tasks,
@@ -184,11 +186,8 @@ private fun HealthBannerCard(
     onFix: () -> Unit,
 ) {
     val (title, summary, actionText) = healthGuidance(health)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
+    EtaSettingsGroup(
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
     ) {
         Column(
             modifier = Modifier
@@ -196,24 +195,25 @@ private fun HealthBannerCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            EtaText(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = EtaTheme.colors.onSurface,
             )
-            Text(
+            EtaText(
                 text = summary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
-            TextButton(
-                text = actionText,
+            Button(
                 onClick = onFix,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+                style = CouiButtonStyle.Primary,
+            ) {
+                Text(text = actionText, kind = CouiTextKind.Button)
+            }
         }
     }
 }
@@ -234,42 +234,49 @@ private fun ScheduledTaskCard(
         autoDisabled = !task.autoDisabledReason.isNullOrBlank(),
     )
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+    EtaSettingsGroup(
+        modifier = Modifier.padding(vertical = 4.dp),
     ) {
-        BasicComponent(
-            onClick = onClick,
-            title = task.name.ifBlank { stringResource(R.string.scheduled_unnamed_task) },
-            summary = scheduleLine,
-            bottomAction = {
-                Row(
-                    modifier = Modifier.padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(dotColor),
-                    )
+        Item(
+            modifier = Modifier.fillMaxWidth(),
+            title = {
+                EtaItemTitle(text = task.name.ifBlank { stringResource(R.string.scheduled_unnamed_task) })
+            },
+            summary = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = statusLine,
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        text = scheduleLine,
+                        kind = CouiTextKind.ItemSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(dotColor),
+                        )
+                        EtaText(
+                            text = statusLine,
+                            fontSize = 12.sp,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             },
-            endActions = {
-                Switch(
+            trailing = {
+                EtaSwitch(
                     checked = task.enabled,
                     onCheckedChange = onToggle,
                 )
             },
+            onClick = onClick,
+            dark = CouiTheme.isDark,
         )
     }
 }

@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,12 +43,11 @@ import io.github.qilaiwing.eta.agent.manga.MangaPagingMeta
 import io.github.qilaiwing.eta.agent.manga.MangaProgress
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.components.StatusError
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaFavoritesCardHost(
@@ -170,11 +171,11 @@ internal fun MangaFavoritesCardHost(
         )
     }
 
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainer
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
-    val accent = MiuixTheme.colorScheme.primary
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val surfaceBg = EtaTheme.colors.surfaceContainer
+    val outline = EtaTheme.colors.outline.copy(alpha = 0.24f)
+    val accent = EtaTheme.colors.primary
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     val activeFolderTitle = if (currentFolderId == "0") {
         stringResource(R.string.manga_card_favorites_title)
@@ -193,8 +194,8 @@ internal fun MangaFavoritesCardHost(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-                .squircleBorder(0.5.dp, outline, 18.dp)
+                .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+                .etaBorder(0.5.dp, outline, 18.dp)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -203,14 +204,14 @@ internal fun MangaFavoritesCardHost(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.Rounded.Folder,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(18.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = activeFolderTitle,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -218,14 +219,14 @@ internal fun MangaFavoritesCardHost(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_card_favorites_count, totalCount, currentPage),
                         fontSize = 11.sp,
                         color = summaryColor,
                     )
                 }
                 if (loadingList) {
-                    CircularProgressIndicator(size = 16.dp)
+                    EtaLoadingIndicator(size = 16.dp)
                 }
             }
 
@@ -279,13 +280,13 @@ internal fun MangaFavoritesCardHost(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.ErrorOutline,
                             contentDescription = null,
                             tint = StatusError,
                             modifier = Modifier.size(16.dp),
                         )
-                        Text(
+                        EtaText(
                             text = activeErr,
                             fontSize = 12.sp,
                             color = StatusError,
@@ -294,7 +295,7 @@ internal fun MangaFavoritesCardHost(
                         )
                     }
                     if (listAuthRequired) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.manga_card_go_login),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -310,7 +311,7 @@ internal fun MangaFavoritesCardHost(
             val hasMore = pagingMeta?.hasMore ?: false
 
             if (loadingList && items.isEmpty()) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.manga_card_favorites_loading),
                     fontSize = 13.sp,
                     color = summaryColor,
@@ -385,9 +386,9 @@ internal fun MangaFolderChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val accent = MiuixTheme.colorScheme.primary
-    val bg = if (selected) accent.copy(alpha = 0.16f) else MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
-    val textColor = if (selected) accent else MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val accent = EtaTheme.colors.primary
+    val bg = if (selected) accent.copy(alpha = 0.16f) else EtaTheme.colors.surfaceContainerHighest.copy(alpha = 0.65f)
+    val textColor = if (selected) accent else EtaTheme.colors.onSurfaceVariantSummary
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
@@ -395,7 +396,7 @@ internal fun MangaFolderChip(
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
-        Text(
+        EtaText(
             text = label,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,

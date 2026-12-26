@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.manga
+﻿package io.github.qilaiwing.eta.ui.screens.manga
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -56,9 +56,10 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun ReaderChapterDrawer(
@@ -99,7 +100,7 @@ internal fun ReaderChapterDrawer(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.manga_card_all_chapters, chapters.size),
                     color = ReaderTextPrimary,
                     fontSize = 15.sp,
@@ -139,14 +140,14 @@ internal fun ReaderChapterDrawer(
                             .clickable { onSelectChapter(idx) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = "#${ch.sort}",
                             color = if (isCurrent) ReaderAccent else ReaderTextSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.width(42.dp),
                         )
-                        Text(
+                        EtaText(
                             text = ch.title.ifBlank { stringResource(R.string.manga_card_chapter_default, ch.sort) },
                             color = ReaderTextPrimary,
                             fontSize = 13.sp,
@@ -221,7 +222,7 @@ internal fun ReaderWorkInfoDrawer(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.manga_reader_work_info_title),
                     color = ReaderTextPrimary,
                     fontSize = 15.sp,
@@ -277,7 +278,7 @@ internal fun ReaderWorkInfoDrawer(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else {
-                            Icon(
+                            EtaIcon(
                                 imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                                 contentDescription = null,
                                 tint = ReaderTextSecondary.copy(alpha = 0.6f),
@@ -290,7 +291,7 @@ internal fun ReaderWorkInfoDrawer(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = displayTitle,
                             color = ReaderTextPrimary,
                             fontSize = 15.sp,
@@ -300,7 +301,7 @@ internal fun ReaderWorkInfoDrawer(
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (albumDetail != null && albumDetail.authors.isNotEmpty()) {
-                            Text(
+                            EtaText(
                                 text = albumDetail.authors.joinToString(", "),
                                 color = ReaderTextSecondary,
                                 fontSize = 12.sp,
@@ -318,7 +319,7 @@ internal fun ReaderWorkInfoDrawer(
                             }
                         }.joinToString(" · ")
                         if (metaLine.isNotBlank()) {
-                            Text(
+                            EtaText(
                                 text = metaLine,
                                 color = ReaderTextSecondary.copy(alpha = 0.9f),
                                 fontSize = 11.5.sp,
@@ -333,7 +334,7 @@ internal fun ReaderWorkInfoDrawer(
                             }
                         }.joinToString(" · ")
                         if (engagementLine.isNotBlank()) {
-                            Text(
+                            EtaText(
                                 text = engagementLine,
                                 color = ReaderTextSecondary.copy(alpha = 0.78f),
                                 fontSize = 11.sp,
@@ -353,8 +354,8 @@ internal fun ReaderWorkInfoDrawer(
                                 .background(Color(0x14FFFFFF))
                                 .padding(horizontal = 14.dp, vertical = 14.dp),
                         ) {
-                            CircularProgressIndicator(size = 18.dp)
-                            Text(
+                            EtaLoadingIndicator(size = 18.dp)
+                            EtaText(
                                 text = stringResource(R.string.manga_reader_work_info_loading),
                                 color = ReaderTextSecondary,
                                 fontSize = 13.sp,
@@ -372,7 +373,7 @@ internal fun ReaderWorkInfoDrawer(
                                 .border(0.75.dp, Color(0x40FF6B6B), RoundedCornerShape(12.dp))
                                 .padding(14.dp),
                         ) {
-                            Text(
+                            EtaText(
                                 text = errorMessage,
                                 color = ReaderTextPrimary,
                                 fontSize = 12.5.sp,
@@ -392,7 +393,7 @@ internal fun ReaderWorkInfoDrawer(
                         var descExpanded by remember(albumDetail.albumId) { mutableStateOf(false) }
                         if (albumDetail.tags.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
+                                EtaText(
                                     text = stringResource(R.string.manga_card_tags_section),
                                     color = ReaderTextSecondary,
                                     fontSize = 12.sp,
@@ -410,7 +411,7 @@ internal fun ReaderWorkInfoDrawer(
                                                 .border(0.5.dp, Color(0x1FFFFFFF), RoundedCornerShape(percent = 50))
                                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                                         ) {
-                                            Text(
+                                            EtaText(
                                                 text = tag,
                                                 color = ReaderTextPrimary.copy(alpha = 0.9f),
                                                 fontSize = 11.5.sp,
@@ -430,7 +431,7 @@ internal fun ReaderWorkInfoDrawer(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(
+                                EtaText(
                                     text = stringResource(R.string.manga_card_description_section),
                                     color = ReaderTextSecondary,
                                     fontSize = 12.sp,
@@ -438,7 +439,7 @@ internal fun ReaderWorkInfoDrawer(
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (canToggleDesc) {
-                                    Text(
+                                    EtaText(
                                         text = stringResource(
                                             if (descExpanded) {
                                                 R.string.manga_card_collapse_desc
@@ -470,7 +471,7 @@ internal fun ReaderWorkInfoDrawer(
                                     )
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             ) {
-                                Text(
+                                EtaText(
                                     text = rawDesc.ifBlank {
                                         stringResource(R.string.manga_card_no_description)
                                     },

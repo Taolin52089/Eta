@@ -1,5 +1,13 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -35,20 +43,9 @@ import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.File
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun WorkspaceScreen(onBack: () -> Unit) {
@@ -137,12 +134,8 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         item(key = "workspace-info") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(top = 8.dp, bottom = 12.dp),
-            ) {
-                BasicComponent(
+            EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                EtaInfoItem(
                     title = stringResource(R.string.capability_workspace_private),
                     summary = stringResource(R.string.capability_workspace_private_summary),
                 )
@@ -154,22 +147,19 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
             } else {
                 stringResource(R.string.capability_workspace_public_summary)
             }
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                EtaNavItem(
                     title = stringResource(R.string.capability_workspace_import),
                     enabled = !busy,
-                    endActions = {
-                        if (busy) {
-                            InfiniteProgressIndicator(size = 20.dp)
-                        }
+                    showChevron = !busy,
+                    trailing = if (busy) {
+                        { EtaLoadingIndicator(size = 20.dp) }
+                    } else {
+                        null
                     },
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
                 )
-                ArrowPreference(
+                EtaNavItem(
                     title = stringResource(R.string.capability_workspace_public),
                     summary = publicSummary,
                     onClick = onOpenPublicAccess,
@@ -178,24 +168,17 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
         }
         message?.let { current ->
             item(key = "message") {
-                Card(
-                    modifier = Modifier
-                        .animateItem()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    BasicComponent(
+                EtaSettingsGroup(modifier = Modifier.animateItem().padding(bottom = 12.dp)) {
+                    EtaInfoItem(
                         title = current.text,
-                        titleColor = BasicComponentDefaults.titleColor(
-                            color = if (current.isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onBackground,
-                        ),
-                        endActions = {
-                            IconButton(onClick = { message = null }) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                        titleColor = if (current.isError) EtaTheme.colors.error else EtaTheme.colors.onSurface,
+                        trailing = {
+                            EtaIconButton(onClick = { message = null }) {
+                                EtaIcon(
+                                    imageVector = EtaIcons.Close1,
                                     contentDescription = stringResource(R.string.action_close),
                                     modifier = Modifier.size(18.dp),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                    tint = EtaTheme.colors.onSurfaceVariantActions,
                                 )
                             }
                         },
@@ -205,7 +188,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
         }
         item(key = "path") {
             val sectionText = if (path.isBlank()) stringResource(R.string.capability_workspace_files) else path
-            SmallTitle(sectionText)
+            EtaSectionTitle(sectionText)
         }
         val currentEntries = entries
         val hasParent = path.isNotBlank()
@@ -215,16 +198,9 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                     isFirst = true,
                     isLast = currentEntries.isNullOrEmpty(),
                 ) {
-                    ArrowPreference(
+                    EtaNavItem(
                         title = stringResource(R.string.capability_workspace_parent),
-                        startAction = {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 8.dp).size(24.dp),
-                                tint = MiuixTheme.colorScheme.primary,
-                            )
-                        },
+                        icon = EtaIcons.Folder,
                         onClick = { path = path.substringBeforeLast('/', "") },
                     )
                 }
@@ -236,14 +212,14 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    InfiniteProgressIndicator(size = 24.dp)
+                    EtaLoadingIndicator(size = 24.dp)
                 }
             }
             currentEntries.isEmpty() -> item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.capability_workspace_empty),
                     summary = stringResource(R.string.capability_workspace_empty_summary),
-                    icon = MiuixIcons.Symbol.Folder,
+                    imageVector = EtaIcons.Folder,
                 )
             }
             else -> itemsIndexed(currentEntries, key = { _, entry -> entry.path }) { index, entry ->
@@ -252,7 +228,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                     R.string.capability_workspace_file_export,
                     Formatter.formatShortFileSize(context, entry.size),
                 )
-                val icon = if (entry.directory) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.File
+                val icon = if (entry.directory) EtaIcons.Folder else EtaIcons.File
                 val onEntryClick: () -> Unit = {
                     if (entry.directory) {
                         path = entry.path
@@ -265,17 +241,10 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                     isFirst = index == 0 && !hasParent,
                     isLast = index == currentEntries.lastIndex,
                 ) {
-                    ArrowPreference(
+                    EtaNavItem(
                         title = entry.name,
                         summary = summary,
-                        startAction = {
-                            Icon(
-                                painter = rememberSymbolPainter(icon),
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 8.dp).size(24.dp),
-                                tint = if (entry.directory) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions,
-                            )
-                        },
+                        icon = icon,
                         enabled = !busy,
                         onClick = onEntryClick,
                     )

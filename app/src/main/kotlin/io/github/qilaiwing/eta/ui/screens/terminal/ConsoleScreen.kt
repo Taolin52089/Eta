@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
@@ -52,14 +53,10 @@ import io.github.qilaiwing.eta.ui.state.ConsoleStore
 import io.github.qilaiwing.eta.ui.state.ConsoleUiState
 import io.github.qilaiwing.eta.ui.state.UserTerminalStore
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
-import io.github.qilaiwing.eta.ui.components.captureGlassBackdrop
-import io.github.qilaiwing.eta.ui.components.rememberGlassBackdrop
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /** 终端入口：PTY 可用时默认进入交互式控制台，块式终端作为“跑一条命令看结果”的简洁模式。 */
 @Composable
@@ -80,7 +77,7 @@ internal fun TerminalEntryScreen(
         consoleState.ptySupported == null -> Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MiuixTheme.colorScheme.surface),
+                .background(EtaTheme.colors.surface),
         )
         consoleMode && consoleState.ptySupported == true -> ConsoleScreen(
             store = consoleStore,
@@ -142,8 +139,8 @@ internal fun ConsoleScreen(
         }
     }
     LaunchedEffect(keyboard) { keyboard.show() }
-    val themeForeground = MiuixTheme.colorScheme.onSurface
-    val themeBackground = MiuixTheme.colorScheme.surface
+    val themeForeground = EtaTheme.colors.onSurface
+    val themeBackground = EtaTheme.colors.surface
     LaunchedEffect(themeForeground, themeBackground) {
         store.setThemeColors(themeForeground.toArgb().toLong() and 0xFFFFFFFFL, themeBackground.toArgb().toLong() and 0xFFFFFFFFL)
     }
@@ -151,7 +148,7 @@ internal fun ConsoleScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface)
+            .background(EtaTheme.colors.surface)
             .horizontalCutoutPadding()
             .imePadding()
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
@@ -186,7 +183,7 @@ internal fun ConsoleScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(0.5.dp)
-                .background(MiuixTheme.colorScheme.dividerLine),
+                .background(EtaTheme.colors.dividerLine),
         )
         ConsoleKeyBar(
             modifierKeys = modifierKeys,
@@ -253,10 +250,10 @@ private fun ConsoleGrid(
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val cellStyle = MiuixTheme.textStyles.footnote1.copy(fontFamily = EtaMonospace)
+    val cellStyle = EtaTheme.textStyles.footnote1.copy(fontFamily = EtaMonospace)
     val glyphs = remember(textMeasurer, cellStyle) { ConsoleGlyphCache(textMeasurer, cellStyle) }
     val metrics = remember(glyphs) { glyphs.metrics() }
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val palette = remember(colors.onSurface, colors.surface, colors.primary) {
         ConsolePalette(
             foreground = colors.onSurface,
@@ -288,19 +285,16 @@ private fun ConsoleGrid(
                     autoFollow.snapToBottom()
                 }
             }
-            val listBackdrop = rememberGlassBackdrop()
             val scrollButtonTransition = updateTransition(
                 targetState = autoFollow.showScrollToBottom && !disconnected,
                 label = "consoleGridScrollToBottom",
             )
-            val buttonActive = scrollButtonTransition.currentState || scrollButtonTransition.targetState
             val cursorLineIndex = frame.lines.size - frame.screenRows + frame.cursorRow
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(autoFollow.nestedScrollConnection)
-                    .captureGlassBackdrop(if (buttonActive) listBackdrop else null),
+                    .nestedScroll(autoFollow.nestedScrollConnection),
                 contentPadding = PaddingValues(horizontal = GRID_HORIZONTAL_PADDING),
             ) {
                 itemsIndexed(
@@ -322,7 +316,6 @@ private fun ConsoleGrid(
             }
             TerminalScrollToBottomButton(
                 transition = scrollButtonTransition,
-                backdrop = listBackdrop,
                 onClick = { autoFollow.scrollToBottom(animate = true) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -332,7 +325,7 @@ private fun ConsoleGrid(
 
         if (disconnected) {
             TerminalPlaceholder(
-                icon = MiuixIcons.Symbol.Computer,
+                icon = EtaIcons.Computer,
                 message = state.failMessage ?: stringResource(R.string.terminal_session_closed),
                 actionText = stringResource(R.string.terminal_reconnect),
                 onAction = onReconnect,

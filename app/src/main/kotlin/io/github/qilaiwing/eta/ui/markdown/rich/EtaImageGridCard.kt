@@ -51,9 +51,9 @@ import io.github.qilaiwing.eta.ui.components.chat.ChatNetworkImageLoader
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 富格式图卡与搜图画廊组件：
@@ -123,9 +123,9 @@ internal fun EtaImageGridCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!spec.title.isNullOrBlank()) {
-            Text(
+            EtaText(
                 text = spec.title,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -251,9 +251,9 @@ private fun SingleImageBlock(
                             .background(Color.Black.copy(alpha = 0.48f))
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = badgeText,
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
@@ -268,9 +268,9 @@ private fun SingleImageBlock(
 
         val caption = item.caption?.trim().orEmpty()
         if (caption.isNotEmpty()) {
-            Text(
+            EtaText(
                 text = caption,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                 ),
@@ -328,9 +328,9 @@ private fun GridImageTile(
                     )
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                Text(
+                EtaText(
                     text = caption,
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.5.sp,
                         lineHeight = 15.sp,
                         fontWeight = FontWeight.Medium,
@@ -397,23 +397,23 @@ internal fun ImageTileFrame(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(10.dp),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.BrokenImage,
                         contentDescription = null,
                         tint = style.secondaryColor,
                         modifier = Modifier.size(20.dp),
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.rich_image_load_failed),
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                         color = style.secondaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (item.url.isNotBlank()) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.rich_image_tap_retry),
-                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 10.sp),
+                            style = EtaTheme.textStyles.footnote2.copy(fontSize = 10.sp),
                             color = style.markerColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -422,9 +422,9 @@ internal fun ImageTileFrame(
                 }
             }
             ChatImageLoadState.Loading -> {
-                Text(
+                EtaText(
                     text = stringResource(R.string.rich_image_loading),
-                    style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                    style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                     color = style.secondaryColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -1,8 +1,16 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
+
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,19 +42,9 @@ import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.Error2
-import top.yukonga.miuix.kmp.icon.symbol.File
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun LinuxFilesScreen(
@@ -121,12 +119,12 @@ internal fun LinuxFilesScreen(
         when {
             linuxDistribution == null -> {
                 item(key = "invalid-distribution") {
-                    StateMessage(stringResource(R.string.linux_files_invalid_distribution), MiuixIcons.Symbol.Error2)
+                    StateMessage(stringResource(R.string.linux_files_invalid_distribution), EtaIcons.Error2)
                 }
             }
             !installed -> {
                 item(key = "not-installed") {
-                    StateMessage(stringResource(R.string.linux_files_not_installed), MiuixIcons.Symbol.Computer)
+                    StateMessage(stringResource(R.string.linux_files_not_installed), EtaIcons.Computer)
                 }
             }
             openFilePath != null -> {
@@ -141,16 +139,18 @@ internal fun LinuxFilesScreen(
                             }
                         }
                         item(key = "viewer-content") {
-                            Card(
+                            Column(
                                 modifier = Modifier
                                     .padding(horizontal = 12.dp)
-                                    .padding(bottom = 12.dp),
-                                insideMargin = PaddingValues(16.dp),
+                                    .padding(bottom = 12.dp)
+                                    .fillMaxWidth()
+                                    .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 16.dp)
+                                    .padding(16.dp),
                             ) {
                                 SelectionContainer {
-                                    Text(
+                                    EtaText(
                                         text = result.content,
-                                        style = MiuixTheme.textStyles.footnote1
+                                        style = EtaTheme.textStyles.footnote1
                                             .copy(fontFamily = EtaMonospace),
                                     )
                                 }
@@ -159,19 +159,19 @@ internal fun LinuxFilesScreen(
                     }
                     LinuxFileExplorer.ReadResult.Binary -> {
                         item(key = "viewer-binary") {
-                            StateMessage(stringResource(R.string.linux_files_binary_hint), MiuixIcons.Symbol.File)
+                            StateMessage(stringResource(R.string.linux_files_binary_hint), EtaIcons.File)
                         }
                     }
                     LinuxFileExplorer.ReadResult.NotFile -> {
                         item(key = "viewer-not-file") {
-                            StateMessage(stringResource(R.string.linux_files_error_not_file), MiuixIcons.Symbol.Error2)
+                            StateMessage(stringResource(R.string.linux_files_error_not_file), EtaIcons.Error2)
                         }
                     }
                     LinuxFileExplorer.ReadResult.Unreadable,
                     LinuxFileExplorer.ReadResult.CommandFailed,
                     LinuxFileExplorer.ReadResult.NotInstalled -> {
                         item(key = "viewer-error") {
-                            StateMessage(stringResource(R.string.linux_files_error_unreadable), MiuixIcons.Symbol.Error2)
+                            StateMessage(stringResource(R.string.linux_files_error_unreadable), EtaIcons.Error2)
                         }
                     }
                     null -> item(key = "viewer-loading") { LoadingRow() }
@@ -202,7 +202,7 @@ internal fun LinuxFilesScreen(
                 when {
                     listError != null -> {
                         item(key = "list-error") {
-                            StateMessage(stringResource(listError ?: R.string.linux_files_error_unreadable), MiuixIcons.Symbol.Error2)
+                            StateMessage(stringResource(listError ?: R.string.linux_files_error_unreadable), EtaIcons.Error2)
                         }
                     }
                     currentEntries == null -> {
@@ -210,7 +210,7 @@ internal fun LinuxFilesScreen(
                     }
                     currentEntries.isEmpty() -> {
                         item(key = "list-empty") {
-                            StateMessage(stringResource(R.string.linux_files_empty), MiuixIcons.Symbol.Folder)
+                            StateMessage(stringResource(R.string.linux_files_empty), EtaIcons.Folder)
                         }
                     }
                     else -> {
@@ -244,10 +244,10 @@ internal fun LinuxFilesScreen(
 
 @Composable
 private fun PathBar(path: String) {
-    Text(
+    EtaText(
         text = path,
-        style = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         modifier = Modifier
             .padding(horizontal = 28.dp)
             .padding(top = 4.dp, bottom = 8.dp),
@@ -255,8 +255,8 @@ private fun PathBar(path: String) {
 }
 
 @Composable
-private fun StateMessage(message: String, icon: VariableSymbol) {
-    ListEmptyState(title = message, icon = icon)
+private fun StateMessage(message: String, icon: ImageVector) {
+    ListEmptyState(title = message, imageVector = icon)
 }
 
 @Composable
@@ -265,16 +265,16 @@ private fun LoadingRow() {
         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        InfiniteProgressIndicator(size = 24.dp)
+        EtaLoadingIndicator(size = 24.dp)
     }
 }
 
 @Composable
 private fun HintText(message: String) {
-    Text(
+    EtaText(
         text = message,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.footnote1,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         modifier = Modifier
             .padding(horizontal = 28.dp)
             .padding(bottom = 8.dp),
@@ -290,19 +290,12 @@ private fun FileRow(
     isLast: Boolean,
     onClick: () -> Unit,
 ) {
-    val icon = if (isDir) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.File
+    val icon = if (isDir) EtaIcons.Folder else EtaIcons.File
     PreferenceGroupItem(isFirst = isFirst, isLast = isLast) {
-        BasicComponent(
+        EtaNavItem(
             title = name,
             summary = summary,
-            startAction = {
-                Icon(
-                    painter = rememberSymbolPainter(icon),
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp).size(24.dp),
-                    tint = if (isDir) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            },
+            icon = icon,
             onClick = onClick,
         )
     }

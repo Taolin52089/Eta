@@ -1,22 +1,25 @@
 package io.github.qilaiwing.eta.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun FeatureCard(
@@ -28,12 +31,14 @@ internal fun FeatureCard(
     action: (@Composable () -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Card(
-        modifier = modifier.heightIn(min = 136.dp),
-        insideMargin = PaddingValues(16.dp),
-        pressFeedbackType = PressFeedbackType.Sink,
-        showIndication = true,
-        onClick = onClick,
+    val shape = RoundedCornerShape(16.dp)
+    androidx.compose.foundation.layout.Column(
+        modifier = modifier
+            .heightIn(min = 136.dp)
+            .clip(shape)
+            .background(EtaTheme.colors.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             icon()
@@ -41,19 +46,19 @@ internal fun FeatureCard(
             action?.invoke()
         }
         Spacer(Modifier.height(8.dp))
-        Text(
+        EtaText(
             text = title,
-            style = MiuixTheme.textStyles.body1,
+            style = EtaTheme.textStyles.body1,
             fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
+            color = EtaTheme.colors.onSurfaceContainer,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
+        EtaText(
             text = summary,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )

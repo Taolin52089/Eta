@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,17 +40,17 @@ import io.github.qilaiwing.eta.data.model.ComfyUiFieldBinding
 import io.github.qilaiwing.eta.data.model.ComfyUiImageConfig
 import io.github.qilaiwing.eta.data.model.ComfyUiPlaceholderRole
 import io.github.qilaiwing.eta.data.model.ComfyUiWorkflowTemplate
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import com.itos.coui.dialog.CouiDialogAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ComfyUiWorkflowDialog(
@@ -60,6 +61,7 @@ internal fun ComfyUiWorkflowDialog(
     onConfirm: (ComfyUiWorkflowTemplate) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var sourceName by remember { mutableStateOf("") }
     var inspection by remember { mutableStateOf<ComfyUiWorkflowInspection?>(null) }
@@ -122,7 +124,7 @@ internal fun ComfyUiWorkflowDialog(
                 } catch (t: Throwable) {
                     inspection = null
                     selectedRoles.clear()
-                    parseError = t.message ?: context.getString(R.string.comfyui_error_workflow_invalid_json)
+                    parseError = t.message ?: resources.getString(R.string.comfyui_error_workflow_invalid_json)
                 } finally {
                     loadingFile = false
                 }
@@ -152,7 +154,7 @@ internal fun ComfyUiWorkflowDialog(
                             if (out.size() + read > maxRead) {
                                 throw ImageGenException(
                                     "COMFYUI_WORKFLOW_TOO_LARGE",
-                                    context.getString(R.string.comfyui_error_workflow_too_large),
+                                    resources.getString(R.string.comfyui_error_workflow_too_large),
                                 )
                             }
                             out.write(chunk, 0, read)
@@ -160,7 +162,7 @@ internal fun ComfyUiWorkflowDialog(
                         out.toByteArray()
                     } ?: throw ImageGenException(
                         "COMFYUI_READ_FAILED",
-                        context.getString(R.string.comfyui_error_read_file_failed),
+                        resources.getString(R.string.comfyui_error_read_file_failed),
                     )
                     val decoded = bytes.toString(Charsets.UTF_8)
                     val displayName = resolveDisplayName(context, uri)
@@ -177,7 +179,7 @@ internal fun ComfyUiWorkflowDialog(
                 inspection = null
                 selectedRoles.clear()
             } catch (_: Throwable) {
-                parseError = context.getString(R.string.comfyui_error_read_file_failed)
+                parseError = resources.getString(R.string.comfyui_error_read_file_failed)
                 inspection = null
                 selectedRoles.clear()
             } finally {
@@ -189,13 +191,48 @@ internal fun ComfyUiWorkflowDialog(
     val missingTxt2ImgPrompt = !isImg2Img && inspection != null &&
         selectedRoles.values.none { it == ComfyUiPlaceholderRole.PROMPT }
 
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaDialog(
+        visible = show,
+        onDismissRequest = onDismiss,
         title = stringResource(
             if (isImg2Img) R.string.comfyui_dialog_import_img2img_title else R.string.comfyui_dialog_import_txt2img_title,
         ),
-        onDismissRequest = onDismiss,
+        dismissAction = CouiDialogAction(
+            text = stringResource(R.string.action_cancel),
+            onClick = onDismiss,
+        ),
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.comfyui_dialog_confirm_apply),
+            enabled = inspection != null && !loadingFile && !missingTxt2ImgPrompt,
+            onClick = {
+                val result = inspection
+                if (result != null) {
+                    val chosenBindings = result.candidates.mapNotNull { candidate ->
+                        val role = selectedRoles[candidate.nodeId to candidate.inputKey] ?: return@mapNotNull null
+                        ComfyUiFieldBinding(
+                            nodeId = candidate.nodeId,
+                            inputKey = candidate.inputKey,
+                            role = role,
+                            classType = candidate.classType,
+                            nodeTitle = candidate.nodeTitle,
+                            originalValue = candidate.originalValue,
+                            originalValueType = candidate.originalValueType,
+                        )
+                    }
+                    try {
+                        val template = ComfyUiWorkflow.applyBindings(
+                            rawWorkflowJson = result.normalizedPromptJson,
+                            bindings = chosenBindings,
+                            sourceName = sourceName,
+                            previousBindings = if (editingExistingTemplate) initialTemplate.bindings else emptyList(),
+                        )
+                        onConfirm(template)
+                    } catch (e: ImageGenException) {
+                        parseError = e.message
+                    }
+                }
+            },
+        ),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -222,26 +259,26 @@ internal fun ComfyUiWorkflowDialog(
                         .background(StatusError.copy(alpha = 0.12f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Text(text = err, fontSize = 12.sp, color = StatusError)
+                    EtaText(text = err, fontSize = 12.sp, color = StatusError)
                 }
             }
 
             inspection?.let { result ->
-                Text(
+                EtaText(
                     text = stringResource(
                         R.string.comfyui_dialog_detected_summary,
                         result.nodeCount,
                         result.candidates.size,
                     ),
                     fontSize = 12.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
 
                 if (result.candidates.isEmpty()) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_dialog_no_candidates),
                         fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 } else {
                     Column(
@@ -259,21 +296,21 @@ internal fun ComfyUiWorkflowDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                                    .background(EtaTheme.colors.surfaceContainerHigh)
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Text(
+                                EtaText(
                                     text = "#${candidate.nodeId} · ${candidate.nodeTitle}",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = MiuixTheme.colorScheme.onSurface,
+                                    color = EtaTheme.colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                GlassDropdownPreference(
+                                EtaDropdownPreference(
                                     title = candidate.inputKey,
-                                    items = roleLabels,
+                                    items = roleLabels.map { EtaDropdownItem(text = it) },
                                     selectedIndex = selectedIdx,
                                     onSelectedIndexChange = { idx ->
                                         val picked = availableRoles.getOrNull(idx)
@@ -285,9 +322,6 @@ internal fun ComfyUiWorkflowDialog(
                                         }
                                         selectedRoles[key] = picked
                                     },
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
-                                    backdrop = currentGlassOverlayBackdrop(),
-                                    insideMargin = PaddingValues(horizontal = 0.dp, vertical = 6.dp),
                                 )
                             }
                         }
@@ -303,45 +337,13 @@ internal fun ComfyUiWorkflowDialog(
                         .background(StatusWarning.copy(alpha = 0.12f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_dialog_txt2img_requires_prompt),
                         fontSize = 12.sp,
                         color = StatusWarning,
                     )
                 }
             }
-
-            DialogActions(
-                confirmText = stringResource(R.string.comfyui_dialog_confirm_apply),
-                onCancel = onDismiss,
-                confirmEnabled = inspection != null && !loadingFile && !missingTxt2ImgPrompt,
-                onConfirm = {
-                    val result = inspection ?: return@DialogActions
-                    val chosenBindings = result.candidates.mapNotNull { candidate ->
-                        val role = selectedRoles[candidate.nodeId to candidate.inputKey] ?: return@mapNotNull null
-                        ComfyUiFieldBinding(
-                            nodeId = candidate.nodeId,
-                            inputKey = candidate.inputKey,
-                            role = role,
-                            classType = candidate.classType,
-                            nodeTitle = candidate.nodeTitle,
-                            originalValue = candidate.originalValue,
-                            originalValueType = candidate.originalValueType,
-                        )
-                    }
-                    try {
-                        val template = ComfyUiWorkflow.applyBindings(
-                            rawWorkflowJson = result.normalizedPromptJson,
-                            bindings = chosenBindings,
-                            sourceName = sourceName,
-                            previousBindings = if (editingExistingTemplate) initialTemplate.bindings else emptyList(),
-                        )
-                        onConfirm(template)
-                    } catch (e: ImageGenException) {
-                        parseError = e.message
-                    }
-                },
-            )
         }
     }
 }

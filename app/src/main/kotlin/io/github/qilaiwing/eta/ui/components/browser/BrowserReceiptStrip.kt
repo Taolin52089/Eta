@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -32,15 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.browser.BrowserActionReceipt
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.Lock
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 聊天流 `browser_use` 工具详情内的横向操作回执胶片带。
@@ -55,7 +52,7 @@ internal fun BrowserReceiptStrip(
     modifier: Modifier = Modifier,
 ) {
     if (receipts.isEmpty()) return
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val accent = colors.primary
 
     Column(
@@ -67,15 +64,15 @@ internal fun BrowserReceiptStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.browser_stage_receipt_strip),
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 fontWeight = FontWeight.Medium,
                 color = colors.onSurfaceVariantSummary,
             )
-            Text(
+            EtaText(
                 text = "${receipts.size}",
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = colors.onSurfaceVariantSummary,
             )
         }
@@ -87,8 +84,8 @@ internal fun BrowserReceiptStrip(
                 Column(
                     modifier = Modifier
                         .width(118.dp)
-                        .squircleSurface(color = colors.surfaceContainer, cornerRadius = 10.dp)
-                        .squircleBorder(
+                        .etaSurface(color = colors.surfaceContainer, cornerRadius = 10.dp)
+                        .etaBorder(
                             width = 0.5.dp,
                             color = colors.outline.copy(alpha = 0.35f),
                             cornerRadius = 10.dp,
@@ -131,16 +128,14 @@ internal fun BrowserReceiptStrip(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
-                                Icon(
-                                    painter = rememberSymbolPainter(
-                                        if (receipt.sensitiveSkipped) MiuixIcons.Symbol.Lock else MiuixIcons.Symbol.GlobalVpn,
-                                    ),
+                                EtaIcon(
+                                    imageVector = if (receipt.sensitiveSkipped) EtaIcons.Lock else EtaIcons.GlobalVpn,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = colors.onSurfaceVariantSummary,
                                 )
                                 if (receipt.sensitiveSkipped) {
-                                    Text(
+                                    EtaText(
                                         text = stringResource(R.string.browser_stage_sensitive_hidden),
                                         fontSize = 9.5.sp,
                                         color = colors.onSurfaceVariantSummary,
@@ -151,7 +146,7 @@ internal fun BrowserReceiptStrip(
                             }
                         }
                     }
-                    Text(
+                    EtaText(
                         text = receipt.label,
                         fontSize = 10.5.sp,
                         color = colors.onSurface,

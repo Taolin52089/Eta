@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.manga
+﻿package io.github.qilaiwing.eta.ui.screens.manga
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,8 +52,9 @@ import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaReadingMode
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun ReaderTopBar(
@@ -97,7 +98,7 @@ internal fun ReaderTopBar(
                 .weight(1f)
                 .padding(horizontal = 8.dp),
         ) {
-            Text(
+            EtaText(
                 text = albumTitle.ifBlank { stringResource(R.string.manga_settings_title) },
                 color = ReaderTextPrimary,
                 fontSize = 14.sp,
@@ -106,7 +107,7 @@ internal fun ReaderTopBar(
                 overflow = TextOverflow.Ellipsis,
             )
             if (chapterTitle.isNotBlank()) {
-                Text(
+                EtaText(
                     text = chapterTitle,
                     color = ReaderTextSecondary,
                     fontSize = 11.sp,
@@ -124,13 +125,13 @@ internal fun ReaderTopBar(
                 .clickable(onClick = onCycleReadingMode)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = modeIcon,
                 contentDescription = null,
                 tint = ReaderTextPrimary,
                 modifier = Modifier.size(16.dp),
             )
-            Text(
+            EtaText(
                 text = modeLabel,
                 color = ReaderTextPrimary,
                 fontSize = 11.sp,
@@ -183,7 +184,7 @@ internal fun ReaderBottomBar(
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
         ) {
-            Text(
+            EtaText(
                 text = stringResource(
                     R.string.manga_reader_page_indicator,
                     (shownPage + 1).coerceIn(1, pageCount.coerceAtLeast(1)),

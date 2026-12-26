@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.mcp
+﻿package io.github.qilaiwing.eta.ui.screens.mcp
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,23 +35,22 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.McpAuthorizationType
 import io.github.qilaiwing.eta.data.model.McpOAuthCredential
 import io.github.qilaiwing.eta.ui.components.ChoiceChip
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.SecretVisibilityToggleButton
 import io.github.qilaiwing.eta.ui.components.SecureTextField
-import io.github.qilaiwing.eta.ui.components.glassOverlayTextFieldColors
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CollapseList
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
+import com.itos.coui.theme.CouiTheme
 
 private val OAuthAsciiKeyboardOptions = KeyboardOptions(
     autoCorrectEnabled = false,
@@ -112,28 +110,26 @@ internal fun McpOAuthAdvancedFields(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.mcp_oauth_advanced_options),
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MiuixTheme.colorScheme.primary,
+                color = EtaTheme.colors.primary,
             )
-            Icon(
-                painter = rememberSymbolPainter(
-                    if (expanded) MiuixIcons.Symbol.CollapseList else MiuixIcons.Symbol.ExpandList,
-                ),
+            EtaIcon(
+                imageVector = if (expanded) EtaIcons.CollapseList else EtaIcons.ExpandList,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = EtaTheme.colors.primary,
             )
         }
         if (expanded) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.mcp_oauth_advanced_summary),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
             McpOAuthOverrideInputs(
                 clientIdState = clientIdState,
@@ -153,18 +149,18 @@ private fun McpOAuthOverrideInputs(
     enabled: Boolean,
 ) {
     var secretVisible by remember { mutableStateOf(false) }
-    GlassTextField(
+    TextField(
         state = clientIdState,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        label = stringResource(R.string.mcp_oauth_client_id_optional),
+        title = stringResource(R.string.mcp_oauth_client_id_optional),
         keyboardOptions = OAuthAsciiKeyboardOptions,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
+        minLines = 1,
+        maxLines = 1,
     )
     SecureTextField(
         state = clientSecretState,
         label = stringResource(R.string.mcp_oauth_client_secret_optional),
-        colors = glassOverlayTextFieldColors(),
         keyboardOptions = OAuthAsciiKeyboardOptions,
         enabled = enabled,
         visible = secretVisible,
@@ -177,13 +173,14 @@ private fun McpOAuthOverrideInputs(
         },
         modifier = Modifier.fillMaxWidth(),
     )
-    GlassTextField(
+    TextField(
         state = scopeState,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        label = stringResource(R.string.mcp_oauth_scope_optional),
+        title = stringResource(R.string.mcp_oauth_scope_optional),
         keyboardOptions = OAuthAsciiKeyboardOptions,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
+        minLines = 1,
+        maxLines = 1,
     )
 }
 
@@ -217,9 +214,17 @@ internal fun McpOAuthAccountControls(
         else -> stringResource(R.string.mcp_oauth_status_unauthorized)
     }
 
-    BasicComponent(
-        title = stringResource(R.string.mcp_oauth_status_title),
-        summary = summary,
+    Item(
+        modifier = Modifier.fillMaxWidth(),
+        title = { EtaItemTitle(text = stringResource(R.string.mcp_oauth_status_title)) },
+        summary = {
+            Text(
+                text = summary,
+                kind = CouiTextKind.ItemSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
+            )
+        },
+        dark = CouiTheme.isDark,
     )
     Row(
         modifier = Modifier
@@ -228,42 +233,53 @@ internal fun McpOAuthAccountControls(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (authorizing) {
-            TextButton(
-                text = stringResource(R.string.action_cancel),
+            Button(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f),
-            )
+                style = CouiButtonStyle.Secondary,
+            ) {
+                Text(text = stringResource(R.string.action_cancel), kind = CouiTextKind.Button)
+            }
             if (pendingAuthUrl != null) {
-                TextButton(
-                    text = stringResource(R.string.mcp_oauth_open_browser),
+                Button(
                     onClick = onOpenBrowser,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
-                )
+                    style = CouiButtonStyle.Primary,
+                ) {
+                    Text(text = stringResource(R.string.mcp_oauth_open_browser), kind = CouiTextKind.Button)
+                }
             }
         } else if (authorized) {
-            TextButton(
-                text = stringResource(R.string.mcp_oauth_action_clear),
-                enabled = enabled,
+            Button(
                 onClick = onClear,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(R.string.mcp_oauth_action_reauthorize),
                 enabled = enabled,
-                onClick = onAuthorize,
                 modifier = Modifier.weight(1f),
-            )
+                style = CouiButtonStyle.Secondary,
+            ) {
+                Text(text = stringResource(R.string.mcp_oauth_action_clear), kind = CouiTextKind.Button)
+            }
+            Button(
+                onClick = onAuthorize,
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+                style = CouiButtonStyle.Secondary,
+            ) {
+                Text(text = stringResource(R.string.mcp_oauth_action_reauthorize), kind = CouiTextKind.Button)
+            }
         } else {
-            TextButton(
-                text = stringResource(
-                    if (needsReauth) R.string.mcp_oauth_action_reauthorize else R.string.mcp_oauth_action_authorize,
-                ),
-                enabled = enabled,
+            Button(
                 onClick = onAuthorize,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                enabled = enabled,
                 modifier = Modifier.weight(1f),
-            )
+                style = CouiButtonStyle.Primary,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (needsReauth) R.string.mcp_oauth_action_reauthorize else R.string.mcp_oauth_action_authorize,
+                    ),
+                    kind = CouiTextKind.Button,
+                )
+            }
         }
     }
 }
@@ -271,19 +287,25 @@ internal fun McpOAuthAccountControls(
 @Composable
 internal fun McpOAuthOptionsDialog(
     show: Boolean,
-    backdrop: Backdrop?,
     clientIdState: TextFieldState,
     clientSecretState: TextFieldState,
     scopeState: TextFieldState,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
 ) {
-    GlassDialog(
-        show = show,
-        backdrop = backdrop,
+    EtaDialog(
+        visible = show,
         title = stringResource(R.string.mcp_oauth_advanced_options),
-        summary = stringResource(R.string.mcp_oauth_advanced_summary),
+        message = stringResource(R.string.mcp_oauth_advanced_summary),
         onDismissRequest = onDismiss,
+        dismissAction = CouiDialogAction(
+            text = stringResource(R.string.action_cancel),
+            onClick = onDismiss,
+        ),
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.action_save),
+            onClick = onSave,
+        ),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             McpOAuthOverrideInputs(
@@ -291,12 +313,6 @@ internal fun McpOAuthOptionsDialog(
                 clientSecretState = clientSecretState,
                 scopeState = scopeState,
                 enabled = true,
-            )
-            DialogActions(
-                modifier = Modifier.padding(top = 4.dp),
-                confirmText = stringResource(R.string.action_save),
-                onCancel = onDismiss,
-                onConfirm = onSave,
             )
         }
     }

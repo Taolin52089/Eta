@@ -25,9 +25,10 @@ import io.github.qilaiwing.eta.ui.markdown.LocalMarkdownForceLightPalette
 import io.github.qilaiwing.eta.ui.markdown.MarkdownLightCodeSurface
 import io.github.qilaiwing.eta.ui.markdown.MarkdownLightInk
 import io.github.qilaiwing.eta.ui.markdown.MarkdownLightLink
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaColors
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import io.github.qilaiwing.eta.ui.coui.LocalEtaColors
 
 internal const val AssistantBubbleTestTag = "assistant-bubble"
 internal const val AssistantBubbleContentTestTag = "assistant-bubble-content"
@@ -145,13 +146,13 @@ internal fun assistantBubblePalette(isSystemNotice: Boolean = false): ChatBubble
         ChatBubblePalette(container = AssistantBubbleWhite, content = AssistantBubbleInk)
     }
 
-internal fun userBubblePalette(colors: Colors): ChatBubblePalette = ChatBubblePalette(
+internal fun userBubblePalette(colors: EtaColors): ChatBubblePalette = ChatBubblePalette(
     container = colors.primary,
     content = colors.onPrimary,
 )
 
 /** 白色气泡内的受控浅色主题色：确保富块、强调色与图标在深色主题下仍可读。 */
-internal fun assistantBubbleLightColors(colors: Colors): Colors = colors.copy(
+internal fun assistantBubbleLightColors(colors: EtaColors): EtaColors = colors.copy(
     primary = MarkdownLightLink,
     onPrimary = Color.White,
     error = Color(0xFFB42318),
@@ -169,7 +170,7 @@ internal fun assistantBubbleLightColors(colors: Colors): Colors = colors.copy(
 )
 
 @Composable
-internal fun assistantBubbleBodyStyle(): TextStyle = MiuixTheme.textStyles.body1.copy(
+internal fun assistantBubbleBodyStyle(): TextStyle = EtaTheme.textStyles.body1.copy(
     lineHeight = ANSWER_LINE_HEIGHT_SP.sp,
     lineHeightStyle = EditorialLineHeightStyle,
 )
@@ -194,7 +195,7 @@ internal fun AssistantBubbleSurface(
             ),
     ) {
         CompositionLocalProvider(LocalMarkdownForceLightPalette provides true) {
-            MiuixTheme(colors = assistantBubbleLightColors(MiuixTheme.colorScheme)) {
+            CompositionLocalProvider(LocalEtaColors provides assistantBubbleLightColors(EtaTheme.colors)) {
                 content()
             }
         }
@@ -214,7 +215,7 @@ internal fun AssistantPlaceholderLineContent(
         modifier = modifier.width(AssistantBubblePlaceholderContentWidth),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
+        EtaText(
             text = AssistantBubblePlaceholderReferenceText,
             style = assistantBubbleBodyStyle(),
             color = Color.Transparent,

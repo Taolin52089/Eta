@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.pixiv
+﻿package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivRepository
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun ZoomablePixivPage(
@@ -156,16 +156,16 @@ internal fun ZoomablePixivPage(
                 )
             }
             loading -> {
-                CircularProgressIndicator()
+                EtaLoadingIndicator()
             }
             failed -> {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.pixiv_viewer_load_failed),
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = Color.White.copy(alpha = 0.8f),
                     )
                     ViewerPillButton(

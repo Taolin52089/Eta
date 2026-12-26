@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.pixiv
+﻿package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,8 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal val ViewerOverlayBg = Color(0xCC0D0E12)
 internal val ViewerDrawerBg = Color(0xF015171E)
@@ -54,7 +55,7 @@ internal fun ViewerPillButton(
             .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 9.dp),
     ) {
         if (icon != null) {
-            Icon(
+            EtaIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (enabled) 1f else 0.5f),
@@ -62,7 +63,7 @@ internal fun ViewerPillButton(
             )
             Spacer(modifier = Modifier.width(if (compact) 4.dp else 6.dp))
         }
-        Text(
+        EtaText(
             text = label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,

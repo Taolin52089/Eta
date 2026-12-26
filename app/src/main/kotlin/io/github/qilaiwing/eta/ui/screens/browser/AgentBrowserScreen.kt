@@ -44,14 +44,12 @@ import io.github.qilaiwing.eta.agent.browser.AgentBrowserSession
 import io.github.qilaiwing.eta.agent.browser.BrowserSessionRegistry
 import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.core.safeLogType
-import io.github.qilaiwing.eta.ui.components.DialogActions
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 挂载会话原有的 WebView，页面自身持有地址栏及系统栏 Insets。 */
 @Composable
@@ -131,7 +129,7 @@ internal fun AgentBrowserScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface)
+            .background(EtaTheme.colors.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .imePadding()
             .navigationBarsPadding(),
@@ -211,19 +209,15 @@ internal fun AgentBrowserScreen(
         }
     }
 
-    GlassDialog(
-        show = showClearDataDialog,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaConfirmDialog(
+        visible = showClearDataDialog,
         title = stringResource(R.string.browser_clear_shared_data),
-        summary = stringResource(R.string.browser_clear_shared_data_message),
+        message = stringResource(R.string.browser_clear_shared_data_message),
+        confirmText = stringResource(R.string.browser_clear_shared_data),
+        confirmEnabled = !actionPending,
+        destructive = true,
+        onConfirm = onConfirmClear,
         onDismissRequest = { showClearDataDialog = false },
-    ) {
-        DialogActions(
-            confirmText = stringResource(R.string.browser_clear_shared_data),
-            confirmEnabled = !actionPending,
-            destructive = true,
-            onCancel = { showClearDataDialog = false },
-            onConfirm = onConfirmClear,
-        )
-    }
+        cancelText = stringResource(R.string.action_cancel),
+    )
 }

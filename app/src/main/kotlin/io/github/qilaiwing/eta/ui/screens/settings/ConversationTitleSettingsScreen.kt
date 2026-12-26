@@ -1,18 +1,53 @@
 package io.github.qilaiwing.eta.ui.screens.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.icon.Icon
+import com.itos.coui.icons.CouiIcons
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider
+import com.itos.coui.layout.Footer
+import com.itos.coui.layout.Group
+import com.itos.coui.layout.Item
+import com.itos.coui.layout.Scaffold
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import io.github.qilaiwing.eta.ui.coui.EtaMenu
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import com.itos.coui.scroll.couiVerticalScroll
+import com.itos.coui.switch.Switch
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.theme.LocalCouiTextStyle
+import com.itos.coui.topappbar.CouiTopAppBarDefaults
+import com.itos.coui.topappbar.LargeTopAppBar
+import com.itos.coui.topappbar.TopAppBar
 import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.ConversationTitleSettings
@@ -20,20 +55,20 @@ import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.model.enabledModel
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import io.github.qilaiwing.eta.ui.components.FooterHint
-import io.github.qilaiwing.eta.ui.components.OptionalModelPickerContent
-import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import io.github.qilaiwing.eta.ui.layout.WidePageContent
+import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerProjector
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 
+/**
+ * 设置类试点页：整页使用 COUI 组件与 Eta/COUI 主题，不包含任何 Miuix 引用。
+ *
+ * 覆盖 COUI Scaffold + TopAppBar/LargeTopAppBar + TopAppBarButton、Group/Item/Divider/Footer、
+ * Switch、Menu（行锚点 + 选中勾）与 COUI Icon/Text；浅/深色、纯黑、Monet 均由根主题统一驱动。
+ */
 @Composable
 internal fun ConversationTitleSettingsScreen(
     onBack: () -> Unit,
@@ -95,8 +130,6 @@ internal fun ConversationTitleSettingsScreen(
         effortOptions.indexOf(current).takeIf { it >= 0 } ?: 0
     }
 
-    var showModelSheet by remember { mutableStateOf(false) }
-
     val onToggleEnabled: (Boolean) -> Unit = { checked ->
         scope.launch {
             RuntimeConfigRepository.setConversationTitleSettings(
@@ -105,7 +138,6 @@ internal fun ConversationTitleSettingsScreen(
         }
     }
     val onSelectModel: (String?) -> Unit = { modelId ->
-        showModelSheet = false
         val nextTarget = modelId?.let { providers.enabledModel(it) } ?: providers.enabledModel(primaryModelId)
         val nextCapabilities = nextTarget?.let { (provider, model) ->
             RuntimeConfigRepository.reasoningCapabilities(provider, model)
@@ -138,65 +170,264 @@ internal fun ConversationTitleSettingsScreen(
     val effortTitle = stringResource(R.string.conversation_title_settings_reasoning_effort)
     val unsupportedSummary = stringResource(R.string.conversation_title_settings_reasoning_unsupported)
     val noteText = stringResource(R.string.conversation_title_settings_note)
+    val backDescription = stringResource(R.string.action_back)
 
-    ScaffoldPage(
-        title = pageTitle,
-        onBack = onBack,
-        overlay = {
-            GlassBottomSheet(
-                show = showModelSheet,
-                backdrop = currentGlassOverlayBackdrop(),
-                progressiveBlur = false,
-                title = modelTitle,
-                onDismissRequest = { showModelSheet = false },
-                insideMargin = DpSize(0.dp, 0.dp),
-            ) { _ ->
-                OptionalModelPickerContent(
-                    pickerState = pickerState,
-                    selectedSecondaryModelId = resolvedCustom?.model?.id,
-                    followTitle = followTitle,
-                    followSubtitle = followSubtitle,
-                    onSelectModel = onSelectModel,
-                )
-            }
-        },
-    ) {
-        item(key = "title_settings_group") {
-            SmallTitle(groupTitle)
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
-                    title = enabledTitle,
-                    checked = titleSettings.enabled,
-                    onCheckedChange = onToggleEnabled,
-                )
-                ArrowPreference(
-                    title = modelTitle,
-                    summary = modelSummary,
-                    enabled = titleSettings.enabled,
-                    onClick = { showModelSheet = true },
-                )
-                if (effortOptions.size > 1) {
-                    GlassDropdownPreference(
-                        title = effortTitle,
-                        items = effortLabels,
-                        selectedIndex = selectedEffortIndex,
-                        backdrop = currentGlassOverlayBackdrop(),
-                        enabled = titleSettings.enabled,
-                        onSelectedIndexChange = onEffortChange,
-                    )
-                } else {
-                    BasicComponent(
-                        title = effortTitle,
-                        summary = unsupportedSummary,
-                        enabled = false,
+    val dark = CouiTheme.isDark
+    val pageColors = CouiPageDefaults.themeColors(dark)
+    val etaColors = EtaTheme.colors
+    val isWide = rememberIsWideScreen()
+    val scrollState = rememberScrollState()
+    val behavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(
+        canScroll = { scrollState.maxValue > 0 },
+    )
+    val density = LocalDensity.current
+
+    var modelMenuExpanded by remember { mutableStateOf(false) }
+    var effortMenuExpanded by remember { mutableStateOf(false) }
+    val modelAnchor = rememberCouiMenuAnchor()
+    val effortAnchor = rememberCouiMenuAnchor()
+
+    val modelMenuItems = remember(pickerState, resolvedCustom, followTitle) {
+        buildList<EtaMenuItem<String?>> {
+            add(
+                EtaMenuItem(
+                    value = null,
+                    text = followTitle,
+                    selected = resolvedCustom == null,
+                ),
+            )
+            pickerState.providerGroups.forEach { group ->
+                group.models.forEach { model ->
+                    add(
+                        EtaMenuItem(
+                            value = model.id,
+                            text = "${group.providerName} / ${model.displayName}",
+                            selected = resolvedCustom?.model?.id == model.id,
+                        ),
                     )
                 }
             }
-            FooterHint(text = noteText)
         }
+    }
+    val effortMenuItems = remember(effortLabels, selectedEffortIndex) {
+        effortLabels.mapIndexed { index, label ->
+            EtaMenuItem(
+                value = index,
+                text = label,
+                selected = index == selectedEffortIndex,
+            )
+        }
+    }
+
+    val navigationIcon: @Composable () -> Unit = {
+        // 顶栏槽位内的 COUI 透明圆形按钮：使用 COUI Button + coui-icons 返回图标。
+        Button(
+            modifier = Modifier.size(48.dp),
+            onClick = onBack,
+            dark = dark,
+            style = CouiButtonStyle.Transparent,
+            contentPadding = PaddingValues(0.dp),
+        ) {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                imageVector = CouiIcons.Filled.Back,
+                contentDescription = backDescription,
+            )
+        }
+    }
+    val barColors = CouiTopAppBarDefaults.colors(
+        titleColor = pageColors.title,
+        dark = dark,
+    )
+    val titleContent: @Composable () -> Unit = {
+        BasicText(
+            text = pageTitle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = LocalCouiTextStyle.current,
+        )
+    }
+
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(pageColors.background)
+            .nestedScroll(behavior.nestedScrollConnection),
+        containerColor = pageColors.background,
+        topBar = {
+            if (isWide) {
+                TopAppBar(
+                    title = titleContent,
+                    navigationIcon = navigationIcon,
+                    dark = dark,
+                    colors = barColors,
+                )
+            } else {
+                LargeTopAppBar(
+                    title = titleContent,
+                    navigationIcon = navigationIcon,
+                    scrollBehavior = behavior,
+                    dark = dark,
+                    colors = barColors,
+                )
+            }
+        },
+    ) { innerPadding ->
+        val contentPadding = remember(behavior, innerPadding, density, isWide) {
+            if (isWide) innerPadding else behavior.state.contentPadding(innerPadding, density)
+        }
+        WidePageContent { sidePadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .couiVerticalScroll(scrollState)
+                    .padding(contentPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .padding(horizontal = sidePadding)
+                    .padding(bottom = 24.dp),
+            ) {
+                Group(
+                    title = groupTitle,
+                    colors = pageColors,
+                ) {
+                    Item(
+                        title = {
+                            Text(
+                                text = enabledTitle,
+                                kind = CouiTextKind.ItemTitle,
+                                color = etaColors.onSurface,
+                            )
+                        },
+                        trailing = {
+                            Switch(
+                                checked = titleSettings.enabled,
+                                onCheckedChange = onToggleEnabled,
+                                dark = dark,
+                            )
+                        },
+                        dark = dark,
+                    )
+                    Divider()
+                    Item(
+                        modifier = Modifier.couiMenuAnchor(modelAnchor),
+                        title = {
+                            Text(
+                                text = modelTitle,
+                                kind = CouiTextKind.ItemTitle,
+                                color = if (titleSettings.enabled) etaColors.onSurface else etaColors.disabledOnSurface,
+                            )
+                        },
+                        summary = {
+                            Text(
+                                text = modelSummary,
+                                kind = CouiTextKind.ItemSummary,
+                                color = if (titleSettings.enabled) {
+                                    etaColors.onSurfaceVariantSummary
+                                } else {
+                                    etaColors.disabledOnSurface
+                                },
+                            )
+                        },
+                        trailing = {
+                            EtaIcon(
+                                imageVector = EtaIcons.ChevronForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = if (titleSettings.enabled) pageColors.summary else pageColors.disabled,
+                            )
+                        },
+                        onClick = { modelAnchor.open { modelMenuExpanded = true } },
+                        enabled = titleSettings.enabled,
+                        dark = dark,
+                    )
+                    Divider()
+                    if (effortOptions.size > 1) {
+                        val currentEffortLabel = effortLabels.getOrElse(selectedEffortIndex) { "" }
+                        Item(
+                            modifier = Modifier.couiMenuAnchor(effortAnchor),
+                            title = {
+                                Text(
+                                    text = effortTitle,
+                                    kind = CouiTextKind.ItemTitle,
+                                    color = if (titleSettings.enabled) etaColors.onSurface else etaColors.disabledOnSurface,
+                                )
+                            },
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = currentEffortLabel,
+                                        kind = CouiTextKind.ItemValue,
+                                        color = if (titleSettings.enabled) {
+                                            etaColors.onSurfaceVariantSummary
+                                        } else {
+                                            etaColors.disabledOnSurface
+                                        },
+                                    )
+                                    EtaIcon(
+                                        imageVector = EtaIcons.ExpandList,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .padding(start = 4.dp)
+                                            .size(18.dp),
+                                        tint = if (titleSettings.enabled) pageColors.summary else pageColors.disabled,
+                                    )
+                                }
+                            },
+                            onClick = { effortAnchor.open { effortMenuExpanded = true } },
+                            enabled = titleSettings.enabled,
+                            dark = dark,
+                        )
+                    } else {
+                        Item(
+                            title = {
+                                Text(
+                                    text = effortTitle,
+                                    kind = CouiTextKind.ItemTitle,
+                                    color = etaColors.disabledOnSurface,
+                                )
+                            },
+                            summary = {
+                                Text(
+                                    text = unsupportedSummary,
+                                    kind = CouiTextKind.ItemSummary,
+                                    color = etaColors.disabledOnSurface,
+                                )
+                            },
+                            enabled = false,
+                            dark = dark,
+                        )
+                    }
+                }
+                Footer(
+                    text = noteText,
+                    color = etaColors.onSurfaceVariantSummary,
+                )
+            }
+        }
+    }
+
+    EtaMenu(
+        expanded = modelMenuExpanded && titleSettings.enabled,
+        onDismissRequest = { modelMenuExpanded = false },
+        items = modelMenuItems,
+        onItemClick = { item ->
+            modelMenuExpanded = false
+            onSelectModel(item.value)
+        },
+        anchor = modelAnchor,
+        headerText = modelTitle,
+    )
+    if (effortOptions.size > 1) {
+        EtaMenu(
+            expanded = effortMenuExpanded && titleSettings.enabled,
+            onDismissRequest = { effortMenuExpanded = false },
+            items = effortMenuItems,
+            onItemClick = { item ->
+                effortMenuExpanded = false
+                onEffortChange(item.value)
+            },
+            anchor = effortAnchor,
+            headerText = effortTitle,
+        )
     }
 }

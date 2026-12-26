@@ -76,34 +76,26 @@ import io.github.qilaiwing.eta.data.provider.effectiveProtocol
 import io.github.qilaiwing.eta.data.provider.hasModelProtocolOverrides
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import io.github.qilaiwing.eta.ui.components.DialogActions
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
+import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import io.github.qilaiwing.eta.ui.navigation.NewProviderType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.CollapseList
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Sort1
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 // 顶部 header_controls (index 0) 与 primary_title (index 1) 在排序期间始终常驻，保证首行索引稳定。
 private const val REORDER_FIRST_ITEM_INDEX = 2
@@ -375,7 +367,7 @@ internal fun ModelProviderListScreen(
         actions = {
             if (showReorderButton) {
                 TopBarActionButton(
-                    icon = if (reordering) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Sort1,
+                    icon = if (reordering) EtaIcons.Ok else EtaIcons.Sort1,
                     contentDescription = stringResource(
                         if (reordering) R.string.provider_i18n_reorder_done else R.string.provider_i18n_reorder,
                     ),
@@ -393,57 +385,30 @@ internal fun ModelProviderListScreen(
                     fadeOut(reorderFade()),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    InputField(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        onSearch = {},
-                        expanded = false,
-                        onExpandedChange = {},
-                        label = stringResource(R.string.ui_search_provider_74e049),
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
                             .padding(top = 8.dp, bottom = 4.dp),
-                    )
+                    ) {
+                        SettingsTextField(
+                            label = stringResource(R.string.ui_search_provider_74e049),
+                            value = searchQuery,
+                            inputTransformation = null,
+                            onChange = { searchQuery = it },
+                        )
+                    }
                     ProviderSection(title = stringResource(R.string.ui_add_new_provider_74df54)) {
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.provider_i18n_add_custom),
                             summary = stringResource(R.string.provider_i18n_add_custom_summary),
-                            startAction = {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(end = 8.dp)
-                                        .size(24.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(22.dp),
-                                        tint = MiuixTheme.colorScheme.primary,
-                                    )
-                                }
-                            },
+                            icon = EtaIcons.Add,
                             onClick = { onNavigate(AppRoute.ModelProviderNew(NewProviderType.Custom)) },
                         )
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.catalog_i18n_title),
                             summary = stringResource(R.string.catalog_i18n_entry_summary),
-                            startAction = {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(end = 8.dp)
-                                        .size(24.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.GlobalVpn),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(22.dp),
-                                        tint = MiuixTheme.colorScheme.primary,
-                                    )
-                                }
-                            },
+                            icon = EtaIcons.GlobalVpn,
                             onClick = { onNavigate(AppRoute.CommunityCatalog) },
                         )
                     }
@@ -460,14 +425,14 @@ internal fun ModelProviderListScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        EtaText(
                             text = if (providers.isEmpty()) {
                                 stringResource(R.string.provider_empty)
                             } else {
                                 stringResource(R.string.provider_no_matches)
                             },
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = EtaTheme.textStyles.body2,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -491,7 +456,12 @@ internal fun ModelProviderListScreen(
                     transitionSpec = { fadeIn(reorderFade(delayMillis = 40)) togetherWith fadeOut(reorderFade()) },
                     label = "provider_primary_title",
                 ) { text ->
-                    SmallTitle(text = text)
+                    EtaText(
+                        text = text,
+                        style = EtaTheme.textStyles.subtitle,
+                        color = EtaTheme.colors.onSurface,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
                 }
             }
             itemsIndexed(
@@ -651,21 +621,16 @@ internal fun ModelProviderListScreen(
         }
     }
 
-    GlassDialog(
-        show = providerToDelete != null,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaConfirmDialog(
+        visible = providerToDelete != null,
         title = stringResource(R.string.ui_remove_provider_9f848f),
-        summary = stringResource(R.string.provider_delete_summary, activeDeleteName),
+        message = stringResource(R.string.provider_delete_summary, activeDeleteName),
+        confirmText = stringResource(R.string.ui_delete_3755f5),
+        cancelText = stringResource(R.string.action_cancel),
+        destructive = true,
+        onConfirm = onConfirmDelete,
         onDismissRequest = { providerToDelete = null },
-        onDismissFinished = { if (providerToDelete == null) retainedProviderToDelete = null },
-    ) {
-        DialogActions(
-            confirmText = stringResource(R.string.ui_delete_3755f5),
-            destructive = true,
-            onCancel = { providerToDelete = null },
-            onConfirm = onConfirmDelete,
-        )
-    }
+    )
 }
 
 @Composable
@@ -684,7 +649,7 @@ private fun CollapsibleSectionHeader(
         ),
         label = "disabled_providers_chevron",
     )
-    val labelColor = MiuixTheme.colorScheme.onBackgroundVariant
+    val labelColor = EtaTheme.colors.onBackgroundVariant
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -703,15 +668,15 @@ private fun CollapsibleSectionHeader(
             .padding(horizontal = 28.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        EtaText(
             text = text,
-            style = MiuixTheme.textStyles.subtitle,
+            style = EtaTheme.textStyles.subtitle,
             color = labelColor,
         )
         if (collapsible) {
             Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+            EtaIcon(
+                imageVector = EtaIcons.ExpandList,
                 contentDescription = stringResource(
                     if (expanded) R.string.ui_misc_collapse_description else R.string.ui_misc_expand_description,
                 ),
@@ -751,7 +716,7 @@ private fun ProviderRow(
     ).joinToString(" · ")
     val dragDescription = stringResource(R.string.provider_i18n_drag_handle)
 
-    BasicComponent(
+    Item(
         modifier = Modifier
             .fillMaxWidth()
             .then(
@@ -762,8 +727,57 @@ private fun ProviderRow(
                 },
             )
             .graphicsLayer { alpha = opacity },
-        startAction = { ProviderIcon(provider) },
-        endActions = {
+        icon = { ProviderIcon(provider) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EtaText(
+                    text = displayName,
+                    fontSize = EtaTheme.textStyles.headline1.fontSize,
+                    fontWeight = FontWeight.Medium,
+                    color = if (!reordering && isSelected) EtaTheme.colors.primary else EtaTheme.colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                AnimatedVisibility(
+                    visible = !reordering && isSelected,
+                    enter = expandHorizontally(reorderMotion()) + fadeIn(reorderFade(delayMillis = 40)),
+                    exit = shrinkHorizontally(reorderMotion()) + fadeOut(reorderFade()),
+                ) {
+                    Row {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        TagChip(text = stringResource(R.string.ui_current_25e74d), tone = TagChipTone.Emphasized)
+                    }
+                }
+            }
+        },
+        summary = {
+            Column {
+                AnimatedVisibility(
+                    visible = !reordering,
+                    enter = expandVertically(reorderMotion(), expandFrom = Alignment.Top) + fadeIn(reorderFade(delayMillis = 40)),
+                    exit = shrinkVertically(reorderMotion(), shrinkTowards = Alignment.Top) + fadeOut(reorderFade()),
+                ) {
+                    EtaText(
+                        text = provider.baseUrl,
+                        style = EtaTheme.textStyles.body2,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                EtaText(
+                    text = if (reordering) protocolLabel else fullSubtitle,
+                    style = EtaTheme.textStyles.footnote1,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = if (reordering) 2.dp else 4.dp),
+                )
+            }
+        },
+        trailing = {
             AnimatedContent(
                 targetState = reordering,
                 transitionSpec = {
@@ -774,27 +788,27 @@ private fun ProviderRow(
             ) { isReorder ->
                 if (isReorder) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onMoveUp, enabled = canMoveUp) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.CollapseList),
+                        EtaIconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                            EtaIcon(
+                                imageVector = EtaIcons.CollapseList,
                                 contentDescription = stringResource(R.string.provider_i18n_move_up),
                                 modifier = Modifier.size(20.dp),
                                 tint = if (canMoveUp) {
-                                    MiuixTheme.colorScheme.onSurfaceVariantActions
+                                    EtaTheme.colors.onSurfaceVariantActions
                                 } else {
-                                    MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                                    EtaTheme.colors.disabledOnSecondaryVariant
                                 },
                             )
                         }
-                        IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+                        EtaIconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                            EtaIcon(
+                                imageVector = EtaIcons.ExpandList,
                                 contentDescription = stringResource(R.string.provider_i18n_move_down),
                                 modifier = Modifier.size(20.dp),
                                 tint = if (canMoveDown) {
-                                    MiuixTheme.colorScheme.onSurfaceVariantActions
+                                    EtaTheme.colors.onSurfaceVariantActions
                                 } else {
-                                    MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                                    EtaTheme.colors.disabledOnSecondaryVariant
                                 },
                             )
                         }
@@ -804,68 +818,27 @@ private fun ProviderRow(
                                 .semantics { contentDescription = dragDescription },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ListView),
+                            EtaIcon(
+                                imageVector = EtaIcons.ListView,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
-                                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                tint = EtaTheme.colors.onSurfaceVariantActions,
                             )
                         }
                     }
                 } else {
-                    Checkbox(
-                        state = ToggleableState(isSelected),
-                        onClick = if (provider.isEnabled) onSelect else null,
+                    EtaCheckbox(
+                        checked = isSelected,
+                        onCheckedChange = if (provider.isEnabled) {
+                            { onSelect() }
+                        } else {
+                            null
+                        },
                         enabled = provider.isEnabled,
                     )
                 }
             }
         },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = displayName,
-                fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                fontWeight = FontWeight.Medium,
-                color = if (!reordering && isSelected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            AnimatedVisibility(
-                visible = !reordering && isSelected,
-                enter = expandHorizontally(reorderMotion()) + fadeIn(reorderFade(delayMillis = 40)),
-                exit = shrinkHorizontally(reorderMotion()) + fadeOut(reorderFade()),
-            ) {
-                Row {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    TagChip(text = stringResource(R.string.ui_current_25e74d), tone = TagChipTone.Emphasized)
-                }
-            }
-        }
-        AnimatedVisibility(
-            visible = !reordering,
-            enter = expandVertically(reorderMotion(), expandFrom = Alignment.Top) + fadeIn(reorderFade(delayMillis = 40)),
-            exit = shrinkVertically(reorderMotion(), shrinkTowards = Alignment.Top) + fadeOut(reorderFade()),
-        ) {
-            Text(
-                text = provider.baseUrl,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        Text(
-            text = if (reordering) protocolLabel else fullSubtitle,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = if (reordering) 2.dp else 4.dp),
-        )
-    }
+        dark = CouiTheme.isDark,
+    )
 }

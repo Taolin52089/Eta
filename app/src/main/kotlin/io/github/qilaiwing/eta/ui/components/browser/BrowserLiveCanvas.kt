@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -83,14 +84,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.glassPress
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 统一活体浏览器画面承接组件：
@@ -115,7 +112,7 @@ internal fun BrowserLiveCanvas(
     val context = LocalContext.current
     val density = LocalDensity.current
     val liveFrame by session.liveFrames.collectAsStateWithLifecycle()
-    val accent = MiuixTheme.colorScheme.primary
+    val accent = EtaTheme.colors.primary
     val shape = RoundedCornerShape(cornerRadius)
     var liveSurfaceReady by remember(session) { mutableStateOf(false) }
     var liveSurfaceUnavailable by remember(session) { mutableStateOf(false) }
@@ -286,14 +283,14 @@ internal fun BrowserLiveCanvas(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(viewportHeightDp)
-                        .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                        .background(EtaTheme.colors.surfaceContainerHigh),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.GlobalVpn),
+                    EtaIcon(
+                        imageVector = EtaIcons.GlobalVpn,
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
-                        tint = MiuixTheme.colorScheme.outline,
+                        tint = EtaTheme.colors.outline,
                     )
                 }
             }
@@ -384,7 +381,7 @@ internal fun BrowserMicroLens(
     modifier: Modifier = Modifier,
 ) {
     val liveFrame by session.liveFrames.collectAsStateWithLifecycle()
-    val accent = MiuixTheme.colorScheme.primary
+    val accent = EtaTheme.colors.primary
     val pulse = remember { Animatable(0f) }
 
     LaunchedEffect(session, snapshot.available, snapshot.url, snapshot.lastAgentToolCallId, snapshot.isAgentActive) {
@@ -412,7 +409,7 @@ internal fun BrowserMicroLens(
     )
     val shape = RoundedCornerShape(if (isDesktop) 5.dp else 6.dp)
     val borderColor = lerpColor(
-        MiuixTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+        EtaTheme.colors.onSurface.copy(alpha = 0.14f),
         accent.copy(alpha = 0.85f),
         pulse.value,
     )
@@ -426,7 +423,7 @@ internal fun BrowserMicroLens(
                 scaleY = scale
             }
             .clip(shape)
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(EtaTheme.colors.surfaceContainerHigh)
             .border(width = 0.8.dp, color = borderColor, shape = shape),
         contentAlignment = Alignment.Center,
     ) {
@@ -440,11 +437,11 @@ internal fun BrowserMicroLens(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.GlobalVpn),
+            EtaIcon(
+                imageVector = EtaIcons.GlobalVpn,
                 contentDescription = null,
                 modifier = Modifier.size(11.dp),
-                tint = if (snapshot.isAgentActive) accent else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                tint = if (snapshot.isAgentActive) accent else EtaTheme.colors.onSurfaceVariantSummary,
             )
         }
 
@@ -821,17 +818,17 @@ private fun BrowserViewportChromeOverlay(
             ) {
                 Box(
                     modifier = Modifier
-                        .squircleSurface(
-                            color = MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f),
+                        .etaSurface(
+                            color = EtaTheme.colors.surfaceContainerHighest.copy(alpha = 0.92f),
                             cornerRadius = 12.dp,
                         )
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = pointerTag,
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = EtaTheme.textStyles.footnote2,
                         fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = EtaTheme.colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -851,11 +848,11 @@ internal fun BrowserPendingDialogBanner(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .squircleSurface(
+            .etaSurface(
                 color = colors.primary.copy(alpha = 0.10f),
                 cornerRadius = 12.dp,
             )
@@ -864,16 +861,16 @@ internal fun BrowserPendingDialogBanner(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.browser_stage_dialog_title),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primary,
                 maxLines = 1,
             )
-            Text(
+            EtaText(
                 text = dialog.message.ifBlank { dialog.kind },
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = colors.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -901,7 +898,7 @@ internal fun BrowserStageActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val bg = when {
         highlighted -> colors.primary.copy(alpha = if (isDark) 0.22f else 0.12f)
@@ -913,8 +910,7 @@ internal fun BrowserStageActionPill(
     Box(
         modifier = modifier
             .height(28.dp)
-            .glassPress(interactionSource)
-            .squircleSurface(color = bg, cornerRadius = 14.dp)
+            .etaSurface(color = bg, cornerRadius = 14.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -923,7 +919,7 @@ internal fun BrowserStageActionPill(
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,

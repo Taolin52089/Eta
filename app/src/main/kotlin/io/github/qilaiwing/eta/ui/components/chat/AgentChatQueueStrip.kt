@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,18 +39,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.model.QueuedMessageUi
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Rocket
-import top.yukonga.miuix.kmp.icon.symbol.Send
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.color
 import io.github.qilaiwing.eta.ui.components.label
 import androidx.compose.runtime.getValue
@@ -92,13 +87,13 @@ internal fun AgentChatQueueStrip(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.surfaceContainer,
+            .etaSurface(
+                color = EtaTheme.colors.surfaceContainer,
                 cornerRadius = QueueContainerCornerRadius,
             )
-            .squircleBorder(
+            .etaBorder(
                 width = 0.5.dp,
-                color = MiuixTheme.colorScheme.outline.copy(alpha = 0.55f),
+                color = EtaTheme.colors.outline.copy(alpha = 0.55f),
                 cornerRadius = QueueContainerCornerRadius,
             ),
     ) {
@@ -125,28 +120,28 @@ internal fun AgentChatQueueStrip(
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(MiuixTheme.colorScheme.primary),
+                        .background(EtaTheme.colors.primary),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                EtaText(
                     text = when {
                         first.immediateInterrupt -> stringResource(R.string.chat_queue_interrupting)
                         hasMultiple -> stringResource(R.string.chat_queue_status_count, queuedMessages.size)
                         else -> stringResource(R.string.chat_queue_status)
                     },
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.primary,
+                    color = EtaTheme.colors.primary,
                 )
                 if (hasMultiple) {
                     Spacer(modifier = Modifier.width(2.dp))
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+                    EtaIcon(
+                        imageVector = EtaIcons.ExpandList,
                         contentDescription = null,
                         modifier = Modifier
                             .size(14.dp)
                             .rotate(chevronRotation),
-                        tint = MiuixTheme.colorScheme.primary,
+                        tint = EtaTheme.colors.primary,
                     )
                 }
             }
@@ -187,7 +182,7 @@ internal fun AgentChatQueueStrip(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
                             .height(0.5.dp)
-                            .background(MiuixTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                            .background(EtaTheme.colors.outline.copy(alpha = 0.25f)),
                     )
                     Row(
                         modifier = Modifier
@@ -195,11 +190,11 @@ internal fun AgentChatQueueStrip(
                             .padding(start = 14.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
+                        EtaText(
                             text = "${index + 1}",
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = EtaTheme.textStyles.footnote2,
                             fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         QueuedMessagePreviewText(
@@ -242,20 +237,20 @@ private fun QueuedMessagePreviewText(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start,
     ) {
-        Text(
+        EtaText(
             text = displayText,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
         if (singleLine.isNotEmpty() && attachmentCount > 0) {
             Spacer(modifier = Modifier.width(4.dp))
-            Text(
+            EtaText(
                 text = "+$attachmentCount",
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
         }
     }
@@ -270,29 +265,29 @@ private fun QueuedMessageItemActions(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (!item.immediateInterrupt) {
-            IconButton(
+            EtaIconButton(
                 onClick = onSteer,
                 minWidth = QueueActionSize,
                 minHeight = QueueActionSize,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(if (isStreaming) MiuixIcons.Symbol.Rocket else MiuixIcons.Symbol.Send),
+                EtaIcon(
+                    imageVector = (if (isStreaming) EtaIcons.Rocket else EtaIcons.Send),
                     contentDescription = stringResource(R.string.chat_queue_steer_now),
                     modifier = Modifier.size(15.dp),
-                    tint = MiuixTheme.colorScheme.primary,
+                    tint = EtaTheme.colors.primary,
                 )
             }
         }
-        IconButton(
+        EtaIconButton(
             onClick = onRemove,
             minWidth = QueueActionSize,
             minHeight = QueueActionSize,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+            EtaIcon(
+                imageVector = EtaIcons.Close1,
                 contentDescription = stringResource(R.string.chat_queue_remove),
                 modifier = Modifier.size(14.dp),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                tint = EtaTheme.colors.onSurfaceVariantActions,
             )
         }
     }

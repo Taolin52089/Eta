@@ -7,9 +7,9 @@ import io.github.qilaiwing.eta.data.model.SpeechCredentialField
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.provider.ResolvedTtsModel
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 
 @Composable
 internal fun GeminiConnectionSection(store: SpeechSettingsStore) {
@@ -90,11 +90,10 @@ internal fun SpeechDeliveryFields(store: SpeechSettingsStore, resolved: Resolved
         val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
             .plus(currentSpeed).distinct().sorted()
         val items = speeds.map { "$it×" }
-        GlassDropdownPreference(
+        EtaDropdownPreference(
             title = stringResource(R.string.speech_speed),
-            items = items,
+            items = items.map { label -> EtaDropdownItem(text = label) },
             selectedIndex = speeds.indexOf(currentSpeed),
-            backdrop = currentGlassOverlayBackdrop(),
             onSelectedIndexChange = { index ->
                 speeds.getOrNull(index)?.let { speed ->
                     when (settings.tts) {
@@ -139,7 +138,7 @@ internal fun SpeechDeliveryFields(store: SpeechSettingsStore, resolved: Resolved
         val onToggle: (Boolean) -> Unit = { checked ->
             store.edit(settings.copy(deepseekTts = config.copy(filterMarkdown = checked)))
         }
-        SwitchPreference(
+        EtaSwitchItem(
             title = stringResource(R.string.speech_filter_markdown),
             checked = config.filterMarkdown,
             onCheckedChange = onToggle,

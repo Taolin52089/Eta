@@ -44,6 +44,13 @@ import io.github.qilaiwing.eta.ui.screens.settings.AppearanceSettingsScreen
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import io.github.qilaiwing.eta.ui.components.chat.ChatMessageItem
 import io.github.qilaiwing.eta.ui.layout.TopBarBackdropLayout
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.navigation.rememberAppBackStack
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.entryProvider
+import com.itos.coui.navigation3.CouiBackPreset
+import com.itos.coui.navigation3.PredictiveBackNavDisplay
 import io.github.qilaiwing.eta.ui.model.AgentToolsUiState
 import io.github.qilaiwing.eta.ui.model.SystemNoticeCode
 import io.github.qilaiwing.eta.ui.model.SystemNoticeMessageUi
@@ -69,14 +76,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowLooper
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.nav.core.NavBackStack
-import top.yukonga.miuix.kmp.nav.core.NavDisplay
-import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -136,12 +137,12 @@ class GlassComponentsTest {
                     provideGlassHost = true,
                 ) {
                     Column {
-                        GlassSpinnerPreference(
+                        EtaSpinnerPreference(
                             title = "运行方式",
                             items = listOf(
-                                DropdownItem(text = "PRoot", summary = "无需 Root", enabled = true),
-                                DropdownItem(text = "Chroot", summary = "需要 Root", enabled = false),
-                                DropdownItem(text = "Direct", summary = "原生终端", enabled = true),
+                                EtaDropdownItem(text = "PRoot", summary = "无需 Root", enabled = true),
+                                EtaDropdownItem(text = "Chroot", summary = "需要 Root", enabled = false),
+                                EtaDropdownItem(text = "Direct", summary = "原生终端", enabled = true),
                             ),
                             selectedIndex = selectedIndex,
                             onSelectedIndexChange = { selectedIndex = it },
@@ -190,12 +191,12 @@ class GlassComponentsTest {
         try {
             mount(activity, scope, recomposer) {
                 AgentAppTheme(appearance = AppearanceSettings()) {
-                    Scaffold {
-                        GlassSpinnerPreference(
+                    Box {
+                        EtaSpinnerPreference(
                             title = "音色",
                             items = listOf(
-                                DropdownItem(text = "Cherry", summary = "清澈女声"),
-                                DropdownItem(text = "Ethan", summary = "沉稳男声"),
+                                EtaDropdownItem(text = "Cherry", summary = "清澈女声"),
+                                EtaDropdownItem(text = "Ethan", summary = "沉稳男声"),
                             ),
                             selectedIndex = selectedIndex,
                             onSelectedIndexChange = { selectedIndex = it },
@@ -236,7 +237,7 @@ class GlassComponentsTest {
             mount(activity, scope, recomposer) {
                 AgentAppTheme(appearance = AppearanceSettings()) {
                     TopBarActionButton(
-                        icon = MiuixIcons.Symbol.Refresh,
+                        icon = EtaIcons.Refresh,
                         contentDescription = "刷新",
                         enabled = enabled,
                         onClick = { clickCount++ },
@@ -339,21 +340,23 @@ class GlassComponentsTest {
                     appearance = appearance,
                     provideGlassHost = true,
                 ) {
-                    val backStack = rememberNavBackStack<AppRoute>(
+                    val backStack = rememberAppBackStack(
                         AppRoute.Home,
                         AppRoute.AppearanceSettings,
                     )
-                    NavDisplay(
-                        backStack = backStack,
-                        onBack = {},
-                    ) {
+                    val provider = entryProvider<AppRoute> {
                         entry<AppRoute.Home> {
-                            Text("Home")
+                            EtaText("Home")
                         }
                         entry<AppRoute.AppearanceSettings> {
                             AppearanceSettingsScreen(onBack = {})
                         }
                     }
+                    PredictiveBackNavDisplay(
+                        entries = backStack.map(provider),
+                        preset = CouiBackPreset.AOSP,
+                        onBack = {},
+                    )
                 }
             }
             pumpFrames(activity, frameClock)
@@ -519,7 +522,7 @@ class GlassComponentsTest {
         val recomposer = Recomposer(scope.coroutineContext)
 
         var galleryPreviewer: ChatImagePreviewer? = null
-        lateinit var backStack: NavBackStack
+        lateinit var backStack: NavBackStack<AppRoute>
 
         try {
             mount(activity, scope, recomposer) {
@@ -527,10 +530,19 @@ class GlassComponentsTest {
                     appearance = AppearanceSettings(),
                     provideGlassHost = true,
                 ) {
-                    backStack = rememberNavBackStack<AppRoute>(
+                    backStack = rememberAppBackStack(
                         AppRoute.Home,
                         AppRoute.ImageGenGallery,
                     )
+                    val provider = entryProvider<AppRoute> {
+                        entry<AppRoute.Home> {
+                            EtaText("Home")
+                        }
+                        entry<AppRoute.ImageGenGallery> {
+                            galleryPreviewer = LocalChatImagePreviewer.current
+                            EtaText("Gallery")
+                        }
+                    }
                     ChatImagePreviewHost {
                         val hostPreviewer = LocalChatImagePreviewer.current
                         val activeRoute = backStack.lastOrNull()
@@ -539,18 +551,11 @@ class GlassComponentsTest {
                                 hostPreviewer.closeImmediately()
                             }
                         }
-                        NavDisplay(
-                            backStack = backStack,
+                        PredictiveBackNavDisplay(
+                            entries = backStack.map(provider),
+                            preset = CouiBackPreset.AOSP,
                             onBack = {},
-                        ) {
-                            entry<AppRoute.Home> {
-                                Text("Home")
-                            }
-                            entry<AppRoute.ImageGenGallery> {
-                                galleryPreviewer = LocalChatImagePreviewer.current
-                                Text("Gallery")
-                            }
-                        }
+                        )
                     }
                 }
             }
@@ -667,7 +672,7 @@ class GlassComponentsTest {
     }
 
     private fun findClickableNodeByText(activity: ComponentActivity, text: String): SemanticsNode? =
-        collectSemanticsNodes(activity.window.decorView).firstOrNull { node ->
+        collectAllSemanticsNodes(activity).firstOrNull { node ->
             node.config.contains(SemanticsActions.OnClick) &&
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
         }
@@ -680,10 +685,21 @@ class GlassComponentsTest {
     }
 
     private fun collectAllTexts(activity: ComponentActivity): List<String> =
-        collectSemanticsNodes(activity.window.decorView).flatMap { node ->
+        collectAllSemanticsNodes(activity).flatMap { node ->
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
                 node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         }
+
+    /** COUI/Eta 浮层运行在独立 Popup/Dialog 窗口，跨 WindowManager 根视图收集语义节点。 */
+    private fun collectAllSemanticsNodes(activity: ComponentActivity): List<SemanticsNode> {
+        val result = mutableListOf<SemanticsNode>()
+        val wmg = Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null)
+        @Suppress("UNCHECKED_CAST")
+        val views = wmg.javaClass.getDeclaredField("mViews").apply { isAccessible = true }.get(wmg) as List<*>
+        val roots = views.filterIsInstance<View>() + activity.window.decorView
+        roots.distinct().forEach { result += collectSemanticsNodes(it) }
+        return result
+    }
 
     private fun pumpFrames(activity: ComponentActivity, frameClock: BroadcastFrameClock) {
         val looper = shadowOf(Looper.getMainLooper())
@@ -745,3 +761,4 @@ class GlassComponentsTest {
         return result
     }
 }
+

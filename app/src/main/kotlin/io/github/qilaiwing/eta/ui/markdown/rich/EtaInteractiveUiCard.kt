@@ -48,9 +48,9 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 声明式交互表单卡片（`eta-ui` 围栏块）。
@@ -118,9 +118,9 @@ internal fun EtaInteractiveUiCard(
         if (!spec.title.isNullOrBlank() || !spec.description.isNullOrBlank()) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (!spec.title.isNullOrBlank()) {
-                    Text(
+                    EtaText(
                         text = spec.title,
-                        style = MiuixTheme.textStyles.footnote1.copy(
+                        style = EtaTheme.textStyles.footnote1.copy(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -130,9 +130,9 @@ internal fun EtaInteractiveUiCard(
                     )
                 }
                 if (!spec.description.isNullOrBlank()) {
-                    Text(
+                    EtaText(
                         text = spec.description,
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
                         ),
@@ -154,10 +154,10 @@ internal fun EtaInteractiveUiCard(
         }
 
         if (missingRequired) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.rich_ui_required_hint),
-                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
-                color = MiuixTheme.colorScheme.error,
+                style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+                color = EtaTheme.colors.error,
             )
         }
 
@@ -170,9 +170,9 @@ internal fun EtaInteractiveUiCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.rich_ui_reset),
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     ),
@@ -191,9 +191,9 @@ internal fun EtaInteractiveUiCard(
                 if (host != null) {
                     val summary = RichInteractionFormatter.formatFormSubmission(spec, answers)
                     val canSubmit = !missingRequired && summary.isNotBlank()
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.rich_ui_fill_input),
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -207,9 +207,9 @@ internal fun EtaInteractiveUiCard(
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                     )
 
-                    Text(
+                    EtaText(
                         text = submitLabel,
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -260,10 +260,10 @@ private fun SubmittedFormCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            EtaText(
                 text = spec.title?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.rich_ui_submitted_badge),
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -273,20 +273,20 @@ private fun SubmittedFormCard(
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
+            EtaText(
                 text = stringResource(R.string.rich_ui_submitted_badge),
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MiuixTheme.colorScheme.primary,
+                color = EtaTheme.colors.primary,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    .background(EtaTheme.colors.primary.copy(alpha = 0.12f))
                     .border(
                         width = 0.5.dp,
-                        color = MiuixTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        color = EtaTheme.colors.primary.copy(alpha = 0.25f),
                         shape = CircleShape,
                     )
                     .padding(horizontal = 8.dp, vertical = 3.dp),
@@ -294,9 +294,9 @@ private fun SubmittedFormCard(
         }
 
         if (summary.isNotBlank()) {
-            Text(
+            EtaText(
                 text = summary,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
                 ),
@@ -306,9 +306,9 @@ private fun SubmittedFormCard(
             )
         }
 
-        Text(
+        EtaText(
             text = stringResource(R.string.rich_ui_reedit),
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -332,9 +332,9 @@ private fun ControlSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            EtaText(
                 text = control.label,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
@@ -343,21 +343,21 @@ private fun ControlSection(
             )
             if (control.required) {
                 Spacer(modifier = Modifier.width(3.dp))
-                Text(
+                EtaText(
                     text = "*",
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    color = MiuixTheme.colorScheme.error,
+                    color = EtaTheme.colors.error,
                 )
             }
             when (control.kind) {
                 UiControlKind.Checkbox -> if (selected.isNotEmpty()) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.rich_ui_selected_count, selected.size),
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                         color = style.secondaryColor,
                         maxLines = 1,
                     )
@@ -367,9 +367,9 @@ private fun ControlSection(
         }
 
         if (!control.description.isNullOrBlank()) {
-            Text(
+            EtaText(
                 text = control.description,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 11.5.sp,
                     lineHeight = 16.sp,
                 ),
@@ -432,7 +432,7 @@ private fun LinkActionRow(
     val uriHandler = LocalUriHandler.current
     val targetUrl = control.url ?: return
     val actionLabel = control.buttonText ?: stringResource(R.string.link_confirm_open_app)
-    val accent = MiuixTheme.colorScheme.primary
+    val accent = EtaTheme.colors.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -444,9 +444,9 @@ private fun LinkActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
+        EtaText(
             text = actionLabel,
-            style = MiuixTheme.textStyles.footnote1.copy(
+            style = EtaTheme.textStyles.footnote1.copy(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
@@ -455,15 +455,15 @@ private fun LinkActionRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(
+        EtaText(
             text = targetUrl,
-            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+            style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
             color = style.secondaryColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1.4f),
         )
-        Icon(
+        EtaIcon(
             imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
             contentDescription = null,
             tint = accent,
@@ -493,7 +493,7 @@ private fun OptionList(
                     .border(
                         width = 0.5.dp,
                         color = if (checked) {
-                            MiuixTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            EtaTheme.colors.primary.copy(alpha = 0.45f)
                         } else {
                             style.subtleBorderColor
                         },
@@ -506,9 +506,9 @@ private fun OptionList(
                 SelectionIndicator(checked = checked, multiSelect = multiSelect, style = style)
                 Spacer(modifier = Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = option.label,
-                        style = MiuixTheme.textStyles.footnote1.copy(
+                        style = EtaTheme.textStyles.footnote1.copy(
                             fontSize = 12.5.sp,
                             fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
                         ),
@@ -517,9 +517,9 @@ private fun OptionList(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (!option.description.isNullOrBlank()) {
-                        Text(
+                        EtaText(
                             text = option.description,
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp,
                             ),
@@ -541,7 +541,7 @@ private fun SelectionIndicator(
     multiSelect: Boolean,
     style: MarkdownStyle,
 ) {
-    val accent = MiuixTheme.colorScheme.primary
+    val accent = EtaTheme.colors.primary
     val shape = if (multiSelect) RoundedCornerShape(4.dp) else CircleShape
     Box(
         modifier = Modifier
@@ -609,9 +609,9 @@ private fun SegmentedRow(
                     .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                EtaText(
                     text = option.label,
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                     ),
@@ -640,7 +640,7 @@ private fun SliderRow(
     val density = LocalDensity.current
     val trackHeight = with(density) { 5.dp.toPx() }
     val knobRadius = with(density) { 8.dp.toPx() }
-    val activeColor = MiuixTheme.colorScheme.primary
+    val activeColor = EtaTheme.colors.primary
     val trackColor = style.subtleBorderColor
     val knobColor = style.codeBackground
 
@@ -697,9 +697,9 @@ private fun SliderRow(
             drawCircle(color = knobColor, radius = knobRadius * 0.55f, center = Offset(knobX, centerY))
         }
 
-        Text(
+        EtaText(
             text = sliderLabel(current, control),
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -721,7 +721,7 @@ private fun TextInputRow(
     val fieldShape = RoundedCornerShape(10.dp)
     val placeholder = control.placeholder?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.rich_ui_input_placeholder)
-    val textStyle = MiuixTheme.textStyles.body2.copy(
+    val textStyle = EtaTheme.textStyles.body2.copy(
         fontSize = 13.sp,
         lineHeight = 19.sp,
         color = style.textColor,
@@ -731,7 +731,7 @@ private fun TextInputRow(
         value = text,
         onValueChange = onValueChange,
         textStyle = textStyle,
-        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+        cursorBrush = SolidColor(EtaTheme.colors.primary),
         singleLine = !control.multiline,
         modifier = Modifier
             .fillMaxWidth()
@@ -742,7 +742,7 @@ private fun TextInputRow(
             .padding(horizontal = 11.dp, vertical = 9.dp),
         decorationBox = { inner ->
             if (text.isEmpty()) {
-                Text(
+                EtaText(
                     text = placeholder,
                     style = textStyle.copy(color = style.secondaryColor),
                     maxLines = if (control.multiline) 3 else 1,

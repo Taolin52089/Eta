@@ -36,6 +36,8 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import io.github.qilaiwing.eta.ui.coui.LocalEtaColors
 import io.github.qilaiwing.eta.ui.markdown.LocalMarkdownForceLightPalette
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
@@ -69,7 +71,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowLooper
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36], qualifiers = "en-rUS")
@@ -261,7 +262,7 @@ class ChatDisplayD0UiTest {
         var capturedOnPrimary = Color.Unspecified
         val fixture = mountFixture {
             AgentAppTheme(appearance = appearance) {
-                val colors = MiuixTheme.colorScheme
+                val colors = EtaTheme.colors
                 capturedPalette = userBubblePalette(colors)
                 capturedPrimary = colors.primary
                 capturedOnPrimary = colors.onPrimary
@@ -343,11 +344,11 @@ class ChatDisplayD0UiTest {
                 ),
             ) {
                 CompositionLocalProvider(LocalMarkdownForceLightPalette provides true) {
-                    MiuixTheme(colors = assistantBubbleLightColors(MiuixTheme.colorScheme)) {
+                    CompositionLocalProvider(LocalEtaColors provides assistantBubbleLightColors(EtaTheme.colors)) {
                         capturedStyle = rememberMarkdownStyle(MarkdownTone.Answer)
                         capturedPalette = assistantBubblePalette()
-                        capturedBubblePrimary = MiuixTheme.colorScheme.primary
-                        capturedBubbleSurface = MiuixTheme.colorScheme.surface
+                        capturedBubblePrimary = EtaTheme.colors.primary
+                        capturedBubbleSurface = EtaTheme.colors.surface
                     }
                 }
             }

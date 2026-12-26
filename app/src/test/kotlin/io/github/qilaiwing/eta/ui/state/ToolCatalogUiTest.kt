@@ -1,12 +1,5 @@
 package io.github.qilaiwing.eta.ui.state
 
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Annotation
-import top.yukonga.miuix.kmp.icon.symbol.Document
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.Maintenance
-import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
-import top.yukonga.miuix.kmp.icon.symbol.Search
 import io.github.qilaiwing.eta.agent.model.catalog.AgentToolCatalog
 import io.github.qilaiwing.eta.agent.tool.AgentToolCapabilities
 import io.github.qilaiwing.eta.agent.tool.RootRequirement
@@ -14,6 +7,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.overlay.toolDisplayNameResource
 import io.github.qilaiwing.eta.config.Prefs
 import io.github.qilaiwing.eta.ui.components.iconForTool
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.model.projectToolGroups
 import io.github.qilaiwing.eta.ui.model.toolCardRequirement
 import io.github.qilaiwing.eta.ui.screens.mcp.collapseDescriptionPreview
@@ -48,23 +42,23 @@ class ToolCatalogUiTest {
         val cardIds = buildToolsState(RuntimeEnvironment.getApplication()).groups
             .flatMap { it.tools }.map { it.id }
         (runtimeNames + cardIds).distinct().forEach { name ->
-            assertNotEquals(name, MiuixIcons.Symbol.Maintenance, iconForTool(name))
+            assertNotEquals(name, EtaIcons.Maintenance, iconForTool(name))
         }
     }
 
     @Test
     fun hostedSearchNamesAndDynamicMcpNamesUseTheirToolIcons() {
-        assertEquals(MiuixIcons.Symbol.Search, iconForTool("网页搜索"))
+        assertEquals(EtaIcons.Search, iconForTool("网页搜索"))
         assertEquals(iconForTool("网页搜索"), iconForTool("web_search"))
-        assertEquals(MiuixIcons.Symbol.GlobalVpn, iconForTool("browser_use"))
-        assertEquals(MiuixIcons.Symbol.Document, iconForTool("fetch_url"))
-        assertEquals(MiuixIcons.Symbol.MoreConnections, iconForTool("mcp_server_search_012345"))
-        assertEquals(MiuixIcons.Symbol.Maintenance, iconForTool("unknown_tool"))
+        assertEquals(EtaIcons.GlobalVpn, iconForTool("browser_use"))
+        assertEquals(EtaIcons.Document, iconForTool("fetch_url"))
+        assertEquals(EtaIcons.MoreConnections, iconForTool("mcp_server_search_012345"))
+        assertEquals(EtaIcons.Maintenance, iconForTool("unknown_tool"))
     }
 
     @Test
     fun askUserQuestionHasDedicatedIconDisplayNameAndToggleCard() {
-        assertEquals(MiuixIcons.Symbol.Annotation, iconForTool("ask_user_question"))
+        assertEquals(EtaIcons.Annotation, iconForTool("ask_user_question"))
         assertEquals(R.string.tool_ask_user_question, toolDisplayNameResource("ask_user_question"))
         val cards = buildToolsState(RuntimeEnvironment.getApplication()).groups.flatMap { it.tools }
         assertTrue(cards.any { it.id == "ask_user_question" })

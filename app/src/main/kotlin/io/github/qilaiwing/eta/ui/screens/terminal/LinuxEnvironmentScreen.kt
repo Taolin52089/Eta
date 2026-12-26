@@ -1,5 +1,10 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+
 import android.content.Context
 import android.text.format.Formatter
 import androidx.annotation.StringRes
@@ -47,11 +52,7 @@ import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
 
 private enum class InstallTarget {
     BASE,
@@ -280,7 +281,7 @@ internal fun LinuxEnvironmentScreen(
             )
         }
         item(key = "configuration-title") {
-            SmallTitle(stringResource(R.string.linux_environment_configuration))
+            EtaSectionTitle(stringResource(R.string.linux_environment_configuration))
         }
         item(key = "configuration-card") {
             LinuxEnvironmentConfiguration(
@@ -307,26 +308,22 @@ internal fun LinuxEnvironmentScreen(
             )
         }
         item(key = "files-title") {
-            SmallTitle(stringResource(R.string.linux_environment_files))
+            EtaSectionTitle(stringResource(R.string.linux_environment_files))
         }
         item(key = "files-card") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                EtaNavItem(
                     title = stringResource(R.string.capability_workspace),
                     summary = stringResource(R.string.capability_workspace_summary),
                     onClick = { onNavigate(AppRoute.Workspace) },
                 )
                 if (selectedBaseReady) {
-                    ArrowPreference(
+                    EtaNavItem(
                         title = stringResource(R.string.shared_folders_entry_title),
                         summary = stringResource(R.string.linux_environment_shared_folders_summary),
                         onClick = { onNavigate(AppRoute.SharedFolders) },
                     )
-                    ArrowPreference(
+                    EtaNavItem(
                         title = stringResource(R.string.linux_files_entry_title),
                         summary = stringResource(R.string.linux_files_entry_summary),
                         onClick = { onNavigate(AppRoute.LinuxFiles(selectedDistribution.wireName)) },
@@ -337,15 +334,13 @@ internal fun LinuxEnvironmentScreen(
 
         if (selectedToolsReady) {
             item(key = "optional-tools-title") {
-                SmallTitle(stringResource(R.string.ui_optional_tools_3097d6), modifier = Modifier.animateItem())
+                EtaSectionTitle(
+                    stringResource(R.string.ui_optional_tools_3097d6),
+                    modifier = Modifier.animateItem(),
+                )
             }
             item(key = "optional-tools-card") {
-                Card(
-                    modifier = Modifier
-                        .animateItem()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
+                EtaSettingsGroup(modifier = Modifier.animateItem().padding(bottom = 12.dp)) {
                     packageProfileUis.forEach { profileUi ->
                         val ready = profileReady[profileUi.target] == true
                         val summaryRes = if (selectedDistribution == LinuxDistribution.DEBIAN) {
@@ -392,11 +387,11 @@ internal fun LinuxEnvironmentScreen(
                                 }
                             }
                         }
-                        BasicComponent(
+                        EtaInfoItem(
                             title = rowTitle,
                             summary = rowSummary,
-                            endActions = {
-                                TextButton(
+                            trailing = {
+                                EtaTextButton(
                                     text = primaryText,
                                     enabled = primaryEnabled,
                                     minWidth = 0.dp,
@@ -436,11 +431,11 @@ internal fun LinuxEnvironmentScreen(
                             }
                         }
                     }
-                    BasicComponent(
+                    EtaInfoItem(
                         title = stringResource(R.string.ui_apk_analysis_95ad17),
                         summary = apkSummary,
-                        endActions = {
-                            TextButton(
+                        trailing = {
+                            EtaTextButton(
                                 text = apkButtonText,
                                 enabled = apkEnabled,
                                 minWidth = 0.dp,

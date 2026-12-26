@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.voice
+﻿package io.github.qilaiwing.eta.ui.screens.voice
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
@@ -13,10 +13,10 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
 import io.github.qilaiwing.eta.data.provider.SpeechVoiceCatalog
-import io.github.qilaiwing.eta.ui.components.GlassSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
@@ -48,14 +48,14 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
     Column {
         SpeechGroupCard(title = stringResource(R.string.speech_group_voice)) {
             if (presets.isNotEmpty()) {
-                GlassSpinnerPreference(
+                EtaSpinnerPreference(
                     title = stringResource(R.string.speech_voice),
                     items = presets.map { preset ->
-                        DropdownItem(
+                        EtaDropdownItem(
                             text = stringResource(preset.name),
                             summary = preset.summary?.let { stringResource(it) },
                         )
-                    } + DropdownItem(text = customLabel),
+                    } + EtaDropdownItem(text = customLabel),
                     selectedIndex = if (custom) presets.size else presetIndex,
                     onSelectedIndexChange = onSelectIndex,
                 )
@@ -70,7 +70,7 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
                 }
             }
             if (resolved.capabilities.supportsAccountVoices) {
-                ArrowPreference(
+                EtaNavItem(
                     title = stringResource(R.string.speech_account_voices_action),
                     summary = stringResource(R.string.speech_account_voices_summary),
                     onClick = { store.openAccountVoices() },
@@ -105,3 +105,4 @@ private fun voiceNoteText(provider: TtsProvider, modelId: String, voiceGroup: St
     TtsProvider.OPENAI_COMPATIBLE -> stringResource(R.string.speech_openai_voice_note)
     TtsProvider.NONE -> ""
 }
+

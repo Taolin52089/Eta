@@ -24,9 +24,25 @@ Android 标准库兼容使用 [desugar_jdk_libs](https://github.com/google/desug
 
 Eta 使用 [Nimbus JOSE + JWT](https://connect2id.com/products/nimbus-jose-jwt) 校验 OAuth 登录的签名和身份声明。该库由 Connect2id Ltd. 维护，采用 Apache License 2.0；许可全文随 APK 保存在 [`assets/licenses/nimbus-jose-jwt-Apache-2.0.txt`](../app/src/main/assets/licenses/nimbus-jose-jwt-Apache-2.0.txt)。依赖版本以 `gradle/libs.versions.toml` 为准。
 
-## Miuix
+## COUI-Kit
 
-Eta 的应用界面使用 [Miuix](https://github.com/compose-miuix-ui/miuix)（采用 [Apache License 2.0](https://github.com/compose-miuix-ui/miuix/blob/main/LICENSE)）。依赖版本以 `gradle/libs.versions.toml` 为准。
+Eta 的应用界面使用 [COUI-Kit](https://github.com/ItosEO/COUI-Kit) 的 `io.github.itoseo:coui` 与 `io.github.itoseo:coui-icons`（版本 17.0.2），以二进制依赖方式通过 Maven Central 引入，未修改 COUI-Kit 源码。COUI-Kit 自有源码采用 [Mozilla Public License 2.0](https://github.com/ItosEO/COUI-Kit/blob/main/LICENSE)（MPL-2.0），与 Eta 整体采用的 GPL-3.0 兼容；许可全文随 APK 保存在 [`assets/licenses/coui-LICENSE-MPL-2.0.txt`](../app/src/main/assets/licenses/coui-LICENSE-MPL-2.0.txt)，上游 `NOTICE` 与名称标识使用政策分别保存在 [`assets/licenses/coui-NOTICE.txt`](../app/src/main/assets/licenses/coui-NOTICE.txt) 与 [`assets/licenses/coui-TRADEMARKS.md`](../app/src/main/assets/licenses/coui-TRADEMARKS.md)。
+
+COUI-Kit 包含的第三方来源声明：
+
+- 阴影几何与曲面细分文件 `CouiShadowFastGeometry.kt`、`CouiShadowTessellator.kt` 源自 Google Skia 的 BSD 许可代码，许可全文保存在 [`assets/licenses/coui-skia-BSD.txt`](../app/src/main/assets/licenses/coui-skia-BSD.txt)。
+- `coui_search.xml` 矢量图标源自 AndroidX Material Icons `Outlined.Search`（Copyright 2025 The Android Open Source Project），采用 Apache License 2.0，许可全文保存在 [`assets/licenses/coui-androidx-Apache-2.0.txt`](../app/src/main/assets/licenses/coui-androidx-Apache-2.0.txt)。
+- 部分系统矢量图标、开关加载图片与交互资源参考 ColorOS 17 系统资源，来源与许可说明见上游 `coui/ICON_SOURCES.md`、`coui/RESOURCE_SOURCES.md` 与 `NOTICE`，随 COUI-Kit 按 MPL-2.0 及原权利人许可使用。
+
+COUI-Kit 的名称、Logo 与标识归其作者所有，受上游 `TRADEMARKS.md` 约束；Eta 仅在“基于 COUI-Kit 构建”的事实范围内提及该名称，不使用其 Logo 或官方发布标识，也不暗示 COUI-Kit 作者或 OPPO/ColorOS 对 Eta 的赞助、认可或合作关系。
+
+## Material Color Utilities
+
+Eta 使用 [Material Color Utilities](https://github.com/material-foundation/material-color-utilities)（通过 `com.materialkolor:material-color-utilities` 6.1.0 发布）在设备端生成 HCT 动态配色与调色板风格。该库采用 Apache License 2.0，版权归 Google LLC 及贡献者；许可全文随 APK 保存在 [`assets/licenses/material-color-utilities-Apache-2.0.txt`](../app/src/main/assets/licenses/material-color-utilities-Apache-2.0.txt)。依赖版本以 `gradle/libs.versions.toml` 为准。
+
+## AndroidX Navigation 3 与 DynamicAnimation
+
+Eta 的页面导航使用 AndroidX Navigation 3（`androidx.navigation3:navigation3-runtime/ui`），界面动效使用 `androidx.dynamicanimation`。这些 AndroidX 库采用 [Apache License 2.0](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt)，版权归 The Android Open Source Project。
 
 ## DexKit
 

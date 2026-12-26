@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.mcp
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
@@ -45,31 +46,25 @@ import io.github.qilaiwing.eta.data.model.McpAuthorizationType
 import io.github.qilaiwing.eta.data.model.McpProtocolMode
 import io.github.qilaiwing.eta.data.model.McpServerSetting
 import io.github.qilaiwing.eta.data.repository.McpServerRepository
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.FooterHint
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SecretVisibilityToggleButton
 import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.glassOverlayTextFieldColors
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import io.github.qilaiwing.eta.ui.screens.tools.GroupBatchTogglePill
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.textfield.TextField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.MoreConnections
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun McpServersScreen(
@@ -265,17 +260,43 @@ internal fun McpServersScreen(
         onBack = onBack,
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Add,
+                icon = EtaIcons.Add,
                 contentDescription = stringResource(R.string.mcp_add_server),
                 onClick = { showAdd = true },
             )
         },
         overlay = {
-            GlassDialog(
-                show = showAdd,
-                backdrop = currentGlassOverlayBackdrop(),
+            val activeAuthUrl = pendingAuthUrl
+            EtaDialog(
+                visible = showAdd,
                 title = stringResource(R.string.mcp_add_server),
                 onDismissRequest = { if (!working) showAdd = false },
+                dismissAction = CouiDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = {
+                        if (working) {
+                            cancelAddAuth()
+                        } else {
+                            showAdd = false
+                        }
+                    },
+                ),
+                confirmAction = CouiDialogAction(
+                    text = when {
+                        working && activeAuthUrl != null -> stringResource(R.string.mcp_oauth_open_browser)
+                        working -> stringResource(R.string.mcp_connecting)
+                        addAuthMode == McpAuthorizationType.OAUTH -> stringResource(R.string.mcp_oauth_authorize_and_add)
+                        else -> stringResource(R.string.mcp_add_server)
+                    },
+                    enabled = !working || activeAuthUrl != null,
+                    onClick = {
+                        if (working && activeAuthUrl != null) {
+                            error = openMcpOAuthBrowser(context, activeAuthUrl)
+                        } else {
+                            onConfirmAdd()
+                        }
+                    },
+                ),
             ) {
                 Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
                     Column(
@@ -285,20 +306,22 @@ internal fun McpServersScreen(
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        GlassTextField(
+                        TextField(
                             state = nameState,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            label = stringResource(R.string.mcp_server_name),
+                            title = stringResource(R.string.mcp_server_name),
                             enabled = !working,
                             modifier = Modifier.fillMaxWidth(),
+                            minLines = 1,
+                            maxLines = 1,
                         )
-                        GlassTextField(
+                        TextField(
                             state = urlState,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            label = stringResource(R.string.mcp_server_url),
+                            title = stringResource(R.string.mcp_server_url),
                             enabled = !working,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             modifier = Modifier.fillMaxWidth(),
+                            minLines = 1,
+                            maxLines = 1,
                         )
                         McpAuthModeSelector(
                             selectedMode = addAuthMode,
@@ -314,7 +337,6 @@ internal fun McpServersScreen(
                                 SecureTextField(
                                     state = tokenState,
                                     label = stringResource(R.string.mcp_bearer_optional),
-                                    colors = glassOverlayTextFieldColors(),
                                     enabled = !working,
                                     visible = bearerVisible,
                                     trailingIcon = {
@@ -328,7 +350,7 @@ internal fun McpServersScreen(
                                 )
                             }
                             McpAuthorizationType.OAUTH -> {
-                                Text(
+                                EtaText(
                                     text = stringResource(
                                         when {
                                             working && pendingAuthUrl != null -> R.string.mcp_oauth_waiting_browser
@@ -336,8 +358,8 @@ internal fun McpServersScreen(
                                             else -> R.string.mcp_oauth_add_hint
                                         },
                                     ),
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    style = EtaTheme.textStyles.body2,
+                                    color = EtaTheme.colors.onSurfaceVariantSummary,
                                 )
                                 McpOAuthAdvancedFields(
                                     expanded = showAddOAuthAdvanced,
@@ -350,65 +372,35 @@ internal fun McpServersScreen(
                             }
                         }
                         error?.let {
-                            Text(
+                            EtaText(
                                 text = it,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.error,
+                                style = EtaTheme.textStyles.body2,
+                                color = EtaTheme.colors.error,
                             )
                         }
                     }
-                    val activeAuthUrl = pendingAuthUrl
-                    DialogActions(
-                        modifier = Modifier.padding(top = 16.dp),
-                        confirmText = when {
-                            working && activeAuthUrl != null -> stringResource(R.string.mcp_oauth_open_browser)
-                            working -> stringResource(R.string.mcp_connecting)
-                            addAuthMode == McpAuthorizationType.OAUTH -> stringResource(R.string.mcp_oauth_authorize_and_add)
-                            else -> stringResource(R.string.mcp_add_server)
-                        },
-                        confirmEnabled = !working || activeAuthUrl != null,
-                        onCancel = {
-                            if (working) {
-                                cancelAddAuth()
-                            } else {
-                                showAdd = false
-                            }
-                        },
-                        onConfirm = {
-                            if (working && activeAuthUrl != null) {
-                                error = openMcpOAuthBrowser(context, activeAuthUrl)
-                            } else {
-                                onConfirmAdd()
-                            }
-                        },
-                    )
                 }
             }
         },
     ) {
         item(key = "host") {
             val hostStatus by EtaMcpServerHost.status.collectAsStateWithLifecycle()
-            SmallTitle(stringResource(R.string.mcp_group_local_service))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.mcp_group_local_service)) {
+                EtaNavItem(
                     title = stringResource(R.string.mcp_host_title),
                     summary = stringResource(R.string.mcp_host_entry_summary),
-                    endActions = {
-                        Text(
+                    trailing = {
+                        EtaText(
                             text = if (hostStatus.running) {
                                 stringResource(R.string.mcp_host_status_running)
                             } else {
                                 stringResource(R.string.status_disabled)
                             },
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            fontSize = EtaTheme.textStyles.body2.fontSize,
                             color = if (hostStatus.running) {
-                                MiuixTheme.colorScheme.primary
+                                EtaTheme.colors.primary
                             } else {
-                                MiuixTheme.colorScheme.onSurfaceVariantActions
+                                EtaTheme.colors.onSurfaceVariantActions
                             },
                         )
                     },
@@ -420,16 +412,18 @@ internal fun McpServersScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 20.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    SmallTitle(
-                        if (servers.isEmpty()) {
+                    EtaText(
+                        text = if (servers.isEmpty()) {
                             stringResource(R.string.mcp_group_external_servers)
                         } else {
                             stringResource(R.string.mcp_configured_servers, servers.size)
                         },
+                        style = EtaTheme.textStyles.subtitle,
+                        color = EtaTheme.colors.onSurface,
                     )
                 }
                 if (totalTools > 0) {
@@ -439,18 +433,14 @@ internal fun McpServersScreen(
                     )
                 }
             }
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
+            EtaSettingsGroup {
                 if (servers.isEmpty()) {
                     ListEmptyState(
                         title = stringResource(R.string.mcp_empty_title),
                         summary = stringResource(R.string.mcp_empty_summary),
-                        icon = MiuixIcons.Symbol.MoreConnections,
+                        imageVector = EtaIcons.MoreConnections,
                         action = {
-                            TextButton(
+                            EtaTextButton(
                                 text = stringResource(R.string.mcp_add_server),
                                 onClick = { showAdd = true },
                             )
@@ -475,7 +465,7 @@ internal fun McpServersScreen(
                                 server.tools.size,
                             )
                         }
-                        ArrowPreference(
+                        EtaNavItem(
                             title = server.name,
                             summary = summaryText,
                             onClick = { onNavigate(AppRoute.McpServerDetail(server.id)) },

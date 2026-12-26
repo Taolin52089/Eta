@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +16,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.model.ConversationHistoryLoadState
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.color
 
 @Composable
@@ -34,14 +35,14 @@ internal fun AgentConversationLoadState(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (isLoading || !failed) {
-                CircularProgressIndicator()
-                Text(
+                EtaLoadingIndicator()
+                EtaText(
                     text = stringResource(R.string.conversation_loading),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             } else {
-                Text(text = stringResource(R.string.conversation_load_failed))
-                TextButton(
+                EtaText(text = stringResource(R.string.conversation_load_failed))
+                EtaTextButton(
                     text = stringResource(R.string.action_retry),
                     onClick = onRetry,
                 )
@@ -61,8 +62,8 @@ internal fun AgentHistoryLoadStatus(
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
-            ConversationHistoryLoadState.Loading -> CircularProgressIndicator(size = 20.dp)
-            ConversationHistoryLoadState.Failed -> TextButton(
+            ConversationHistoryLoadState.Loading -> EtaLoadingIndicator(size = 20.dp)
+            ConversationHistoryLoadState.Failed -> EtaTextButton(
                 text = stringResource(R.string.conversation_retry_earlier_messages),
                 enabled = enabled,
                 onClick = onRetry,

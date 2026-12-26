@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,17 +42,13 @@ import io.github.qilaiwing.eta.agent.project.ProjectWorkingDirResolver
 import io.github.qilaiwing.eta.agent.terminal.TerminalExecutionContext
 import io.github.qilaiwing.eta.data.model.Project
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val ProjectEmptyMaxContentWidth = 620.dp
 private val ProjectEmptyCompactHeightThreshold = 420.dp
@@ -70,8 +65,8 @@ internal fun ProjectEmptyChatState(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val colors = MiuixTheme.colorScheme
-    val isDark = colors.surface.luminance() < 0.5f
+    val colors = EtaTheme.colors
+    val isDark = EtaTheme.isDark
     val chipBg = if (isDark) colors.surfaceContainerHigh.copy(alpha = 0.65f) else colors.surfaceContainer
     val workingDirLabel = project.displayWorkingDirLabel()
     var detectedGuideFile by remember(project.id, project.workingDirKind, project.workingDirPath) {
@@ -121,25 +116,22 @@ internal fun ProjectEmptyChatState(
                 Box(
                     modifier = Modifier
                         .size(if (isCompactHeight) 42.dp else 48.dp)
-                        .squircleSurface(
-                            color = chipBg,
-                            cornerRadius = if (isCompactHeight) 13.dp else 15.dp,
-                        )
+                        .background(chipBg, CircleShape)
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClick = onEditProject),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+                    EtaIcon(
+                        imageVector = EtaIcons.Folder,
                         contentDescription = null,
                         modifier = Modifier.size(if (isCompactHeight) 21.dp else 24.dp),
                         tint = colors.primary,
                     )
                 }
                 Spacer(Modifier.height(if (isCompactHeight) 8.dp else 14.dp))
-                Text(
+                EtaText(
                     text = project.name,
-                    style = MiuixTheme.textStyles.title3.copy(
+                    style = EtaTheme.textStyles.title3.copy(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
@@ -151,9 +143,9 @@ internal fun ProjectEmptyChatState(
 
                 if (workingDirLabel != null) {
                     Spacer(Modifier.height(if (isCompactHeight) 4.dp else 8.dp))
-                    Text(
+                    EtaText(
                         text = workingDirLabel,
-                        style = MiuixTheme.textStyles.footnote1.copy(
+                        style = EtaTheme.textStyles.footnote1.copy(
                             fontFamily = EtaMonospace,
                             fontSize = 12.5.sp,
                         ),
@@ -170,9 +162,9 @@ internal fun ProjectEmptyChatState(
                                 .background(colors.primary.copy(alpha = 0.11f))
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         ) {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.project_hub_guide_detected, detectedGuideFile.orEmpty()),
-                                style = MiuixTheme.textStyles.footnote1.copy(
+                                style = EtaTheme.textStyles.footnote1.copy(
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Medium,
                                 ),
@@ -188,8 +180,8 @@ internal fun ProjectEmptyChatState(
                     ) {
                         ProjectEmptyActionChip(
                             icon = {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+                                EtaIcon(
+                                    imageVector = EtaIcons.Folder,
                                     contentDescription = null,
                                     modifier = Modifier.size(15.dp),
                                     tint = colors.onSurfaceVariantSummary,
@@ -201,8 +193,8 @@ internal fun ProjectEmptyChatState(
                         )
                         ProjectEmptyActionChip(
                             icon = {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Computer),
+                                EtaIcon(
+                                    imageVector = EtaIcons.Computer,
                                     contentDescription = null,
                                     modifier = Modifier.size(15.dp),
                                     tint = colors.onSurfaceVariantSummary,
@@ -215,9 +207,9 @@ internal fun ProjectEmptyChatState(
                     }
                 } else {
                     Spacer(Modifier.height(if (isCompactHeight) 4.dp else 6.dp))
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.project_empty_topic_hint),
-                        style = MiuixTheme.textStyles.body2.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+                        style = EtaTheme.textStyles.body2.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
                         color = colors.onSurfaceVariantSummary,
                         textAlign = TextAlign.Center,
                     )
@@ -244,13 +236,13 @@ private fun ProjectEmptyActionChip(
     ) {
         icon()
         Spacer(Modifier.width(6.dp))
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.footnote1.copy(
+            style = EtaTheme.textStyles.footnote1.copy(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
             ),
-            color = MiuixTheme.colorScheme.onSurface,
+            color = EtaTheme.colors.onSurface,
         )
     }
 }

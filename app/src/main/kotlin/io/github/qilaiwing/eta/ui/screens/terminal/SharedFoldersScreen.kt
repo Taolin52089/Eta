@@ -1,5 +1,15 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -51,27 +61,14 @@ import io.github.qilaiwing.eta.agent.terminal.shellQuote
 import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun SharedFoldersScreen(
@@ -180,41 +177,38 @@ internal fun SharedFoldersScreen(
                 onDismiss = { showPicker = false },
                 onConfirm = onConfirmPicker,
             )
-            GlassDialog(
-                show = removeTarget != null,
-                backdrop = currentGlassOverlayBackdrop(),
+            EtaConfirmDialog(
+                visible = removeTarget != null,
                 title = stringResource(R.string.shared_folders_remove_title),
-                summary = activeRemoveTarget?.let { target ->
+                message = activeRemoveTarget?.let { target ->
                     stringResource(R.string.shared_folders_remove_message, target.name, target.sourcePath)
                 },
+                confirmText = stringResource(R.string.action_delete),
+                cancelText = stringResource(R.string.action_cancel),
+                destructive = true,
+                confirmEnabled = activeRemoveTarget != null,
                 onDismissRequest = { removeTarget = null },
-                onDismissFinished = { if (removeTarget == null) retainedRemoveTarget = null },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.action_delete),
-                    destructive = true,
-                    confirmEnabled = activeRemoveTarget != null,
-                    onCancel = { removeTarget = null },
-                    onConfirm = { activeRemoveTarget?.let(onConfirmRemove) },
-                )
-            }
+                onConfirm = { activeRemoveTarget?.let(onConfirmRemove) },
+            )
         },
     ) {
         item(key = "mounts-card") {
-            Card(
+            Column(
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
-                    .padding(top = 8.dp, bottom = 12.dp),
+                    .padding(top = 8.dp, bottom = 12.dp)
+                    .fillMaxWidth()
+                    .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 16.dp),
             ) {
                 if (mounts.isEmpty()) {
-                    BasicComponent(
+                    SharedFolderRow(
                         title = stringResource(R.string.shared_folders_empty),
                         summary = stringResource(R.string.shared_folders_entry_summary),
                     )
                 }
                 mounts.forEach { mount ->
                     val missing = sourceExists[mount.sourcePath] == false
-                    BasicComponent(
+                    SharedFolderRow(
                         title = mount.name,
                         summary = buildString {
                             append(mount.sourcePath)
@@ -230,54 +224,52 @@ internal fun SharedFoldersScreen(
                                 append(context.getString(R.string.shared_folders_source_missing))
                             }
                         },
-                        summaryColor = BasicComponentDefaults.summaryColor(
-                            color = if (missing) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        ),
+                        summaryColor = if (missing) {
+                            EtaTheme.colors.error
+                        } else {
+                            EtaTheme.colors.onSurfaceVariantSummary
+                        },
                         endActions = {
-                            IconButton(onClick = { removeTarget = mount }) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+                            EtaIconButton(onClick = { removeTarget = mount }) {
+                                EtaIcon(
+                                    imageVector = EtaIcons.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
                                     modifier = Modifier.size(20.dp),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                    tint = EtaTheme.colors.onSurfaceVariantActions,
                                 )
                             }
                         },
                     )
                 }
-                BasicComponent(
+                SharedFolderRow(
                     title = stringResource(R.string.shared_folders_add),
-                    titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.primary),
-                    startAction = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                    },
+                    titleColor = EtaTheme.colors.primary,
+                    startIcon = EtaIcons.Add,
+                    startIconTint = EtaTheme.colors.primary,
                     onClick = onAddMountClick,
                 )
             }
         }
         notice?.let { message ->
             item(key = "notice-card") {
-                Card(
+                Column(
                     modifier = Modifier
                         .animateItem()
                         .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = 12.dp)
+                        .fillMaxWidth()
+                        .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 16.dp),
                 ) {
-                    BasicComponent(
+                    SharedFolderRow(
                         title = message,
-                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                        titleColor = EtaTheme.colors.error,
                         endActions = {
-                            IconButton(onClick = { notice = null }) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                            EtaIconButton(onClick = { notice = null }) {
+                                EtaIcon(
+                                    imageVector = EtaIcons.Close1,
                                     contentDescription = stringResource(R.string.action_close),
                                     modifier = Modifier.size(18.dp),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                    tint = EtaTheme.colors.onSurfaceVariantActions,
                                 )
                             }
                         },
@@ -286,10 +278,10 @@ internal fun SharedFoldersScreen(
             }
         }
         item(key = "footer-note") {
-            Text(
+            EtaText(
                 text = stringResource(R.string.shared_folders_footer),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.animateItem().padding(horizontal = 28.dp),
             )
         }
@@ -307,11 +299,11 @@ private fun SharedFolderPickerDialog(
     onDismiss: () -> Unit,
     onConfirm: (sourcePath: String, name: String) -> Unit,
 ) {
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaBottomSheet(
+        visible = show,
         title = stringResource(R.string.shared_folders_picker_title),
         onDismissRequest = onDismiss,
+        scrollableContent = false,
     ) {
         key(session) {
             SharedFolderPickerBody(
@@ -324,6 +316,52 @@ private fun SharedFolderPickerDialog(
                 onConfirm = onConfirm,
             )
         }
+    }
+}
+
+@Composable
+private fun SharedFolderRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    summaryColor: Color = EtaTheme.colors.onSurfaceVariantSummary,
+    titleColor: Color = EtaTheme.colors.onSurface,
+    startIcon: ImageVector? = null,
+    startIconTint: Color = EtaTheme.colors.onSurfaceVariantActions,
+    endActions: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (startIcon != null) {
+            EtaIcon(
+                imageVector = startIcon,
+                contentDescription = null,
+                tint = startIconTint,
+                modifier = Modifier.padding(end = 10.dp).size(20.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            EtaText(
+                text = title,
+                style = EtaTheme.textStyles.body1,
+                color = titleColor,
+            )
+            if (!summary.isNullOrBlank()) {
+                EtaText(
+                    text = summary,
+                    style = EtaTheme.textStyles.body2,
+                    color = summaryColor,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+        }
+        endActions?.invoke()
     }
 }
 
@@ -416,19 +454,20 @@ private fun SharedFolderPickerBody(
     }
 
     Column {
-        GlassTextField(
+        TextField(
             state = pathInputState,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            label = stringResource(R.string.shared_folders_path_label),
+            minLines = 1,
+            maxLines = 1,
+            title = stringResource(R.string.shared_folders_path_label),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             onKeyboardAction = { navigateTo(pathInputState.text.toString()) },
             modifier = Modifier.fillMaxWidth(),
         )
         if (browseError != null) {
-            Text(
+            EtaText(
                 text = browseError.orEmpty(),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.error,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.error,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -454,14 +493,14 @@ private fun SharedFolderPickerBody(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        InfiniteProgressIndicator(size = 20.dp)
+                        EtaLoadingIndicator(size = 20.dp)
                     }
                 }
                 entries.orEmpty().isEmpty() && browseError == null -> item(key = "empty") {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.shared_folders_picker_no_subfolders),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.footnote1,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                     )
                 }
@@ -473,25 +512,26 @@ private fun SharedFolderPickerBody(
                 }
             }
         }
-        Text(
+        EtaText(
             text = stringResource(R.string.shared_folders_selected_source, path),
-            style = MiuixTheme.textStyles.footnote1.copy(fontFamily = EtaMonospace),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = EtaTheme.textStyles.footnote1.copy(fontFamily = EtaMonospace),
+            color = EtaTheme.colors.onSurfaceVariantSummary,
             modifier = Modifier.padding(top = 8.dp),
         )
-        GlassTextField(
-            lineLimits = TextFieldLineLimits.SingleLine,
+        TextField(
             state = nameState,
-            label = stringResource(R.string.shared_folders_name_label),
+            minLines = 1,
+            maxLines = 1,
+            title = stringResource(R.string.shared_folders_name_label),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
         )
         formError?.let { error ->
-            Text(
+            EtaText(
                 text = error,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.error,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.error,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -535,15 +575,15 @@ private fun PickerRow(label: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+        EtaIcon(
+            imageVector = EtaIcons.Folder,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = EtaTheme.colors.primary,
         )
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+            style = EtaTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

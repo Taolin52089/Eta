@@ -8,49 +8,49 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.layout.Scaffold
+import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.components.AdaptiveTopAppBar
 import io.github.qilaiwing.eta.ui.components.AgentTopBarChatHeader
 import io.github.qilaiwing.eta.ui.components.ChatImagePreviewHost
-import io.github.qilaiwing.eta.ui.components.pane.ConversationPaneState
-import io.github.qilaiwing.eta.ui.components.pane.ConversationSidePaneScaffold
+import io.github.qilaiwing.eta.ui.components.EtaTopBarIconButton
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.RoleplayChatUi
 import io.github.qilaiwing.eta.ui.components.TopBarBackButton
 import io.github.qilaiwing.eta.ui.components.TopBarBackdrop
-import io.github.qilaiwing.eta.ui.components.TopLayer
-import io.github.qilaiwing.eta.ui.components.captureGlassBackdrop
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.progressiveTopBarBackdrop
-import io.github.qilaiwing.eta.ui.components.rememberGlassBackdrop
+import io.github.qilaiwing.eta.ui.components.couiHorizontalScaffoldInsets
+import io.github.qilaiwing.eta.ui.components.pane.ConversationPaneState
+import io.github.qilaiwing.eta.ui.components.pane.ConversationSidePaneScaffold
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.DockedConversationPaneMinWidth
 import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
 import io.github.qilaiwing.eta.ui.layout.rememberWindowWidthDp
@@ -59,42 +59,13 @@ import io.github.qilaiwing.eta.ui.model.ConversationPaneUiState
 import io.github.qilaiwing.eta.ui.model.ConversationSummaryUi
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import io.github.qilaiwing.eta.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.NewMessage
-import top.yukonga.miuix.kmp.icon.symbol.Sidebar
-import top.yukonga.miuix.kmp.icon.symbol.VolumeOff
-import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 /**
- * Agent App 统一壳层。
+ * Agent App 统一壳层（COUI）：
  *
- * - 负责全局 Scaffold、状态栏/横向安全边距、顶层工具栏。
- * - 首页工具栏只保留历史入口与溢出菜单，保持聊天舞台干净。
- * - 非首页子路由统一提供返回按钮与标题，避免每个页面各自像独立设置页。
- * - Settings 由标准二级页骨架自己提供 TopAppBar，壳层在此路由不重复绘制。
+ * - 负责全局 COUI Scaffold、状态栏/横向安全边距与顶层工具栏。
+ * - 首页工具栏保留历史入口、聊天标题与 COUI 溢出菜单，保持聊天舞台干净。
+ * - 非首页子路由统一提供返回按钮与标题；Settings 由标准二级页骨架自己提供 TopAppBar。
  */
 @Composable
 internal fun AgentAppShell(
@@ -158,22 +129,19 @@ internal fun AgentAppShell(
     }
 
     val pageContent: @Composable () -> Unit = {
-        // 首页顶栏高度固定，不参与折叠；未绑定顶栏的滚动行为会吞掉聊天列表的单向滑动。
-        val scrollBehavior = if (currentRoute is AppRoute.Home) null else MiuixScrollBehavior()
-        val pageBackdrop = rememberGlassBackdrop()
-        val horizontalCutoutSides = LocalHorizontalCutoutSides.current
+        // 首页顶栏固定高度，不参与折叠；未绑定顶栏的滚动行为会吞掉聊天列表的单向滑动。
+        val scrollBehavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { true })
+        val surfaceColor = EtaTheme.colors.surface
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            contentWindowInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Top + horizontalCutoutSides,
-            ),
+            containerColor = surfaceColor,
+            windowInsets = couiHorizontalScaffoldInsets(),
             topBar = {
                 if (currentRoute !is AppRoute.Settings) {
                     AgentTopBar(
                         route = currentRoute,
                         isCurrentRoute = isCurrentRoute,
-                        scrollBehavior = scrollBehavior,
-                        backdrop = pageBackdrop,
+                        scrollBehavior = scrollBehavior.takeIf { currentRoute !is AppRoute.Home },
                         onBack = onBack,
                         onOpenConversationPane = handleToggleConversationPane,
                         isDockedSidebarExpanded = isDockedMode && isDockedPaneExpanded,
@@ -191,18 +159,18 @@ internal fun AgentAppShell(
                 }
             },
         ) { padding ->
-            CompositionLocalProvider(LocalGlassPageBackdrop provides pageBackdrop) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .captureGlassBackdrop(pageBackdrop)
-                        .then(
-                            if (scrollBehavior != null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-                            else Modifier,
-                        ),
-                ) {
-                    content(padding)
-                }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (currentRoute !is AppRoute.Home) {
+                            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                content(padding)
             }
         }
     }
@@ -260,8 +228,7 @@ internal fun AgentAppShell(
 private fun AgentTopBar(
     route: AppRoute?,
     isCurrentRoute: Boolean,
-    scrollBehavior: ScrollBehavior?,
-    backdrop: Backdrop?,
+    scrollBehavior: com.itos.coui.topappbar.CouiTopAppBarScrollBehavior?,
     onBack: () -> Unit,
     onOpenConversationPane: () -> Unit,
     isDockedSidebarExpanded: Boolean,
@@ -279,7 +246,6 @@ private fun AgentTopBar(
     val isHome = route is AppRoute.Home
     if (isHome && homeModelPickerState != null) {
         HomeTopBar(
-            backdrop = backdrop,
             isCurrentRoute = isCurrentRoute,
             onOpenConversationPane = onOpenConversationPane,
             isDockedSidebarExpanded = isDockedSidebarExpanded,
@@ -287,7 +253,7 @@ private fun AgentTopBar(
             onOpenTerminal = onOpenTerminal,
             onOpenBrowser = onOpenBrowser,
             onEditCurrentProject = onEditCurrentProject,
-        ) { topBarBackdrop ->
+        ) {
             AgentTopBarChatHeader(
                 conversationTitle = homeTitle,
                 character = homeCharacter,
@@ -295,7 +261,6 @@ private fun AgentTopBar(
                 isStreaming = isHomeStreaming,
                 onModelSelected = onHomeModelSelected,
                 onOpenCharacter = onOpenCharacter,
-                backdrop = topBarBackdrop,
             )
         }
         return
@@ -303,7 +268,6 @@ private fun AgentTopBar(
 
     AdaptiveTopAppBar(
         title = titleForRoute(route),
-        backdrop = backdrop,
         expandable = route !is AppRoute.Terminal && !rememberIsWideScreen(),
         scrollBehavior = scrollBehavior,
         navigationIcon = { TopBarBackButton(onClick = onBack) },
@@ -313,7 +277,6 @@ private fun AgentTopBar(
 
 @Composable
 private fun HomeTopBar(
-    backdrop: Backdrop?,
     isCurrentRoute: Boolean,
     onOpenConversationPane: () -> Unit,
     isDockedSidebarExpanded: Boolean,
@@ -321,81 +284,48 @@ private fun HomeTopBar(
     onOpenTerminal: () -> Unit,
     onOpenBrowser: () -> Unit,
     onEditCurrentProject: (() -> Unit)? = null,
-    centerContent: @Composable (Backdrop?) -> Unit,
+    centerContent: @Composable () -> Unit,
 ) {
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val horizontalCutoutSides = LocalHorizontalCutoutSides.current
+    val surfaceColor = EtaTheme.colors.surface
     val sidebarIconTint by animateColorAsState(
         targetValue = if (isDockedSidebarExpanded) {
-            MiuixTheme.colorScheme.primary
+            CouiTheme.colorScheme.accent
         } else {
-            MiuixTheme.colorScheme.onSurface
+            EtaTheme.colors.onSurface
         },
         animationSpec = tween(durationMillis = 180),
         label = "HomeSidebarButtonTint",
     )
-    val progressiveSource = progressiveTopBarBackdrop(backdrop)
-    val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
-    var backgroundCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val progressiveBackdrop = if (progressiveSource != null) {
-        rememberLayerBackdrop(
-            onDrawUnderlay = {
-                val coordinates = backgroundCoordinates?.takeIf { it.isAttached }
-                with(progressiveSource) { drawBackdrop(this@rememberLayerBackdrop, coordinates) }
-            },
-        )
-    } else {
-        null
-    }
-    val buttonBackdrop = progressiveBackdrop ?: backdrop
-    val captureModifier = if (progressiveBackdrop != null) {
-        Modifier
-            .onGloballyPositioned { backgroundCoordinates = it }
-            .layerBackdrop(progressiveBackdrop)
-    } else {
-        Modifier
-    }
-
     TopBarBackdrop(
-        progressiveBackdrop = progressiveSource,
+        modifier = Modifier.fillMaxWidth(),
         backgroundColor = surfaceColor,
-        fallbackBrush = bandBrush,
-        captureModifier = captureModifier,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.displayCutout.only(horizontalCutoutSides))
-                .windowInsetsPadding(WindowInsets.navigationBars.only(horizontalCutoutSides))
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                 .height(60.dp)
                 .pointerInput(Unit) {
                     detectTapGestures { }
                 }
-                .padding(horizontal = GlassTopAppBarDefaults.HorizontalPadding),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(
+            EtaTopBarIconButton(
+                icon = EtaIcons.Sidebar,
+                contentDescription = stringResource(R.string.action_conversation_history),
                 onClick = onOpenConversationPane,
-                backdrop = buttonBackdrop,
-            ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Sidebar),
-                    modifier = Modifier.size(28.dp),
-                    tint = sidebarIconTint,
-                    contentDescription = stringResource(R.string.action_conversation_history),
-                )
-            }
+                tint = sidebarIconTint,
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                centerContent(buttonBackdrop)
+                centerContent()
             }
             TopBarOverflowMenu(
-                backdrop = buttonBackdrop,
                 isCurrentRoute = isCurrentRoute,
                 onNewConversation = onNewConversation,
                 onOpenTerminal = onOpenTerminal,
@@ -406,9 +336,16 @@ private fun HomeTopBar(
     }
 }
 
+private enum class OverflowAction {
+    NewConversation,
+    EditProject,
+    Terminal,
+    Browser,
+    ToggleAutoRead,
+}
+
 @Composable
 private fun TopBarOverflowMenu(
-    backdrop: Backdrop?,
     isCurrentRoute: Boolean,
     onNewConversation: () -> Unit,
     onOpenTerminal: () -> Unit,
@@ -419,106 +356,86 @@ private fun TopBarOverflowMenu(
     LaunchedEffect(isCurrentRoute) {
         if (!isCurrentRoute) showMenu = false
     }
-    val moreAnchor = rememberGlassPopupAnchor()
     val scope = rememberCoroutineScope()
     val speechSettings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsStateWithLifecycle(initialValue = null)
     val hasSpeechPlayback = speechSettings?.let { it.tts != TtsProvider.NONE } == true
     val autoReadEnabled = speechSettings?.chatAutoSpeak == true
     val newConversationText = stringResource(R.string.action_new_conversation)
+    val editProjectText = stringResource(R.string.project_edit)
     val openTerminalText = stringResource(R.string.action_open_terminal)
     val openBrowserText = stringResource(R.string.action_open_browser)
     val autoReadText = stringResource(
         if (autoReadEnabled) R.string.speech_disable_auto_read else R.string.speech_enable_auto_read,
     )
-    val overlayBackdrop = currentGlassOverlayBackdrop() ?: backdrop
-
-    GlassIconButton(
-        onClick = { showMenu = true },
-        backdrop = backdrop,
-        modifier = Modifier.glassPopupAnchor(
-            anchor = moreAnchor,
-            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
-            floating = true,
-        ),
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-            modifier = Modifier
-                .size(28.dp)
-                .glassPopupAnchorContent(moreAnchor),
-            tint = MiuixTheme.colorScheme.onSurface,
-            contentDescription = stringResource(R.string.action_more),
+    val menuItems = buildList<EtaMenuItem<OverflowAction>> {
+        add(
+            EtaMenuItem(
+                value = OverflowAction.NewConversation,
+                text = newConversationText,
+                icon = EtaIcons.NewMessage,
+            ),
         )
+        if (onEditCurrentProject != null) {
+            add(
+                EtaMenuItem(
+                    value = OverflowAction.EditProject,
+                    text = editProjectText,
+                    icon = EtaIcons.Edit,
+                ),
+            )
+        }
+        add(
+            EtaMenuItem(
+                value = OverflowAction.Terminal,
+                text = openTerminalText,
+                icon = EtaIcons.Computer,
+            ),
+        )
+        add(
+            EtaMenuItem(
+                value = OverflowAction.Browser,
+                text = openBrowserText,
+                icon = EtaIcons.GlobalVpn,
+            ),
+        )
+        if (hasSpeechPlayback) {
+            add(
+                EtaMenuItem(
+                    value = OverflowAction.ToggleAutoRead,
+                    text = autoReadText,
+                    icon = if (autoReadEnabled) EtaIcons.VolumeUp else EtaIcons.VolumeOff,
+                ),
+            )
+        }
     }
 
-    if (isCurrentRoute) {
-        TopLayer {
-            GlassTransformPopup(
-                show = showMenu,
-                onDismissRequest = { showMenu = false },
-                anchor = moreAnchor,
-                backdrop = overlayBackdrop,
-                anchorContent = {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                    )
-                },
-            ) {
-                GlassPopupItem(
-                    text = newConversationText,
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.NewMessage),
-                    onClick = {
-                        showMenu = false
-                        onNewConversation()
-                    },
-                )
-                if (onEditCurrentProject != null) {
-                    GlassPopupItem(
-                        text = stringResource(R.string.project_edit),
-                        icon = rememberSymbolVector(MiuixIcons.Symbol.Edit),
-                        onClick = {
-                            showMenu = false
-                            onEditCurrentProject()
-                        },
-                    )
-                }
-                GlassPopupItem(
-                    text = openTerminalText,
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Computer),
-                    onClick = {
-                        showMenu = false
-                        onOpenTerminal()
-                    },
-                )
-                GlassPopupItem(
-                    text = openBrowserText,
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.GlobalVpn),
-                    onClick = {
-                        showMenu = false
-                        onOpenBrowser()
-                    },
-                )
-                if (hasSpeechPlayback) {
-                    GlassPopupItem(
-                        text = autoReadText,
-                        icon = rememberSymbolVector(
-                            if (autoReadEnabled) MiuixIcons.Symbol.VolumeUp else MiuixIcons.Symbol.VolumeOff,
-                        ),
-                        onClick = {
-                            showMenu = false
-                            speechSettings?.let { current ->
-                                scope.launch {
-                                    SpeechSettingsRepository.save(current.copy(chatAutoSpeak = !current.chatAutoSpeak))
-                                }
-                            }
-                        },
-                    )
+    EtaAnchoredMenu(
+        expanded = showMenu && isCurrentRoute,
+        onExpandedChange = { showMenu = it },
+        items = menuItems,
+        onItemClick = { item ->
+            showMenu = false
+            when (item.value) {
+                OverflowAction.NewConversation -> onNewConversation()
+                OverflowAction.EditProject -> onEditCurrentProject?.invoke()
+                OverflowAction.Terminal -> onOpenTerminal()
+                OverflowAction.Browser -> onOpenBrowser()
+                OverflowAction.ToggleAutoRead -> {
+                    speechSettings?.let { current ->
+                        scope.launch {
+                            SpeechSettingsRepository.save(current.copy(chatAutoSpeak = !current.chatAutoSpeak))
+                        }
+                    }
                 }
             }
-        }
+        },
+    ) { open ->
+        EtaTopBarIconButton(
+            icon = EtaIcons.More,
+            contentDescription = stringResource(R.string.action_more),
+            onClick = { if (isCurrentRoute) open() else showMenu = true },
+            tint = EtaTheme.colors.onSurface,
+        )
     }
 }
 

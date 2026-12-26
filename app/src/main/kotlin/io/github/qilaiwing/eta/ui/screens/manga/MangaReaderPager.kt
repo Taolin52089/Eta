@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.manga
+﻿package io.github.qilaiwing.eta.ui.screens.manga
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,9 +53,10 @@ import io.github.qilaiwing.eta.R
 import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun VerticalStripReader(
@@ -214,19 +215,19 @@ internal fun VerticalMangaPageItem(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.BrokenImage,
                         contentDescription = null,
                         tint = ReaderTextSecondary,
                         modifier = Modifier.size(32.dp),
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_reader_page_error, pageIndex + 1),
                         color = ReaderTextPrimary,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
                     )
-                    Text(
+                    EtaText(
                         text = pageState.message,
                         color = ReaderTextSecondary,
                         fontSize = 11.sp,
@@ -250,8 +251,8 @@ internal fun VerticalMangaPageItem(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CircularProgressIndicator(size = 28.dp)
-                    Text(
+                    EtaLoadingIndicator(size = 28.dp)
+                    EtaText(
                         text = "${pageIndex + 1}",
                         color = ReaderTextSecondary,
                         fontSize = 12.sp,
@@ -460,18 +461,18 @@ internal fun ZoomablePagerPage(
                         .clickable(onClick = onRetry)
                         .padding(horizontal = 24.dp, vertical = 20.dp),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.BrokenImage,
                         contentDescription = null,
                         tint = ReaderTextSecondary,
                         modifier = Modifier.size(32.dp),
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_reader_page_error, pageIndex + 1),
                         color = ReaderTextPrimary,
                         fontSize = 13.sp,
                     )
-                    Text(
+                    EtaText(
                         text = pageState.message,
                         color = ReaderTextSecondary,
                         fontSize = 11.sp,
@@ -484,8 +485,8 @@ internal fun ZoomablePagerPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CircularProgressIndicator(size = 30.dp)
-                    Text(
+                    EtaLoadingIndicator(size = 30.dp)
+                    EtaText(
                         text = "${pageIndex + 1}",
                         color = ReaderTextSecondary,
                         fontSize = 12.sp,

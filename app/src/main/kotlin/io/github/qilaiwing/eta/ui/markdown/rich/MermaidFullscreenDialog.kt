@@ -63,10 +63,10 @@ import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 独立 Window 的 Mermaid 全屏预览弹窗：
@@ -143,7 +143,7 @@ internal fun MermaidFullscreenDialog(
                     contentDescription = stringResource(R.string.rich_mermaid_close),
                     palette = palette,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,
                         modifier = Modifier.size(19.dp),
@@ -154,9 +154,9 @@ internal fun MermaidFullscreenDialog(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = spec.title ?: stringResource(R.string.rich_mermaid_preview_title),
-                        style = MiuixTheme.textStyles.body1.copy(
+                        style = EtaTheme.textStyles.body1.copy(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -164,20 +164,20 @@ internal fun MermaidFullscreenDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    EtaText(
                         text = spec.kind.displayLabel(),
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 12.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 12.sp),
                         color = palette.textSecondary,
                         maxLines = 1,
                     )
                 }
 
-                IconButton(
+                EtaIconButton(
                     onClick = { showSource = !showSource },
                     minWidth = 36.dp,
                     minHeight = 36.dp,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = if (showSource) Icons.Rounded.Schema else Icons.Rounded.Code,
                         contentDescription = stringResource(
                             if (showSource) R.string.rich_mermaid_view_diagram else R.string.rich_mermaid_view_source,
@@ -187,7 +187,7 @@ internal fun MermaidFullscreenDialog(
                     )
                 }
 
-                IconButton(
+                EtaIconButton(
                     onClick = {
                         @Suppress("DEPRECATION")
                         clipboard.setText(AnnotatedString(spec.code))
@@ -196,13 +196,13 @@ internal fun MermaidFullscreenDialog(
                     minWidth = 36.dp,
                     minHeight = 36.dp,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.copy_code,
                         ),
                         modifier = Modifier.size(17.dp),
-                        tint = if (copied) MiuixTheme.colorScheme.primary else palette.textPrimary,
+                        tint = if (copied) EtaTheme.colors.primary else palette.textPrimary,
                     )
                 }
             }
@@ -281,9 +281,9 @@ internal fun MermaidFullscreenDialog(
                             .horizontalScroll(rememberScrollState())
                             .padding(16.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = highlighted,
-                            style = MiuixTheme.textStyles.body2.copy(
+                            style = EtaTheme.textStyles.body2.copy(
                                 fontFamily = EtaMonospace,
                                 fontSize = 13.sp,
                                 lineHeight = 20.sp,

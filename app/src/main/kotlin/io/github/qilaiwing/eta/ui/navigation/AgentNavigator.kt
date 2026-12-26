@@ -1,10 +1,12 @@
 package io.github.qilaiwing.eta.ui.navigation
 
-import top.yukonga.miuix.kmp.nav.core.NavBackStack
-import top.yukonga.miuix.kmp.nav.core.NavKey
+import androidx.navigation3.runtime.NavBackStack
 
+/**
+ * Eta 导航栈门面：基于 AndroidX Navigation 3 的 [NavBackStack] 保留原有去重、替换截断与回首页语义。
+ */
 class AgentNavigator(
-    val backStack: NavBackStack,
+    val backStack: NavBackStack<AppRoute>,
 ) {
     fun push(route: AppRoute) {
         if (route !in backStack) {
@@ -46,5 +48,5 @@ class AgentNavigator(
         }
     }
 
-    fun current(): NavKey? = backStack.lastOrNull()
+    fun current(): AppRoute? = backStack.lastOrNull()
 }

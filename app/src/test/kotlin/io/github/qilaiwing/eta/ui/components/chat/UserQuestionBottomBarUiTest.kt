@@ -107,7 +107,6 @@ class UserQuestionBottomBarUiTest {
                     inputSyncVersion = 0,
                     focusInputOnSync = false,
                     messageEdit = null,
-                    glassBackdrop = null,
                     onSubmit = {},
                     onInterruptAndSubmit = {},
                     onSteerQueuedMessage = {},

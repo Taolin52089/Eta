@@ -12,7 +12,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /** 正文与思考共用同一套渲染器，只在字号、墨色浓度与留白节奏上区分层级。 */
 internal enum class MarkdownTone { Answer, Thinking }
@@ -83,8 +83,8 @@ internal class MarkdownStyle(
 
 @Composable
 internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
-    val colors = MiuixTheme.colorScheme
-    val textStyles = MiuixTheme.textStyles
+    val colors = EtaTheme.colors
+    val textStyles = EtaTheme.textStyles
     val surface = colors.surface
     val onSurface = colors.onSurface
     val surfaceContainer = colors.surfaceContainer

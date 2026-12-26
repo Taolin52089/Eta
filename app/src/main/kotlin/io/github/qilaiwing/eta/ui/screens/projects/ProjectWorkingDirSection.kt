@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -32,13 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.TerminalDirectoryBrowser
 import io.github.qilaiwing.eta.agent.terminal.TerminalEnvironment
@@ -55,21 +54,13 @@ import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.DirectoryBrowserDialog
 import io.github.qilaiwing.eta.ui.components.DirectoryShortcut
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AddFolder
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Remove2
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal enum class WorkingDirChoice {
     None,
@@ -100,8 +91,8 @@ internal fun ProjectWorkingDirSection(
     var browsing by remember { mutableStateOf<TerminalEnvironment?>(null) }
     var mountError by remember { mutableStateOf<String?>(null) }
 
-    val colors = MiuixTheme.colorScheme
-    val isDark = colors.surface.luminance() < 0.5f
+    val colors = EtaTheme.colors
+    val isDark = EtaTheme.isDark
     val subtleBg = if (isDark) colors.surfaceContainerHigh.copy(alpha = 0.7f) else colors.surfaceContainer
 
     fun selectLinux() {
@@ -125,7 +116,7 @@ internal fun ProjectWorkingDirSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(color = subtleBg, cornerRadius = 14.dp)
+                .background(subtleBg, RoundedCornerShape(14.dp))
                 .clip(RoundedCornerShape(14.dp))
                 .clickable(role = Role.Button) {
                     onExpandedChange(true)
@@ -136,29 +127,29 @@ internal fun ProjectWorkingDirSection(
                 .padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.AddFolder),
+            EtaIcon(
+                imageVector = EtaIcons.AddFolder,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = colors.onSurfaceVariantSummary,
             )
             Spacer(Modifier.width(10.dp))
-            Text(
+            EtaText(
                 text = stringResource(R.string.project_working_dir_add),
-                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
+                style = EtaTheme.textStyles.body1.copy(fontSize = 15.sp),
                 color = colors.onSurfaceVariantSummary,
                 modifier = Modifier.weight(1f),
             )
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+            EtaIcon(
+                imageVector = EtaIcons.ChevronForward,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = colors.onSurfaceVariantActions,
             )
         }
-        Text(
+        EtaText(
             text = stringResource(R.string.project_working_dir_hint),
-            style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp, lineHeight = 17.sp),
+            style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.sp, lineHeight = 17.sp),
             color = colors.onSurfaceVariantSummary,
             modifier = Modifier.padding(horizontal = 2.dp),
         )
@@ -168,18 +159,17 @@ internal fun ProjectWorkingDirSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleSurface(color = subtleBg, cornerRadius = 16.dp)
+            .background(subtleBg, RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val linuxTabLabel = stringResource(R.string.project_working_dir_linux)
         val androidTabLabel = stringResource(R.string.project_working_dir_android)
         val modeTabs = remember(linuxTabLabel, androidTabLabel) { listOf(linuxTabLabel, androidTabLabel) }
-        val modeTabBackdrop = rememberLayerBackdrop()
-        GlassSegmentedTabRow(
-            tabs = modeTabs,
+        EtaSegmentedControl(
+            labels = modeTabs,
             selectedIndex = if (choice == WorkingDirChoice.Android) 1 else 0,
-            onSelect = { index ->
+            onSelected = { index ->
                 if (index == 0) {
                     selectLinux()
                 } else {
@@ -187,15 +177,7 @@ internal fun ProjectWorkingDirSection(
                     onEdited()
                 }
             },
-            backdrop = modeTabBackdrop,
             modifier = Modifier.fillMaxWidth(),
-            surfaceAlpha = 0f,
-            shadow = null,
-            height = 36.dp,
-            trackColor = if (isDark) colors.surface.copy(alpha = 0.55f) else colors.surfaceContainerHigh,
-            indicatorColor = if (isDark) colors.secondaryContainer else colors.background,
-            selectedContentColor = colors.onSurface,
-            contentColor = colors.onSurfaceVariantSummary,
         )
 
         when (choice) {
@@ -253,9 +235,9 @@ internal fun ProjectWorkingDirSection(
                 }
                 mountError?.let { PreviewText(it, warning = true) }
                 if (executionContext.sharedMounts.isNotEmpty()) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.project_working_dir_shared_mounts),
-                        style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                        style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.sp),
                         color = colors.onSurfaceVariantSummary,
                     )
                     FlowRow(
@@ -289,16 +271,16 @@ internal fun ProjectWorkingDirSection(
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Remove2),
+            EtaIcon(
+                imageVector = EtaIcons.Remove2,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = colors.onSurfaceVariantSummary,
             )
             Spacer(Modifier.width(6.dp))
-            Text(
+            EtaText(
                 text = stringResource(R.string.project_working_dir_clear),
-                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 13.sp),
+                style = EtaTheme.textStyles.footnote1.copy(fontSize = 13.sp),
                 color = colors.onSurfaceVariantSummary,
             )
         }
@@ -393,19 +375,18 @@ private fun PathField(
     browseDescription: String,
     onBrowse: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GlassTextField(
+        TextField(
             state = state,
-            label = placeholder,
-            useLabelAsPlaceholder = true,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+            title = placeholder,
             modifier = Modifier.weight(1f),
+            minLines = 1,
+            maxLines = 1,
         )
         Box(
             modifier = Modifier
@@ -415,8 +396,8 @@ private fun PathField(
                 .clickable(role = Role.Button, onClick = onBrowse),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+            EtaIcon(
+                imageVector = EtaIcons.Folder,
                 contentDescription = browseDescription,
                 modifier = Modifier.size(20.dp),
                 tint = colors.onSurface,
@@ -427,10 +408,10 @@ private fun PathField(
 
 @Composable
 private fun PreviewText(text: String, highlighted: Boolean = false, warning: Boolean = false) {
-    val colors = MiuixTheme.colorScheme
-    Text(
+    val colors = EtaTheme.colors
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote1.copy(
+        style = EtaTheme.textStyles.footnote1.copy(
             fontFamily = if (highlighted) EtaMonospace else null,
             fontSize = 12.sp,
             lineHeight = 17.sp,

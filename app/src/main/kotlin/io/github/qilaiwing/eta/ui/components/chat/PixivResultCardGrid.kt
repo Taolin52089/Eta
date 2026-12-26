@@ -37,9 +37,9 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivActivityPayload
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardArtist
 import io.github.qilaiwing.eta.agent.pixiv.PixivPagingMeta
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun PixivGridCardBody(
@@ -208,7 +208,7 @@ private fun PixivDeckThumb(
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.background(MiuixTheme.colorScheme.surfaceContainerHighest),
+        modifier = modifier.background(EtaTheme.colors.surfaceContainerHighest),
     ) {
         val loaded = bmp
         when {
@@ -229,28 +229,28 @@ private fun PixivDeckThumb(
                         .clickable(enabled = thumbUrl.isNotBlank()) { retryNonce += 1 }
                         .padding(8.dp),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.ErrorOutline,
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
+                        tint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.65f),
                         modifier = Modifier.size(22.dp),
                     )
                     if (thumbUrl.isNotBlank()) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.pixiv_card_confirm_retry),
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = EtaTheme.textStyles.footnote2,
                             fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.primary,
+                            color = EtaTheme.colors.primary,
                             maxLines = 1,
                         )
                     }
                 }
             }
             else -> {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.Rounded.Palette,
                     contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f),
+                    tint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.35f),
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -265,14 +265,14 @@ private fun PixivArtistBanner(artist: PixivCardArtist) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .background(EtaTheme.colors.surfaceContainer)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Text(
+        EtaText(
             text = artist.name.ifBlank { "UID ${artist.userId}" },
-            style = MiuixTheme.textStyles.subtitle,
+            style = EtaTheme.textStyles.subtitle,
             fontWeight = FontWeight.SemiBold,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = EtaTheme.colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -291,10 +291,10 @@ private fun PixivArtistBanner(artist: PixivCardArtist) {
             if (illustText != null) append(" · $illustText")
             if (mangaText != null) append(" · $mangaText")
         }
-        Text(
+        EtaText(
             text = info,
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = EtaTheme.textStyles.footnote2,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

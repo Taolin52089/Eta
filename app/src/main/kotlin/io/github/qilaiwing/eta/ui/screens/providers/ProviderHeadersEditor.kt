@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -18,22 +17,19 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Hide
-import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -70,18 +66,26 @@ internal fun ProviderHeadersSection(
         val headersSummary = stringResource(R.string.provider_i18n_headers_summary)
         val toggleDescription = stringResource(if (expanded) R.string.speech_collapse else R.string.speech_expand)
         val addHeaderTitle = stringResource(R.string.provider_i18n_add_header)
-        BasicComponent(
-            title = headersCountTitle,
-            summary = headersSummary,
-            endActions = {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+        Item(
+            modifier = Modifier.fillMaxWidth(),
+            title = { EtaItemTitle(text = headersCountTitle) },
+            summary = {
+                Text(
+                    text = headersSummary,
+                    kind = CouiTextKind.ItemSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
+                )
+            },
+            trailing = {
+                EtaIcon(
+                    imageVector = EtaIcons.ExpandList,
                     contentDescription = toggleDescription,
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    tint = EtaTheme.colors.onSurfaceVariantActions,
                     modifier = Modifier.rotate(chevronRotation),
                 )
             },
             onClick = { onExpandedChange(!expanded) },
+            dark = CouiTheme.isDark,
         )
         if (expanded) {
             headers.forEach { row ->
@@ -102,18 +106,19 @@ internal fun ProviderHeadersSection(
                     )
                 }
             }
-            BasicComponent(
-                title = addHeaderTitle,
-                titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.primary),
-                startAction = {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
+            Item(
+                modifier = Modifier.fillMaxWidth(),
+                icon = {
+                    EtaIcon(
+                        imageVector = EtaIcons.Add,
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.primary,
+                        tint = EtaTheme.colors.primary,
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 },
+                title = { EtaItemTitle(text = addHeaderTitle, color = EtaTheme.colors.primary) },
                 onClick = { onHeadersChange(headers + ProviderHeaderDraft()) },
+                dark = CouiTheme.isDark,
             )
         }
     }
@@ -141,20 +146,19 @@ private fun ProviderHeaderRow(
         ) {
             TextField(
                 state = nameState,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                label = nameLabel,
+                title = nameLabel,
                 modifier = Modifier.fillMaxWidth(),
+                minLines = 1,
+                maxLines = 1,
             )
             SecureTextField(
                 state = valueState,
                 label = valueLabel,
                 visible = visible,
                 trailingIcon = {
-                    IconButton(onClick = { visible = !visible }) {
-                        Icon(
-                            painter = rememberSymbolPainter(
-                                if (visible) MiuixIcons.Symbol.Show else MiuixIcons.Symbol.Hide,
-                            ),
+                    EtaIconButton(onClick = { visible = !visible }) {
+                        EtaIcon(
+                            imageVector = if (visible) EtaIcons.Show else EtaIcons.Hide,
                             contentDescription = if (visible) {
                                 stringResource(R.string.page_hide_bb0e7e)
                             } else {
@@ -166,11 +170,11 @@ private fun ProviderHeaderRow(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        IconButton(onClick = onRemove) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+        EtaIconButton(onClick = onRemove) {
+            EtaIcon(
+                imageVector = EtaIcons.Delete,
                 contentDescription = stringResource(R.string.ui_delete_3755f5),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                tint = EtaTheme.colors.onSurfaceVariantActions,
             )
         }
     }

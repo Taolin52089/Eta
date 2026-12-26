@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,16 +42,15 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardIllust
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
 import io.github.qilaiwing.eta.ui.components.StatusError
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 private fun TileBadge(text: String, bg: Color) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote2,
+        style = EtaTheme.textStyles.footnote2,
         fontWeight = FontWeight.SemiBold,
         color = Color.White,
         modifier = Modifier
@@ -112,7 +113,7 @@ internal fun PixivSingleIllustCardBody(
                 .fillMaxWidth()
                 .aspectRatio(1.25f)
                 .clip(RoundedCornerShape(14.dp))
-                .background(MiuixTheme.colorScheme.surfaceContainerHighest)
+                .background(EtaTheme.colors.surfaceContainerHighest)
                 .clickable {
                     if (failed) {
                         if (targetUrl.isNotBlank()) retryNonce += 1
@@ -139,25 +140,25 @@ internal fun PixivSingleIllustCardBody(
                             .align(Alignment.Center)
                             .padding(16.dp),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.ErrorOutline,
                             contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            tint = EtaTheme.colors.onSurfaceVariantSummary,
                             modifier = Modifier.size(24.dp),
                         )
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.pixiv_card_load_failed),
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = EtaTheme.textStyles.footnote1,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (targetUrl.isNotBlank()) {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.pixiv_card_confirm_retry),
-                                style = MiuixTheme.textStyles.footnote2,
+                                style = EtaTheme.textStyles.footnote2,
                                 fontWeight = FontWeight.Medium,
-                                color = MiuixTheme.colorScheme.primary,
+                                color = EtaTheme.colors.primary,
                                 maxLines = 1,
                             )
                         }
@@ -165,15 +166,15 @@ internal fun PixivSingleIllustCardBody(
                 }
                 loading || targetUrl.isNotBlank() -> {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        CircularProgressIndicator(size = 24.dp)
+                        EtaLoadingIndicator(size = 24.dp)
                     }
                 }
                 else -> {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.Palette,
                             contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            tint = EtaTheme.colors.onSurfaceVariantSummary,
                             modifier = Modifier.size(28.dp),
                         )
                     }
@@ -187,11 +188,11 @@ internal fun PixivSingleIllustCardBody(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
+            EtaText(
                 text = detail.title.ifBlank { "Pixiv #${detail.id}" },
-                style = MiuixTheme.textStyles.subtitle,
+                style = EtaTheme.textStyles.subtitle,
                 fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = EtaTheme.colors.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -207,10 +208,10 @@ internal fun PixivSingleIllustCardBody(
                 }
             }
             if (stats.isNotEmpty()) {
-                Text(
+                EtaText(
                     text = stats,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote1,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             }
         }
@@ -222,13 +223,13 @@ internal fun PixivSingleIllustCardBody(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 detail.tags.take(6).forEach { tag ->
-                    Text(
+                    EtaText(
                         text = "#$tag",
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.footnote2,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(MiuixTheme.colorScheme.surfaceContainer)
+                            .background(EtaTheme.colors.surfaceContainer)
                             .padding(horizontal = 7.dp, vertical = 3.dp),
                     )
                 }
@@ -236,10 +237,10 @@ internal fun PixivSingleIllustCardBody(
         }
 
         if (detail.caption.isNotBlank()) {
-            Text(
+            EtaText(
                 text = detail.caption,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )

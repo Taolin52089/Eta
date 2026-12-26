@@ -5,14 +5,12 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
@@ -20,9 +18,13 @@ import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.core.safeLogType
 import io.github.qilaiwing.eta.core.safeStackTrace
 import io.github.qilaiwing.eta.data.repository.backup.EtaBackupSummary
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import java.io.InputStream
 import java.io.OutputStream
 import java.text.SimpleDateFormat
@@ -30,12 +32,6 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 internal fun DataBackupScreen(
@@ -139,57 +135,45 @@ internal fun DataBackupScreen(
         title = stringResource(R.string.data_backup_title),
         onBack = onBack,
         overlay = {
-            GlassDialog(
-                show = showImportDialog,
-                backdrop = currentGlassOverlayBackdrop(),
+            EtaConfirmDialog(
+                visible = showImportDialog,
                 title = stringResource(R.string.data_backup_import_confirm_title),
-                summary = stringResource(R.string.data_backup_import_confirm_summary),
+                message = stringResource(R.string.data_backup_import_confirm_summary),
+                confirmText = confirmImportText,
+                onConfirm = onConfirmImport,
                 onDismissRequest = onDismissImport,
-            ) {
-                DialogActions(
-                    confirmText = confirmImportText,
-                    destructive = true,
-                    cancelEnabled = !busy,
-                    confirmEnabled = !busy,
-                    onCancel = onDismissImport,
-                    onConfirm = onConfirmImport,
-                )
-            }
+                cancelText = stringResource(R.string.action_cancel),
+                confirmEnabled = !busy,
+                cancelEnabled = !busy,
+                destructive = true,
+            )
         },
     ) {
         item(key = "warning") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(top = 8.dp, bottom = 12.dp),
-            ) {
-                BasicComponent(
+            EtaSettingsGroup {
+                EtaInfoItem(
                     title = stringResource(R.string.data_backup_warning_title),
                     summary = stringResource(R.string.data_backup_warning_summary),
                 )
             }
         }
         item(key = "actions") {
-            SmallTitle(stringResource(R.string.data_backup_actions))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.data_backup_actions)) {
+                EtaNavItem(
                     title = stringResource(R.string.data_backup_export),
                     summary = if (busy) stringResource(R.string.data_backup_working) else null,
                     enabled = !busy,
-                    endActions = {
-                        if (busy) {
-                            InfiniteProgressIndicator(size = 20.dp)
-                        }
-                    },
                     onClick = {
                         exportLauncher.launch(defaultBackupFileName())
                     },
+                    trailing = if (busy) {
+                        { EtaLoadingIndicator(size = 20.dp) }
+                    } else {
+                        null
+                    },
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.data_backup_import),
                     enabled = !busy,
                     onClick = {

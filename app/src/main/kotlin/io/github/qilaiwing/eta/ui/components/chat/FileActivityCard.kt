@@ -1,5 +1,8 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -51,29 +54,18 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.files.DiffLine
 import io.github.qilaiwing.eta.agent.terminal.files.DiffLineKind
 import io.github.qilaiwing.eta.agent.terminal.files.FileActivityPayload
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Document
-import top.yukonga.miuix.kmp.icon.symbol.File
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 private data class DiffVisualPalette(
     val addFg: Color,
@@ -88,7 +80,7 @@ private data class DiffVisualPalette(
 
 @Composable
 private fun rememberDiffPalette(): DiffVisualPalette {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val addFg = if (isDark) Color(0xFF4CD97B) else Color(0xFF188038)
     val removeFg = StatusError
@@ -111,7 +103,7 @@ internal fun ToolRowTrailingBadge(
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberDiffPalette()
-    val monoStyle = MiuixTheme.textStyles.footnote2.copy(
+    val monoStyle = EtaTheme.textStyles.footnote2.copy(
         fontFamily = EtaMonospace,
         fontSize = 11.5.sp,
         lineHeight = 15.sp,
@@ -125,7 +117,7 @@ internal fun ToolRowTrailingBadge(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (badge.added > 0) {
-                Text(
+                EtaText(
                     text = "+${badge.added}",
                     style = monoStyle,
                     color = palette.addFg,
@@ -133,7 +125,7 @@ internal fun ToolRowTrailingBadge(
                 )
             }
             if (badge.removed > 0) {
-                Text(
+                EtaText(
                     text = "-${badge.removed}",
                     style = monoStyle,
                     color = palette.removeFg,
@@ -141,34 +133,34 @@ internal fun ToolRowTrailingBadge(
                 )
             }
         }
-        is ToolRowBadgeUi.AddedCount -> Text(
+        is ToolRowBadgeUi.AddedCount -> EtaText(
             text = "+${badge.added}",
             style = monoStyle,
             color = palette.addFg,
             maxLines = 1,
             modifier = modifier,
         )
-        is ToolRowBadgeUi.MutedText -> Text(
+        is ToolRowBadgeUi.MutedText -> EtaText(
             text = badge.text,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 11.5.sp,
                 lineHeight = 15.sp,
                 fontFeatureSettings = "tnum",
             ),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.8f),
+            color = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.8f),
             maxLines = 1,
             modifier = modifier,
         )
         is ToolRowBadgeUi.ErrorPill -> Box(
             modifier = modifier
-                .squircleSurface(
+                .etaSurface(
                     color = StatusError.copy(alpha = 0.10f),
                     cornerRadius = 6.dp,
                 )
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            EtaText(
                 text = badge.text,
                 style = monoStyle.copy(fontSize = 11.sp, lineHeight = 14.sp),
                 color = StatusError,
@@ -227,7 +219,7 @@ internal fun FileActivityInlineCard(
         else -> false
     }
 
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val headerLabel = remember(payload.path, payload.query) {
         when {
             payload.path.isNotBlank() -> compactDisplayPath(payload.path, maxChars = 44)
@@ -239,11 +231,11 @@ internal fun FileActivityInlineCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .squircleSurface(
+            .etaSurface(
                 color = colors.surfaceContainer,
                 cornerRadius = 12.dp,
             )
-            .squircleBorder(
+            .etaBorder(
                 width = 0.5.dp,
                 color = colors.outline.copy(alpha = 0.45f),
                 cornerRadius = 12.dp,
@@ -260,12 +252,12 @@ internal fun FileActivityInlineCard(
             if (payload.environment.equals("linux", ignoreCase = true)) {
                 Box(
                     modifier = Modifier
-                        .squircleSurface(color = colors.surfaceVariant, cornerRadius = 5.dp)
+                        .etaSurface(color = colors.surfaceVariant, cornerRadius = 5.dp)
                         .padding(horizontal = 5.dp, vertical = 1.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = "Linux",
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontFamily = EtaMonospace,
                             fontSize = 10.sp,
                             lineHeight = 13.sp,
@@ -275,9 +267,9 @@ internal fun FileActivityInlineCard(
                     )
                 }
             }
-            Text(
+            EtaText(
                 text = headerLabel.ifBlank { payload.tool },
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontFamily = EtaMonospace,
                     fontSize = 11.5.sp,
                     lineHeight = 15.sp,
@@ -288,7 +280,7 @@ internal fun FileActivityInlineCard(
                 modifier = Modifier.weight(1f),
             )
             if (copyText.isNotBlank()) {
-                IconButton(
+                EtaIconButton(
                     onClick = {
                         @Suppress("DEPRECATION")
                         clipboardManager.setText(AnnotatedString(copyText))
@@ -297,8 +289,8 @@ internal fun FileActivityInlineCard(
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(if (copied) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy),
+                    EtaIcon(
+                        imageVector = (if (copied) EtaIcons.Ok else EtaIcons.Copy),
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.file_activity_copy_content,
                         ),
@@ -310,13 +302,13 @@ internal fun FileActivityInlineCard(
         }
 
         if (failed && !failureSummary.isNullOrBlank()) {
-            HorizontalDivider(
+            EtaHorizontalDivider(
                 thickness = 0.5.dp,
                 color = colors.outline.copy(alpha = 0.35f),
             )
-            Text(
+            EtaText(
                 text = failureSummary,
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = StatusError,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -334,7 +326,7 @@ internal fun FileActivityInlineCard(
             payload.tool == "stat_file"
 
         if (hasBody) {
-            HorizontalDivider(
+            EtaHorizontalDivider(
                 thickness = 0.5.dp,
                 color = colors.outline.copy(alpha = 0.35f),
             )
@@ -358,7 +350,7 @@ internal fun FileActivityInlineCard(
         }
 
         if (showFullFooter) {
-            HorizontalDivider(
+            EtaHorizontalDivider(
                 thickness = 0.5.dp,
                 color = colors.outline.copy(alpha = 0.35f),
             )
@@ -388,24 +380,24 @@ internal fun FileActivityInlineCard(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                EtaText(
                     text = footerLabel,
-                    style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
+                    style = EtaTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
                     color = colors.primary,
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
                 if (footerMeta != null) {
-                    Text(
+                    EtaText(
                         text = footerMeta,
-                        style = MiuixTheme.textStyles.footnote2.copy(fontFeatureSettings = "tnum"),
+                        style = EtaTheme.textStyles.footnote2.copy(fontFeatureSettings = "tnum"),
                         color = colors.onSurfaceVariantSummary.copy(alpha = 0.78f),
                         maxLines = 1,
                         modifier = Modifier.padding(end = 4.dp),
                     )
                 }
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                EtaIcon(
+                    imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
                     modifier = Modifier.size(13.dp),
                     tint = colors.primary,
@@ -429,24 +421,20 @@ internal fun FileActivitySheet(
     var wrapLines by rememberSaveable(payload.tool, payload.path, payload.query) {
         mutableStateOf(payload.grepGroups.isNotEmpty())
     }
-    GlassBottomSheet(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
+    EtaBottomSheet(
+        visible = show,
         title = title,
-        headerBottomContent = {
-            FileActivitySheetHeader(
-                payload = payload,
-                wrapLines = wrapLines,
-                onToggleWrap = { wrapLines = !wrapLines },
-            )
-        },
         onDismissRequest = onDismiss,
-    ) { innerPadding ->
+    ) {
+        FileActivitySheetHeader(
+            payload = payload,
+            wrapLines = wrapLines,
+            onToggleWrap = { wrapLines = !wrapLines },
+        )
         FileActivitySheetBody(
             payload = payload,
             wrapLines = wrapLines,
-            contentPadding = innerPadding,
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
@@ -457,7 +445,7 @@ private fun FileActivitySheetHeader(
     wrapLines: Boolean,
     onToggleWrap: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val copyText = remember(payload) { payload.plainCopyText() }
@@ -481,9 +469,9 @@ private fun FileActivitySheetHeader(
     ) {
         if (payload.path.isNotBlank()) {
             SelectionContainer {
-                Text(
+                EtaText(
                     text = payload.path,
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontFamily = EtaMonospace,
                         fontSize = 11.5.sp,
                         lineHeight = 16.sp,
@@ -517,7 +505,7 @@ private fun FileActivitySheetHeader(
             if (copyText.isNotBlank()) {
                 Row(
                     modifier = Modifier
-                        .squircleSurface(
+                        .etaSurface(
                             color = colors.onSurface.copy(
                                 alpha = if (colors.surface.luminance() < 0.5f) 0.09f else 0.059f,
                             ),
@@ -532,15 +520,15 @@ private fun FileActivitySheetHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(if (copied) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy),
+                    EtaIcon(
+                        imageVector = (if (copied) EtaIcons.Ok else EtaIcons.Copy),
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
                         tint = if (copied) colors.primary else colors.onSurfaceSecondary,
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d),
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = if (copied) colors.primary else colors.onSurfaceSecondary,
                         maxLines = 1,
                     )
@@ -558,7 +546,7 @@ private fun FileActivitySheetBody(
 ) {
     val density = LocalDensity.current
     val maxSheetHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.78f
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
 
     val fullDiffItems = remember(payload.diffLines) {
         payload.diffLines.map(InlineDiffItem::Line)
@@ -592,11 +580,11 @@ private fun FileActivitySheetBody(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(
+                .etaSurface(
                     color = colors.surfaceContainer,
                     cornerRadius = 14.dp,
                 )
-                .squircleBorder(
+                .etaBorder(
                     width = 0.5.dp,
                     color = colors.outline.copy(alpha = 0.45f),
                     cornerRadius = 14.dp,
@@ -624,9 +612,9 @@ private fun FileActivitySheetBody(
         }
 
         if (payload.truncated) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.file_activity_truncated_notice),
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = colors.onSurfaceVariantSummary.copy(alpha = 0.78f),
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
@@ -725,9 +713,9 @@ private fun DiffCodeRow(
             .padding(start = 8.dp, end = 12.dp, top = 1.5.dp, bottom = 1.5.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(
+        EtaText(
             text = lineNoText,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontFamily = EtaMonospace,
                 fontSize = 10.5.sp,
                 lineHeight = 17.sp,
@@ -738,9 +726,9 @@ private fun DiffCodeRow(
             maxLines = 1,
             modifier = Modifier.padding(end = 6.dp),
         )
-        Text(
+        EtaText(
             text = signChar,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontFamily = EtaMonospace,
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
@@ -751,14 +739,14 @@ private fun DiffCodeRow(
             maxLines = 1,
             modifier = Modifier.padding(end = 5.dp),
         )
-        Text(
+        EtaText(
             text = expandedText.ifEmpty { " " },
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontFamily = EtaMonospace,
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
             ),
-            color = MiuixTheme.colorScheme.onSurface,
+            color = EtaTheme.colors.onSurface,
             softWrap = wrapLines,
             maxLines = if (wrapLines) Int.MAX_VALUE else 1,
             modifier = if (wrapLines) Modifier.weight(1f) else Modifier,
@@ -800,9 +788,9 @@ private fun TextLinesBlock(
                         if (hasNumbers) {
                             val lineNoText = line.lineNumber?.toString()?.padStart(gutterDigits, ' ')
                                 ?: " ".repeat(gutterDigits)
-                            Text(
+                            EtaText(
                                 text = lineNoText,
-                                style = MiuixTheme.textStyles.footnote2.copy(
+                                style = EtaTheme.textStyles.footnote2.copy(
                                     fontFamily = EtaMonospace,
                                     fontSize = 10.5.sp,
                                     lineHeight = 17.sp,
@@ -814,14 +802,14 @@ private fun TextLinesBlock(
                                 modifier = Modifier.padding(end = 10.dp),
                             )
                         }
-                        Text(
+                        EtaText(
                             text = expandedText.ifEmpty { " " },
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontFamily = EtaMonospace,
                                 fontSize = 11.5.sp,
                                 lineHeight = 17.sp,
                             ),
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = EtaTheme.colors.onSurface,
                             softWrap = wrapLines,
                             maxLines = if (wrapLines) Int.MAX_VALUE else 1,
                             modifier = if (wrapLines) Modifier.weight(1f) else Modifier,
@@ -886,15 +874,15 @@ private fun FoldDividerRow(
             .padding(horizontal = 12.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        EtaText(
             text = if (label.isBlank()) "···" else "···  $label  ···",
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontFamily = EtaMonospace,
                 fontSize = 10.5.sp,
                 lineHeight = 14.sp,
                 fontFeatureSettings = "tnum",
             ),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f),
+            color = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.72f),
             softWrap = false,
             maxLines = 1,
         )
@@ -907,7 +895,7 @@ private fun GrepResultBlock(
     query: String,
     wrapLines: Boolean,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val palette = rememberDiffPalette()
     val highlightBg = colors.primary.copy(alpha = if (colors.surface.luminance() < 0.5f) 0.22f else 0.14f)
 
@@ -933,15 +921,15 @@ private fun GrepResultBlock(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Document),
+                        EtaIcon(
+                            imageVector = EtaIcons.Document,
                             contentDescription = null,
                             modifier = Modifier.size(12.dp),
                             tint = colors.onSurfaceVariantActions,
                         )
-                        Text(
+                        EtaText(
                             text = fileName,
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 11.5.sp,
                             ),
@@ -950,9 +938,9 @@ private fun GrepResultBlock(
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (dirHint.isNotBlank()) {
-                            Text(
+                            EtaText(
                                 text = dirHint,
-                                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 10.5.sp),
+                                style = EtaTheme.textStyles.footnote2.copy(fontSize = 10.5.sp),
                                 color = colors.onSurfaceVariantSummary.copy(alpha = 0.7f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -961,13 +949,13 @@ private fun GrepResultBlock(
                         } else {
                             Spacer(modifier = Modifier.weight(1f))
                         }
-                        Text(
+                        EtaText(
                             text = pluralStringResource(
                                 R.plurals.file_activity_badge_matches,
                                 item.matchCount,
                                 item.matchCount,
                             ),
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontSize = 10.5.sp,
                                 fontFeatureSettings = "tnum",
                             ),
@@ -992,9 +980,9 @@ private fun GrepResultBlock(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = ":${item.line}",
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontFamily = EtaMonospace,
                                 fontSize = 10.5.sp,
                                 lineHeight = 16.sp,
@@ -1003,9 +991,9 @@ private fun GrepResultBlock(
                             color = colors.primary.copy(alpha = 0.82f),
                             maxLines = 1,
                         )
-                        Text(
+                        EtaText(
                             text = annotated,
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontFamily = EtaMonospace,
                                 fontSize = 11.5.sp,
                                 lineHeight = 16.sp,
@@ -1032,7 +1020,7 @@ private fun GrepResultBlock(
 
 @Composable
 private fun FileEntriesBlock(items: List<InlineEntryItem>) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val palette = rememberDiffPalette()
     Column(
         modifier = Modifier
@@ -1051,17 +1039,15 @@ private fun FileEntriesBlock(items: List<InlineEntryItem>) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            painter = rememberSymbolPainter(
-                                if (isDir) MiuixIcons.Symbol.Folder else MiuixIcons.Symbol.File,
-                            ),
+                        EtaIcon(
+                            imageVector = if (isDir) EtaIcons.Folder else EtaIcons.File,
                             contentDescription = null,
                             modifier = Modifier.size(13.dp),
                             tint = if (isDir) colors.primary.copy(alpha = 0.85f) else colors.onSurfaceVariantActions,
                         )
-                        Text(
+                        EtaText(
                             text = if (isDir && !entry.name.endsWith('/')) "${entry.name}/" else entry.name,
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontFamily = EtaMonospace,
                                 fontSize = 11.5.sp,
                                 lineHeight = 16.sp,
@@ -1072,9 +1058,9 @@ private fun FileEntriesBlock(items: List<InlineEntryItem>) {
                             modifier = Modifier.weight(1f),
                         )
                         entry.sizeBytes?.let { bytes ->
-                            Text(
+                            EtaText(
                                 text = FileActivityPayload.formatByteSize(bytes),
-                                style = MiuixTheme.textStyles.footnote2.copy(
+                                style = EtaTheme.textStyles.footnote2.copy(
                                     fontFamily = EtaMonospace,
                                     fontSize = 10.5.sp,
                                     fontFeatureSettings = "tnum",
@@ -1100,7 +1086,7 @@ private fun FileEntriesBlock(items: List<InlineEntryItem>) {
 
 @Composable
 private fun StatMetadataBlock(payload: FileActivityPayload) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val rows = buildList {
         if (payload.path.isNotBlank()) {
             add(stringResource(R.string.file_activity_meta_path) to payload.path)
@@ -1129,17 +1115,17 @@ private fun StatMetadataBlock(payload: FileActivityPayload) {
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
+                EtaText(
                     text = label,
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = EtaTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary.copy(alpha = 0.78f),
                     modifier = Modifier.widthIn(min = 36.dp),
                     maxLines = 1,
                 )
-                Text(
+                EtaText(
                     text = value,
-                    style = MiuixTheme.textStyles.footnote2.copy(
-                        fontFamily = if (value.contains('/')) EtaMonospace else MiuixTheme.textStyles.footnote2.fontFamily,
+                    style = EtaTheme.textStyles.footnote2.copy(
+                        fontFamily = if (value.contains('/')) EtaMonospace else EtaTheme.textStyles.footnote2.fontFamily,
                     ),
                     color = colors.onSurface,
                     maxLines = 2,

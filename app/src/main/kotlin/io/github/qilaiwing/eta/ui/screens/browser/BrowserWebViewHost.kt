@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.qilaiwing.eta.agent.browser.AgentBrowserSession
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun BrowserWebViewHost(
@@ -16,7 +16,7 @@ internal fun BrowserWebViewHost(
     modifier: Modifier = Modifier,
     onAttached: (() -> Unit)? = null,
 ) {
-    val backgroundColor = MiuixTheme.colorScheme.surface.toArgb()
+    val backgroundColor = EtaTheme.colors.surface.toArgb()
     AndroidView(
         factory = { context ->
             FrameLayout(context).apply {

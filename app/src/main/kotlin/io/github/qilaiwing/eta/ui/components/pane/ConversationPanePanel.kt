@@ -1,4 +1,8 @@
-package io.github.qilaiwing.eta.ui.components.pane
+﻿package io.github.qilaiwing.eta.ui.components.pane
+
+import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -84,51 +88,19 @@ import io.github.qilaiwing.eta.ui.model.ProjectSummaryUi
 import io.github.qilaiwing.eta.ui.state.ConversationTimeBucket
 import io.github.qilaiwing.eta.ui.state.ConversationTimeSections
 import java.util.TimeZone
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.glassPress
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.AddFolder
-import top.yukonga.miuix.kmp.icon.symbol.Bookmark
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.MoveFile
-import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
-import top.yukonga.miuix.kmp.icon.symbol.Processor
-import top.yukonga.miuix.kmp.icon.symbol.Remove2
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Waiting
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import io.github.qilaiwing.eta.ui.components.rememberSymbolVector
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import com.itos.coui.checkbox.Checkbox
+import com.itos.coui.checkbox.CouiCheckboxDefaults
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.CharacterAvatar
-import io.github.qilaiwing.eta.ui.components.TopLayer
-import io.github.qilaiwing.eta.ui.components.captureGlassBackdrop
 import io.github.qilaiwing.eta.ui.components.color
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.label
-import io.github.qilaiwing.eta.ui.components.rememberGlassBackdrop
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -141,7 +113,7 @@ private class PaneBarInsets(
     var bottom by mutableStateOf(initialBottom)
 
     companion object {
-        // 路由切换短暂离场重建后保留最近一次测得的顶/底栏高度，避免列表内边距与底栏模糊首帧归零跳变。
+        // 璺敱鍒囨崲鐭殏绂诲満閲嶅缓鍚庝繚鐣欐渶杩戜竴娆℃祴寰楃殑椤?搴曟爮楂樺害锛岄伩鍏嶅垪琛ㄥ唴杈硅窛涓庡簳鏍忔ā绯婇甯у綊闆惰烦鍙樸€?
         val Saver: Saver<PaneBarInsets, Any> = listSaver(
             save = { listOf(it.top.value, it.bottom.value) },
             restore = { saved ->
@@ -187,7 +159,7 @@ internal fun ConversationPanePanel(
     timeZone: TimeZone = TimeZone.getDefault(),
     modifier: Modifier = Modifier,
 ) {
-    // state.conversations 已由 AgentAppState 按标题、预览与消息内容过滤。
+    // state.conversations 宸茬敱 AgentAppState 鎸夋爣棰樸€侀瑙堜笌娑堟伅鍐呭杩囨护銆?
     val query = state.searchQuery.trim()
     val isSearching = query.isNotBlank()
     val pinnedConversations = remember(state.conversations) {
@@ -197,7 +169,7 @@ internal fun ConversationPanePanel(
         if (isSearching) {
             state.conversations.filterNot { it.isPinned }
         } else {
-            // 非搜索模式下，项目内对话直接收纳在对应可折叠项目文件夹下，历史对话只展示独立对话。
+            // 闈炴悳绱㈡ā寮忎笅锛岄」鐩唴瀵硅瘽鐩存帴鏀剁撼鍦ㄥ搴斿彲鎶樺彔椤圭洰鏂囦欢澶逛笅锛屽巻鍙插璇濆彧灞曠ず鐙珛瀵硅瘽銆?
             state.conversations.filter { !it.isPinned && it.projectId == null }
         }
     }
@@ -207,11 +179,10 @@ internal fun ConversationPanePanel(
             .groupBy { requireNotNull(it.projectId) }
     }
     val containerColor = conversationPaneContainerColor()
-    val paneBackdrop = rememberGlassBackdrop(containerColor)
     val barInsets = rememberSaveable(saver = PaneBarInsets.Saver) { PaneBarInsets() }
     val keyboard = LocalSoftwareKeyboardController.current
     val blurFadeDistancePx = with(LocalDensity.current) { 24.dp.toPx() }.coerceAtLeast(1f)
-    // 仅在列表实际滚离顶/底边时连续淡入渐进模糊，静止在边界时保持紧致间距且不被外延模糊误伤。
+    // 浠呭湪鍒楄〃瀹為檯婊氱椤?搴曡竟鏃惰繛缁贰鍏ユ笎杩涙ā绯婏紝闈欐鍦ㄨ竟鐣屾椂淇濇寔绱ц嚧闂磋窛涓斾笉琚寤舵ā绯婅浼ゃ€?
     val topBlurAlphaProvider: () -> Float = {
         if (listState.firstVisibleItemIndex > 0) 1f
         else (listState.firstVisibleItemScrollOffset / blurFadeDistancePx).coerceIn(0f, 1f)
@@ -283,7 +254,7 @@ internal fun ConversationPanePanel(
     }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // 动画值仅通过 lambda 在布局/绘制阶段读取，避免进出多选期间整个 LazyColumn 逐帧重组。
+    // 鍔ㄧ敾鍊间粎閫氳繃 lambda 鍦ㄥ竷灞€/缁樺埗闃舵璇诲彇锛岄伩鍏嶈繘鍑哄閫夋湡闂存暣涓?LazyColumn 閫愬抚閲嶇粍銆?
     val selectionProgressState = animateFloatAsState(
         targetValue = if (selectionMode) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.92f, stiffness = 420f),
@@ -322,7 +293,7 @@ internal fun ConversationPanePanel(
             selectionMode = false
         }
     }
-    // 等退场弹簧完全落定后再清空已选集合，避免退场首帧触发 Checkbox 内部取消勾选跳变。
+    // 绛夐€€鍦哄脊绨у畬鍏ㄨ惤瀹氬悗鍐嶆竻绌哄凡閫夐泦鍚堬紝閬垮厤閫€鍦洪甯цЕ鍙?Checkbox 鍐呴儴鍙栨秷鍕鹃€夎烦鍙樸€?
     LaunchedEffect(isSelectionTransitionActive) {
         if (!isSelectionTransitionActive && selectedIds.isNotEmpty()) {
             selectedIds = emptySet()
@@ -365,7 +336,6 @@ internal fun ConversationPanePanel(
             keepSelectionSlot = isSelectionTransitionActive,
             selectionProgress = selectionProgressProvider,
             checked = isChecked,
-            backdrop = paneBackdrop,
             onClick = {
                 if (selectionMode) {
                     selectedIds = if (isChecked) {
@@ -399,14 +369,6 @@ internal fun ConversationPanePanel(
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) keyboard?.hide()
     }
-    val bodyCaptureModifier = if (isRevealed && paneBackdrop != null) {
-        Modifier.captureGlassBackdrop(paneBackdrop)
-    } else {
-        Modifier
-    }
-    val listScrollModifier = Modifier
-        .scrollEndHaptic()
-        .overScrollVertical()
     val flingBehavior = androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior()
 
     Box(
@@ -416,15 +378,14 @@ internal fun ConversationPanePanel(
             .background(containerColor),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 测量顶栏与底栏真实高度（含安全区与 IME）同步给滚动画布；模糊层随滚动距离动态淡入，无需多垫外延空白。
+            // 娴嬮噺椤舵爮涓庡簳鏍忕湡瀹為珮搴︼紙鍚畨鍏ㄥ尯涓?IME锛夊悓姝ョ粰婊氬姩鐢诲竷锛涙ā绯婂眰闅忔粴鍔ㄨ窛绂诲姩鎬佹贰鍏ワ紝鏃犻渶澶氬灚澶栧欢绌虹櫧銆?
             Layout(
                 modifier = Modifier.fillMaxSize(),
                 content = {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(containerColor)
-                            .then(bodyCaptureModifier),
+                            .background(containerColor),
                     ) {
                         LazyColumn(
                             state = listState,
@@ -433,8 +394,7 @@ internal fun ConversationPanePanel(
                                 .clipToBounds()
                                 .windowInsetsPadding(
                                     WindowInsets.safeDrawing.only(WindowInsetsSides.Left),
-                                )
-                                .then(listScrollModifier),
+                                ),
                             contentPadding = PaddingValues(
                                 top = barInsets.top + 4.dp,
                                 bottom = barInsets.bottom + 4.dp,
@@ -444,7 +404,7 @@ internal fun ConversationPanePanel(
                             overscrollEffect = null,
                         ) {
                             if (!isSearching) {
-                                // 多选期间保留快捷入口占位并柔和降权，避免 LazyColumn 首项删插引发滚动锚点跳动。
+                                // 澶氶€夋湡闂翠繚鐣欏揩鎹峰叆鍙ｅ崰浣嶅苟鏌斿拰闄嶆潈锛岄伩鍏?LazyColumn 棣栭」鍒犳彃寮曞彂婊氬姩閿氱偣璺冲姩銆?
                                 item(key = "pane_shortcuts") {
                                     PaneShortcutsSection(
                                         enabled = !selectionMode,
@@ -481,8 +441,7 @@ internal fun ConversationPanePanel(
                                             keepSelectionSlot = isSelectionTransitionActive,
                                             selectionProgress = selectionProgressProvider,
                                             checked = isChecked,
-                                            backdrop = paneBackdrop,
-                                            onClick = {
+                                                                            onClick = {
                                                 if (selectionMode) {
                                                     selectedIds = if (isChecked) {
                                                         selectedIds - conversation.id
@@ -537,11 +496,11 @@ internal fun ConversationPanePanel(
                                                             ),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
-                                                        Icon(
-                                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.AddFolder),
+                                                        EtaIcon(
+                                                            imageVector = EtaIcons.AddFolder,
                                                             contentDescription = createLabel,
                                                             modifier = Modifier.size(18.dp),
-                                                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                            tint = EtaTheme.colors.onSurfaceVariantSummary,
                                                         )
                                                     }
                                                 }
@@ -573,8 +532,7 @@ internal fun ConversationPanePanel(
                                                     isActiveProject = !selectionMode && isActiveProject,
                                                     enabled = !selectionMode,
                                                     selectionProgress = selectionProgressProvider,
-                                                    backdrop = paneBackdrop,
-                                                    onToggleExpand = {
+                                                                                            onToggleExpand = {
                                                         expandedProjectIds = if (isProjectExpanded) {
                                                             expandedProjectIds - project.id
                                                         } else {
@@ -623,8 +581,7 @@ internal fun ConversationPanePanel(
                                                             keepSelectionSlot = isSelectionTransitionActive,
                                                             selectionProgress = selectionProgressProvider,
                                                             checked = isChecked,
-                                                            backdrop = paneBackdrop,
-                                                            onClick = {
+                                                                                                            onClick = {
                                                                 if (selectionMode) {
                                                                     selectedIds = if (isChecked) {
                                                                         selectedIds - conversation.id
@@ -684,7 +641,7 @@ internal fun ConversationPanePanel(
                                     )
                                 }
                                 if (isSearching) {
-                                    // 搜索态保持现有平铺结果与项目徽标，不叠加时间分区。
+                                    // 鎼滅储鎬佷繚鎸佺幇鏈夊钩閾虹粨鏋滀笌椤圭洰寰芥爣锛屼笉鍙犲姞鏃堕棿鍒嗗尯銆?
                                     items(
                                         items = historyConversations,
                                         key = { it.id },
@@ -728,8 +685,7 @@ internal fun ConversationPanePanel(
                     }
                     ConversationPaneTopBar(
                         containerColor = containerColor,
-                        backdrop = paneBackdrop,
-                        onNewConversation = onNewConversation,
+                                    onNewConversation = onNewConversation,
                         backdropAlpha = topBlurAlphaProvider,
                         selectionMode = selectionMode,
                         keepBothBarsMounted = isSelectionTransitionActive,
@@ -744,8 +700,7 @@ internal fun ConversationPanePanel(
                         isRevealed = isRevealed,
                         hasPermissionAttention = hasPermissionAttention,
                         containerColor = containerColor,
-                        backdrop = paneBackdrop,
-                        onSearchChange = onSearchChange,
+                                    onSearchChange = onSearchChange,
                         onOpenPermissions = onOpenPermissions,
                         onOpenSettings = onOpenSettings,
                         backdropAlpha = bottomBlurAlphaProvider,
@@ -774,7 +729,7 @@ internal fun ConversationPanePanel(
             }
 
             if (showEdgeBorder) {
-                // 侧栏物理右侧细微收边，保证浅/深/纯黑模式下与右侧聊天舞台始终保持利落边界。
+                // 渚ф爮鐗╃悊鍙充晶缁嗗井鏀惰竟锛屼繚璇佹祬/娣?绾粦妯″紡涓嬩笌鍙充晶鑱婂ぉ鑸炲彴濮嬬粓淇濇寔鍒╄惤杈圭晫銆?
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -788,7 +743,7 @@ internal fun ConversationPanePanel(
 }
 
 private data class PaneShortcutEntry(
-    val icon: VariableSymbol,
+    val icon: ImageVector,
     val title: String,
     val onClick: () -> Unit,
 )
@@ -800,15 +755,15 @@ private fun PaneShortcutsSection(
     onOpenModelProviders: () -> Unit,
     onOpenScheduledTasks: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val entries = listOf(
         PaneShortcutEntry(
-            icon = MiuixIcons.Symbol.Processor,
+            icon = EtaIcons.Processor,
             title = stringResource(R.string.conversation_dock_models),
             onClick = onOpenModelProviders,
         ),
         PaneShortcutEntry(
-            icon = MiuixIcons.Symbol.Waiting,
+            icon = EtaIcons.Waiting,
             title = stringResource(R.string.route_scheduled_tasks),
             onClick = onOpenScheduledTasks,
         ),
@@ -820,7 +775,7 @@ private fun PaneShortcutsSection(
         ConversationPanelMetrics.ShortcutIconSize +
         ConversationPanelMetrics.ShortcutIconGap
 
-    // 顶部固定功能入口收拢为一张 Miuix 圆角分组卡片，与下方动态对话树清晰分层。
+    // 椤堕儴鍥哄畾鍔熻兘鍏ュ彛鏀舵嫝涓轰竴寮?Miuix 鍦嗚鍒嗙粍鍗＄墖锛屼笌涓嬫柟鍔ㄦ€佸璇濇爲娓呮櫚鍒嗗眰銆?
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -828,7 +783,7 @@ private fun PaneShortcutsSection(
             .graphicsLayer {
                 alpha = 1f - 0.58f * selectionProgress()
             }
-            .squircleSurface(
+            .etaSurface(
                 color = cardColor,
                 cornerRadius = ConversationPanelMetrics.ShortcutCardCornerRadius,
             ),
@@ -849,31 +804,31 @@ private fun PaneShortcutsSection(
                     .padding(horizontal = ConversationPanelMetrics.RowHorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(entry.icon),
+                EtaIcon(
+                    imageVector = (entry.icon),
                     contentDescription = null,
                     modifier = Modifier.size(ConversationPanelMetrics.ShortcutIconSize),
                     tint = colors.onSurface.copy(alpha = 0.88f),
                 )
                 Spacer(Modifier.width(ConversationPanelMetrics.ShortcutIconGap))
-                Text(
+                EtaText(
                     text = entry.title,
-                    style = MiuixTheme.textStyles.body1.copy(fontSize = 15.5.sp),
+                    style = EtaTheme.textStyles.body1.copy(fontSize = 15.5.sp),
                     fontWeight = FontWeight.Normal,
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                EtaIcon(
+                    imageVector = EtaIcons.ChevronForward,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
                     tint = colors.onSurfaceVariantActions,
                 )
             }
             if (index < entries.lastIndex) {
-                HorizontalDivider(
+                EtaHorizontalDivider(
                     modifier = Modifier.padding(
                         start = dividerStartPadding,
                         end = ConversationPanelMetrics.RowHorizontalPadding,
@@ -887,7 +842,7 @@ private fun PaneShortcutsSection(
 }
 
 private const val PROJECT_COLLAPSED_PREVIEW_LIMIT = 5
-// 子对话左缩进对齐上方项目文件夹名的文字首边缘（Folder 22dp + 间距 13dp）。
+// 瀛愬璇濆乏缂╄繘瀵归綈涓婃柟椤圭洰鏂囦欢澶瑰悕鐨勬枃瀛楅杈圭紭锛團older 22dp + 闂磋窛 13dp锛夈€?
 private val ProjectChildIndent = ConversationPanelMetrics.ShortcutIconSize + ConversationPanelMetrics.ShortcutIconGap
 
 internal class ConversationTimeSectionCollapseState(
@@ -910,7 +865,7 @@ internal class ConversationTimeSectionCollapseState(
     }
 
     companion object {
-        // 仅持久化与语言无关的稳定 bucket key，避免 locale / 配置变化后折叠状态错位。
+        // 浠呮寔涔呭寲涓庤瑷€鏃犲叧鐨勭ǔ瀹?bucket key锛岄伩鍏?locale / 閰嶇疆鍙樺寲鍚庢姌鍙犵姸鎬侀敊浣嶃€?
         val Saver: Saver<ConversationTimeSectionCollapseState, Any> = listSaver(
             save = { it.collapsedKeys },
             restore = { ConversationTimeSectionCollapseState(it) },
@@ -950,7 +905,7 @@ private fun PaneSectionHeader(
         animationSpec = spring(dampingRatio = 0.9f, stiffness = 460f),
         label = "SectionChevronRotation",
     )
-    val headerColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val headerColor = EtaTheme.colors.onSurfaceVariantSummary
 
     Row(
         modifier = Modifier
@@ -988,16 +943,16 @@ private fun PaneSectionHeader(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            EtaText(
                 text = label,
-                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 13.sp),
+                style = EtaTheme.textStyles.footnote1.copy(fontSize = 13.sp),
                 fontWeight = FontWeight.Medium,
                 color = headerColor,
             )
             if (collapsible) {
                 Spacer(Modifier.width(4.dp))
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+                EtaIcon(
+                    imageVector = EtaIcons.ExpandList,
                     contentDescription = null,
                     modifier = Modifier
                         .size(13.dp)
@@ -1019,7 +974,7 @@ private fun PaneCreateProjectRow(
     selectionProgress: () -> Float,
     onClick: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
@@ -1031,8 +986,7 @@ private fun PaneCreateProjectRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = ConversationPanelMetrics.RowMinHeight)
-                .squircleSurface(color = Color.Transparent, cornerRadius = ConversationPanelMetrics.RowCornerRadius)
-                .glassPress(interactionSource, enabled = enabled)
+                .etaSurface(color = Color.Transparent, cornerRadius = ConversationPanelMetrics.RowCornerRadius)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -1043,16 +997,16 @@ private fun PaneCreateProjectRow(
                 .padding(horizontal = ConversationPanelMetrics.RowHorizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.AddFolder),
+            EtaIcon(
+                imageVector = EtaIcons.AddFolder,
                 contentDescription = null,
                 modifier = Modifier.size(ConversationPanelMetrics.ShortcutIconSize),
                 tint = colors.onSurface.copy(alpha = 0.82f),
             )
             Spacer(Modifier.width(ConversationPanelMetrics.ShortcutIconGap))
-            Text(
+            EtaText(
                 text = stringResource(R.string.project_create),
-                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.5.sp),
+                style = EtaTheme.textStyles.body1.copy(fontSize = 15.5.sp),
                 fontWeight = FontWeight.Normal,
                 color = colors.onSurface,
                 maxLines = 1,
@@ -1071,7 +1025,6 @@ private fun PaneProjectRow(
     isActiveProject: Boolean,
     enabled: Boolean,
     selectionProgress: () -> Float,
-    backdrop: Backdrop?,
     onToggleExpand: () -> Unit,
     onNewConversation: () -> Unit,
     onEdit: () -> Unit,
@@ -1079,14 +1032,12 @@ private fun PaneProjectRow(
     onOpenTerminal: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val hapticFeedback = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val moreAnchor = rememberGlassPopupAnchor()
     var showMenu by remember { mutableStateOf(false) }
-    var rowBounds by remember { mutableStateOf(Rect.Zero) }
     val showMoreButton = expanded || isActiveProject
     val selectedRowColor = if (isDark) Color.White.copy(alpha = 0.09f) else conversationPaneCardColor()
     val highlightAlpha by animateFloatAsState(
@@ -1109,7 +1060,7 @@ private fun PaneProjectRow(
         pressColor = if (isDark) Color.White else Color.Black,
         pressAlpha = if (isPressed || !isDraftActive) pressAlpha else 0f,
     )
-    // 展开态下将文件夹标题 softly 降权，让下方缩进展开的子对话成为清晰焦点。
+    // 灞曞紑鎬佷笅灏嗘枃浠跺す鏍囬 softly 闄嶆潈锛岃涓嬫柟缂╄繘灞曞紑鐨勫瓙瀵硅瘽鎴愪负娓呮櫚鐒︾偣銆?
     val labelColor = when {
         isDraftActive -> colors.onSurface
         expanded -> colors.onSurfaceVariantSummary
@@ -1123,19 +1074,47 @@ private fun PaneProjectRow(
     val actionTint = colors.onSurfaceVariantActions
     val moreLabel = stringResource(R.string.action_more)
     val newChatLabel = stringResource(R.string.project_new_chat_desc, project.name)
+    val editText = stringResource(R.string.project_edit)
+    val openFilesText = stringResource(R.string.project_hub_open_files)
+    val openTerminalText = stringResource(R.string.project_hub_open_terminal)
+    val deleteText = stringResource(R.string.project_delete)
+    val menuItems = buildList {
+        add(EtaMenuItem<() -> Unit>(value = onEdit, text = editText, icon = EtaIcons.Edit))
+        if (!project.workingDirLabel.isNullOrBlank()) {
+            add(EtaMenuItem(value = onOpenFiles, text = openFilesText, icon = EtaIcons.Folder))
+            add(EtaMenuItem(value = onOpenTerminal, text = openTerminalText, icon = EtaIcons.Computer))
+        }
+        add(
+            EtaMenuItem(
+                value = onDelete,
+                text = deleteText,
+                icon = EtaIcons.Delete,
+                dividerBefore = true,
+                contentColor = colors.error,
+            ),
+        )
+    }
 
-    Box(
+    EtaAnchoredMenu(
+        expanded = showMenu && enabled,
+        onExpandedChange = { open ->
+            if (open && enabled) showMenu = true else if (!open) showMenu = false
+        },
+        items = menuItems,
+        onItemClick = { item ->
+            showMenu = false
+            item.value()
+        },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ConversationPanelMetrics.PaneHorizontalPadding)
             .graphicsLayer { alpha = 1f - 0.52f * selectionProgress() },
-    ) {
+    ) { openMenu ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = ConversationPanelMetrics.RowMinHeight)
-                .onGloballyPositioned { rowBounds = it.boundsInWindow() }
-                .squircleSurface(color = bg, cornerRadius = ConversationPanelMetrics.RowCornerRadius)
+                .etaSurface(color = bg, cornerRadius = ConversationPanelMetrics.RowCornerRadius)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -1143,22 +1122,22 @@ private fun PaneProjectRow(
                     onClick = onToggleExpand,
                     onLongClick = {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showMenu = true
+                        openMenu()
                     },
                 )
                 .padding(start = ConversationPanelMetrics.RowHorizontalPadding, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+            EtaIcon(
+                imageVector = EtaIcons.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(ConversationPanelMetrics.ShortcutIconSize),
                 tint = folderTint,
             )
             Spacer(Modifier.width(ConversationPanelMetrics.ShortcutIconGap))
-            Text(
+            EtaText(
                 text = project.name,
-                style = MiuixTheme.textStyles.body1.copy(fontSize = 15.5.sp),
+                style = EtaTheme.textStyles.body1.copy(fontSize = 15.5.sp),
                 fontWeight = if (isDraftActive) FontWeight.Medium else FontWeight.Normal,
                 color = labelColor,
                 maxLines = 1,
@@ -1168,23 +1147,20 @@ private fun PaneProjectRow(
             if (showMoreButton) {
                 Box(
                     modifier = Modifier
-                        .glassPopupAnchor(anchor = moreAnchor, cornerRadius = 14.dp)
                         .size(28.dp)
                         .clip(CircleShape)
                         .clickable(
                             enabled = enabled,
                             role = Role.Button,
                             onClickLabel = moreLabel,
-                            onClick = { showMenu = true },
+                            onClick = openMenu,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                    EtaIcon(
+                        imageVector = EtaIcons.More,
                         contentDescription = moreLabel,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .glassPopupAnchorContent(moreAnchor),
+                        modifier = Modifier.size(18.dp),
                         tint = actionTint,
                     )
                 }
@@ -1202,84 +1178,11 @@ private fun PaneProjectRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
+                EtaIcon(
+                    imageVector = EtaIcons.Add,
                     contentDescription = newChatLabel,
                     modifier = Modifier.size(18.dp),
                     tint = actionTint,
-                )
-            }
-        }
-
-        val overlayBackdrop = currentGlassOverlayBackdrop() ?: backdrop
-        val menuContent: @Composable ColumnScope.() -> Unit = {
-            GlassPopupItem(
-                text = stringResource(R.string.project_edit),
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Edit),
-                onClick = {
-                    showMenu = false
-                    onEdit()
-                },
-            )
-            if (!project.workingDirLabel.isNullOrBlank()) {
-                GlassPopupItem(
-                    text = stringResource(R.string.project_hub_open_files),
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Folder),
-                    onClick = {
-                        showMenu = false
-                        onOpenFiles()
-                    },
-                )
-                GlassPopupItem(
-                    text = stringResource(R.string.project_hub_open_terminal),
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Computer),
-                    onClick = {
-                        showMenu = false
-                        onOpenTerminal()
-                    },
-                )
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                    vertical = GlassPopupDefaults.DividerPaddingVertical,
-                ),
-                thickness = GlassPopupDefaults.DividerThickness,
-            )
-            GlassPopupItem(
-                text = stringResource(R.string.project_delete),
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Delete),
-                contentColor = colors.error,
-                onClick = {
-                    showMenu = false
-                    onDelete()
-                },
-            )
-        }
-        TopLayer {
-            if (showMoreButton && enabled) {
-                GlassTransformPopup(
-                    show = showMenu,
-                    onDismissRequest = { showMenu = false },
-                    anchor = moreAnchor,
-                    backdrop = overlayBackdrop,
-                    anchorContent = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = actionTint,
-                        )
-                    },
-                    content = menuContent,
-                )
-            } else {
-                GlassPopup(
-                    show = showMenu && enabled,
-                    onDismissRequest = { showMenu = false },
-                    anchorBounds = rowBounds,
-                    backdrop = overlayBackdrop,
-                    content = menuContent,
                 )
             }
         }
@@ -1308,10 +1211,10 @@ private fun PaneProjectEmptyRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val emptySummaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        Text(
+        val emptySummaryColor = EtaTheme.colors.onSurfaceVariantSummary
+        EtaText(
             text = stringResource(R.string.project_empty_chats),
-            style = MiuixTheme.textStyles.footnote1.copy(fontSize = 13.sp),
+            style = EtaTheme.textStyles.footnote1.copy(fontSize = 13.sp),
             color = emptySummaryColor.copy(alpha = emptySummaryColor.alpha * 0.75f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1343,17 +1246,17 @@ private fun PaneProjectMoreRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        EtaText(
             text = if (showingAll) {
                 stringResource(R.string.project_show_less)
             } else {
                 stringResource(R.string.project_show_more, hiddenCount)
             },
-            style = MiuixTheme.textStyles.footnote1.copy(
+            style = EtaTheme.textStyles.footnote1.copy(
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
             ),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
             maxLines = 1,
         )
     }
@@ -1370,7 +1273,6 @@ private fun ConversationHistoryRow(
     keepSelectionSlot: Boolean,
     selectionProgress: () -> Float,
     checked: Boolean,
-    backdrop: Backdrop?,
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onRename: () -> Unit,
@@ -1381,17 +1283,15 @@ private fun ConversationHistoryRow(
     onDelete: () -> Unit,
 ) {
     var showActionMenu by remember { mutableStateOf(false) }
-    var rowBounds by remember { mutableStateOf(Rect.Zero) }
     val hapticFeedback = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val moreAnchor = rememberGlassPopupAnchor()
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val selected = !selectionMode && isCurrentConversation
     val isHighlighted = if (selectionMode) checked else selected
 
-    // 同色相透明度过渡：避免浅色纯白块与 Color.Transparent（透明黑 #00000000）在 Oklab 插值时经由深灰/黑灰闪现。
+    // 鍚岃壊鐩搁€忔槑搴﹁繃娓★細閬垮厤娴呰壊绾櫧鍧椾笌 Color.Transparent锛堥€忔槑榛?#00000000锛夊湪 Oklab 鎻掑€兼椂缁忕敱娣辩伆/榛戠伆闂幇銆?
     val activeColor = when {
         selectionMode -> colors.primary.copy(alpha = if (isDark) 0.16f else 0.09f)
         isDark -> Color.White.copy(alpha = 0.09f)
@@ -1402,7 +1302,7 @@ private fun ConversationHistoryRow(
         animationSpec = tween(140),
         label = "PaneRowHighlight",
     )
-    // 仅按住期间给出轻量按压态；松手切入选中态时立刻归零，避免 MiuixIndication 的 200ms 延迟释放暗层盖在纯白浮块上。
+    // 浠呮寜浣忔湡闂寸粰鍑鸿交閲忔寜鍘嬫€侊紱鏉炬墜鍒囧叆閫変腑鎬佹椂绔嬪埢褰掗浂锛岄伩鍏嶅欢杩熼噴鏀炬殫灞傜洊鍦ㄧ函鐧芥诞鍧椾笂銆?
     val pressAlpha by animateFloatAsState(
         targetValue = if (isPressed) {
             if (isDark) 0.06f else 0.045f
@@ -1418,7 +1318,7 @@ private fun ConversationHistoryRow(
         pressColor = if (isDark) Color.White else Color.Black,
         pressAlpha = if (isPressed || !selected) pressAlpha else 0f,
     )
-    val rowModifier = Modifier.squircleSurface(
+    val rowModifier = Modifier.etaSurface(
         color = rowBackground,
         cornerRadius = ConversationPanelMetrics.RowCornerRadius,
     )
@@ -1431,18 +1331,58 @@ private fun ConversationHistoryRow(
     } else {
         Color.Black.copy(alpha = 0.08f)
     }
+    val pinText = stringResource(
+        if (conversation.isPinned) {
+            R.string.action_unpin_conversation
+        } else {
+            R.string.action_pin_conversation
+        },
+    )
+    val renameText = stringResource(R.string.action_rename)
+    val moveText = stringResource(R.string.project_move_action)
+    val removeFromProjectText = stringResource(R.string.project_remove_action)
+    val exportText = stringResource(R.string.action_export)
+    val multiSelectText = stringResource(R.string.action_multi_select)
+    val deleteText = stringResource(R.string.action_delete)
+    val menuItems = buildList {
+        add(EtaMenuItem<() -> Unit>(value = onTogglePin, text = pinText, icon = EtaIcons.Bookmark))
+        add(EtaMenuItem(value = onRename, text = renameText, icon = EtaIcons.Edit))
+        add(EtaMenuItem(value = onMoveToProject, text = moveText, icon = EtaIcons.MoveFile))
+        if (conversation.projectId != null) {
+            add(EtaMenuItem(value = onRemoveFromProject, text = removeFromProjectText, icon = EtaIcons.Remove2))
+        }
+        add(EtaMenuItem(value = onExport, text = exportText, icon = EtaIcons.Download))
+        add(EtaMenuItem(value = onEnterSelectionMode, text = multiSelectText, icon = EtaIcons.MultiSelect))
+        add(
+            EtaMenuItem(
+                value = onDelete,
+                text = deleteText,
+                icon = EtaIcons.Delete,
+                dividerBefore = true,
+                contentColor = colors.error,
+            ),
+        )
+    }
 
-    Box(
+    EtaAnchoredMenu(
+        expanded = showActionMenu && !selectionMode,
+        onExpandedChange = { open ->
+            if (open && !selectionMode) showActionMenu = true else if (!open) showActionMenu = false
+        },
+        items = menuItems,
+        onItemClick = { item ->
+            showActionMenu = false
+            item.value()
+        },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ConversationPanelMetrics.PaneHorizontalPadding),
-    ) {
-        // 纵向内边距只放在文本列上，保证 Checkbox(26dp) 与更多按钮(28dp) 进出时行高恒定为 46dp，彻底消除列表抖动。
+    ) { openMenu ->
+        // 绾靛悜鍐呰竟璺濆彧鏀惧湪鏂囨湰鍒椾笂锛屼繚璇?Checkbox(26dp) 涓庢洿澶氭寜閽?28dp) 杩涘嚭鏃惰楂樻亽瀹氫负 46dp锛屽交搴曟秷闄ゅ垪琛ㄦ姈鍔ㄣ€?
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = ConversationPanelMetrics.RowMinHeight)
-                .onGloballyPositioned { rowBounds = it.boundsInWindow() }
                 .then(rowModifier)
                 .combinedClickable(
                     interactionSource = interactionSource,
@@ -1453,7 +1393,7 @@ private fun ConversationHistoryRow(
                     } else {
                         {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showActionMenu = true
+                            openMenu()
                         }
                     },
                 )
@@ -1480,8 +1420,13 @@ private fun ConversationHistoryRow(
                     },
                 ) {
                     Checkbox(
-                        state = ToggleableState(checked),
-                        onClick = null,
+                        modifier = Modifier.size(26.dp),
+                        checked = checked,
+                        enabled = true,
+                        colors = CouiCheckboxDefaults.colors(
+                            checked = CouiTheme.colorSchemeFor(isDark).checkboxAccent,
+                            dark = isDark,
+                        ),
                     )
                 }
             }
@@ -1504,23 +1449,23 @@ private fun ConversationHistoryRow(
                     .padding(vertical = ConversationPanelMetrics.RowVerticalPadding),
             ) {
                 val title = conversation.title.ifBlank { conversation.preview }
-                Text(
+                EtaText(
                     text = title,
                     color = titleColor,
-                    style = MiuixTheme.textStyles.body1.copy(fontSize = 15.5.sp),
+                    style = EtaTheme.textStyles.body1.copy(fontSize = 15.5.sp),
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // 标题与角色名相同（如尚未发起首轮对话的角色会话）时不再重复第二行。
+                // 鏍囬涓庤鑹插悕鐩稿悓锛堝灏氭湭鍙戣捣棣栬疆瀵硅瘽鐨勮鑹蹭細璇濓級鏃朵笉鍐嶉噸澶嶇浜岃銆?
                 val subtitle = listOfNotNull(
                     conversation.characterName?.takeIf { it != title },
                     conversation.projectName?.takeIf { showProjectBadge },
-                ).joinToString(" · ")
+                ).joinToString(" 路 ")
                 if (subtitle.isNotEmpty()) {
-                    Text(
+                    EtaText(
                         text = subtitle,
-                        style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                        style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.sp),
                         color = summaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1528,9 +1473,9 @@ private fun ConversationHistoryRow(
                     )
                 }
                 conversation.runStatus?.let { status ->
-                    Text(
+                    EtaText(
                         text = status,
-                        style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                        style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.sp),
                         color = accentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1567,10 +1512,6 @@ private fun ConversationHistoryRow(
                                 }
                             }
                         }
-                        .glassPopupAnchor(
-                            anchor = moreAnchor,
-                            cornerRadius = 14.dp,
-                        )
                         .size(28.dp)
                         .clip(CircleShape)
                         .clickable(
@@ -1578,129 +1519,17 @@ private fun ConversationHistoryRow(
                             role = Role.Button,
                             onClickLabel = moreLabel,
                         ) {
-                            showActionMenu = true
+                            openMenu()
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                    EtaIcon(
+                        imageVector = EtaIcons.More,
                         contentDescription = moreLabel,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .glassPopupAnchorContent(moreAnchor),
+                        modifier = Modifier.size(20.dp),
                         tint = summaryColor,
                     )
                 }
-            }
-        }
-
-        val pinText = stringResource(
-            if (conversation.isPinned) {
-                R.string.action_unpin_conversation
-            } else {
-                R.string.action_pin_conversation
-            },
-        )
-        val renameText = stringResource(R.string.action_rename)
-        val moveText = stringResource(R.string.project_move_action)
-        val removeFromProjectText = stringResource(R.string.project_remove_action)
-        val exportText = stringResource(R.string.action_export)
-        val multiSelectText = stringResource(R.string.action_multi_select)
-        val deleteText = stringResource(R.string.action_delete)
-        val overlayBackdrop = currentGlassOverlayBackdrop() ?: backdrop
-        val menuContent: @Composable ColumnScope.() -> Unit = {
-            GlassPopupItem(
-                text = pinText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Bookmark),
-                onClick = {
-                    showActionMenu = false
-                    onTogglePin()
-                },
-            )
-            GlassPopupItem(
-                text = renameText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Edit),
-                onClick = {
-                    showActionMenu = false
-                    onRename()
-                },
-            )
-            GlassPopupItem(
-                text = moveText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.MoveFile),
-                onClick = {
-                    showActionMenu = false
-                    onMoveToProject()
-                },
-            )
-            if (conversation.projectId != null) {
-                GlassPopupItem(
-                    text = removeFromProjectText,
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Remove2),
-                    onClick = {
-                        showActionMenu = false
-                        onRemoveFromProject()
-                    },
-                )
-            }
-            GlassPopupItem(
-                text = exportText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Download),
-                onClick = {
-                    showActionMenu = false
-                    onExport()
-                },
-            )
-            GlassPopupItem(
-                text = multiSelectText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.MultiSelect),
-                onClick = {
-                    showActionMenu = false
-                    onEnterSelectionMode()
-                },
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                    vertical = GlassPopupDefaults.DividerPaddingVertical,
-                ),
-                thickness = GlassPopupDefaults.DividerThickness,
-            )
-            GlassPopupItem(
-                text = deleteText,
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Delete),
-                contentColor = MiuixTheme.colorScheme.error,
-                onClick = {
-                    showActionMenu = false
-                    onDelete()
-                },
-            )
-        }
-        TopLayer {
-            if (selected && !selectionMode) {
-                GlassTransformPopup(
-                    show = showActionMenu,
-                    onDismissRequest = { showActionMenu = false },
-                    anchor = moreAnchor,
-                    backdrop = overlayBackdrop,
-                    anchorContent = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = summaryColor,
-                        )
-                    },
-                    content = menuContent,
-                )
-            } else {
-                GlassPopup(
-                    show = showActionMenu && !selectionMode,
-                    onDismissRequest = { showActionMenu = false },
-                    anchorBounds = rowBounds,
-                    backdrop = overlayBackdrop,
-                    content = menuContent,
-                )
             }
         }
     }
@@ -1708,7 +1537,7 @@ private fun ConversationHistoryRow(
 
 @Composable
 private fun EmptyConversations(isSearching: Boolean) {
-    val primaryTextColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val primaryTextColor = EtaTheme.colors.onSurfaceVariantSummary
     val secondaryTextColor = primaryTextColor.copy(alpha = primaryTextColor.alpha * 0.78f)
     val badgeBg = conversationPaneCardColor()
 
@@ -1724,18 +1553,18 @@ private fun EmptyConversations(isSearching: Boolean) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .squircleSurface(color = badgeBg, cornerRadius = 14.dp),
+                .etaSurface(color = badgeBg, cornerRadius = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (isSearching) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                EtaIcon(
+                    imageVector = EtaIcons.Search,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = secondaryTextColor,
                 )
             } else {
-                Icon(
+                EtaIcon(
                     imageVector = ConversationPaneIcons.BrandEta,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -1744,21 +1573,21 @@ private fun EmptyConversations(isSearching: Boolean) {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(
+        EtaText(
             text = stringResource(
                 if (isSearching) R.string.conversation_no_results else R.string.conversation_empty,
             ),
             color = primaryTextColor,
-            style = MiuixTheme.textStyles.body2,
+            style = EtaTheme.textStyles.body2,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
         )
         if (!isSearching) {
             Spacer(Modifier.height(4.dp))
-            Text(
+            EtaText(
                 text = stringResource(R.string.conversation_empty_hint),
                 color = secondaryTextColor,
-                style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.sp),
+                style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.sp),
                 textAlign = TextAlign.Center,
             )
         }

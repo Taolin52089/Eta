@@ -1,9 +1,12 @@
 package io.github.qilaiwing.eta.ui.screens.scheduled
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -38,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -48,9 +51,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.picker.WheelPicker
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskScheduleCalculator
@@ -68,31 +73,22 @@ import io.github.qilaiwing.eta.data.model.enabledModel
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
 import io.github.qilaiwing.eta.data.repository.ScheduledTaskRepository
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.OptionalModelPickerContent
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerProjector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.NumberPicker
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.glass.glassPress
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.UUID
 
 @Composable
@@ -355,21 +351,19 @@ internal fun ScheduledTaskEditorScreen(
         modifier = Modifier.imePadding(),
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Ok,
+                icon = EtaIcons.Ok,
                 contentDescription = stringResource(R.string.action_save),
                 enabled = canSave,
                 onClick = onSaveClick,
             )
         },
         overlay = {
-            GlassBottomSheet(
-                show = showModelSheet,
-                backdrop = currentGlassOverlayBackdrop(),
-                progressiveBlur = false,
+            EtaBottomSheet(
+                visible = showModelSheet,
                 title = stringResource(R.string.scheduled_field_model),
                 onDismissRequest = { showModelSheet = false },
-                insideMargin = DpSize(0.dp, 0.dp),
-            ) { _ ->
+                scrollableContent = false,
+            ) {
                 OptionalModelPickerContent(
                     pickerState = pickerState,
                     selectedSecondaryModelId = resolvedCustom?.model?.id,
@@ -381,11 +375,25 @@ internal fun ScheduledTaskEditorScreen(
                     },
                 )
             }
-            GlassDialog(
-                show = showTimePicker,
-                backdrop = currentGlassOverlayBackdrop(),
-                title = stringResource(R.string.scheduled_editor_trigger_time),
+            EtaDialog(
+                visible = showTimePicker,
                 onDismissRequest = { showTimePicker = false },
+                title = stringResource(R.string.scheduled_editor_trigger_time),
+                confirmAction = CouiDialogAction(
+                    text = stringResource(R.string.action_confirm),
+                    onClick = {
+                        hour = pickerHour
+                        minute = pickerMinute
+                        if (triggerKind == ScheduledTaskTriggerKind.WEEKLY) {
+                            daysOfWeek = pickerDaysOfWeek
+                        }
+                        showTimePicker = false
+                    },
+                ),
+                dismissAction = CouiDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { showTimePicker = false },
+                ),
             ) {
                 Row(
                     modifier = Modifier
@@ -394,25 +402,23 @@ internal fun ScheduledTaskEditorScreen(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NumberPicker(
+                    WheelPicker(
                         value = pickerHour,
                         onValueChange = { pickerHour = it },
-                        range = 0..23,
-                        label = { it.toString().padStart(2, '0') },
-                        wrapAround = true,
+                        valueRange = 0..23,
+                        label = "",
                         modifier = Modifier.weight(1f),
                     )
-                    Text(
+                    EtaText(
                         text = ":",
-                        style = MiuixTheme.textStyles.title1,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        style = EtaTheme.textStyles.title1,
+                        color = EtaTheme.colors.onSurface,
                     )
-                    NumberPicker(
+                    WheelPicker(
                         value = pickerMinute,
                         onValueChange = { pickerMinute = it },
-                        range = 0..59,
-                        label = { it.toString().padStart(2, '0') },
-                        wrapAround = true,
+                        valueRange = 0..59,
+                        label = "",
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -430,29 +436,11 @@ internal fun ScheduledTaskEditorScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                DialogActions(
-                    confirmText = stringResource(R.string.action_confirm),
-                    onCancel = { showTimePicker = false },
-                    onConfirm = {
-                        hour = pickerHour
-                        minute = pickerMinute
-                        if (triggerKind == ScheduledTaskTriggerKind.WEEKLY) {
-                            daysOfWeek = pickerDaysOfWeek
-                        }
-                        showTimePicker = false
-                    },
-                )
             }
         },
     ) {
         item(key = "basic_content") {
-            SmallTitle(text = stringResource(R.string.scheduled_editor_section_content))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
+            EtaSettingsGroup(title = stringResource(R.string.scheduled_editor_section_content)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -461,15 +449,19 @@ internal fun ScheduledTaskEditorScreen(
                 ) {
                     TextField(
                         state = nameState,
-                        lineLimits = TextFieldLineLimits.SingleLine,
+                        title = stringResource(R.string.scheduled_editor_name_label_with_example),
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                         inputTransformation = InputTransformation.maxLengthTrim(80),
-                        label = stringResource(R.string.scheduled_editor_name_label_with_example),
                     )
                     TextField(
                         state = promptState,
-                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 10),
+                        title = stringResource(R.string.scheduled_editor_prompt_label),
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4,
+                        maxLines = 10,
                         inputTransformation = InputTransformation.maxLengthTrim(8000),
-                        label = stringResource(R.string.scheduled_editor_prompt_label),
                     )
                 }
             }
@@ -479,27 +471,28 @@ internal fun ScheduledTaskEditorScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SmallTitle(
+                EtaText(
                     text = stringResource(R.string.scheduled_editor_section_schedule),
-                    insideMargin = PaddingValues(start = 28.dp, top = 6.dp, end = 8.dp, bottom = 0.dp),
+                    style = EtaTheme.textStyles.subtitle,
+                    color = EtaTheme.colors.onSurface,
                 )
-                Text(
+                EtaText(
                     text = nextRunPreview,
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = if (scheduleError != null) {
-                        MiuixTheme.colorScheme.error
+                        EtaTheme.colors.error
                     } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        EtaTheme.colors.onSurfaceVariantSummary
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(top = 6.dp),
+                        .padding(start = 8.dp),
                 )
             }
             QuickOptionPillsRow(
@@ -514,16 +507,11 @@ internal fun ScheduledTaskEditorScreen(
                 },
                 onCardSurface = false,
             )
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
+            EtaSettingsGroup {
                 when (triggerKind) {
                     ScheduledTaskTriggerKind.DAILY,
                     ScheduledTaskTriggerKind.WEEKDAYS -> {
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.scheduled_editor_trigger_time),
                             summary = ScheduledTaskScheduleCalculator.formatHourMinute(hour, minute),
                             onClick = {
@@ -535,7 +523,7 @@ internal fun ScheduledTaskEditorScreen(
                     }
                     ScheduledTaskTriggerKind.WEEKLY -> {
                         val weekdaySummary = ScheduledTaskScheduleCalculator.describeSchedule(currentSchedule)
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.scheduled_editor_trigger_time),
                             summary = weekdaySummary,
                             onClick = {
@@ -569,9 +557,11 @@ internal fun ScheduledTaskEditorScreen(
                         Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             TextField(
                                 state = cronExpressionState,
-                                lineLimits = TextFieldLineLimits.SingleLine,
+                                title = stringResource(R.string.scheduled_editor_cron_label),
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 1,
+                                maxLines = 1,
                                 inputTransformation = InputTransformation.maxLengthTrim(80),
-                                label = stringResource(R.string.scheduled_editor_cron_label),
                             )
                         }
                     }
@@ -580,21 +570,14 @@ internal fun ScheduledTaskEditorScreen(
         }
 
         item(key = "delivery_section") {
-            SmallTitle(text = stringResource(R.string.scheduled_editor_section_delivery))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                GlassDropdownPreference(
+            EtaSettingsGroup(title = stringResource(R.string.scheduled_editor_section_delivery)) {
+                EtaDropdownPreference(
                     title = stringResource(R.string.scheduled_editor_result_notification),
-                    items = deliveryOptions.map { it.second },
+                    items = deliveryOptions.map { EtaDropdownItem(text = it.second) },
                     selectedIndex = deliveryOptions.indexOfFirst { it.first == deliveryMode }.coerceAtLeast(0),
                     onSelectedIndexChange = { idx -> deliveryMode = deliveryOptions[idx].first },
-                    backdrop = currentGlassOverlayBackdrop(),
                 )
-                SwitchPreference(
+                EtaSwitchItem(
                     title = stringResource(R.string.scheduled_editor_show_progress_title),
                     summary = stringResource(R.string.scheduled_editor_show_progress_summary),
                     checked = showRunningNotification,
@@ -604,13 +587,8 @@ internal fun ScheduledTaskEditorScreen(
         }
 
         item(key = "advanced_toggle") {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup {
+                EtaNavItem(
                     title = stringResource(
                         if (showAdvanced) {
                             R.string.scheduled_editor_advanced_collapse
@@ -626,71 +604,58 @@ internal fun ScheduledTaskEditorScreen(
 
         if (showAdvanced) {
             item(key = "advanced_model") {
-                SmallTitle(text = stringResource(R.string.scheduled_editor_section_model))
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    ArrowPreference(
+                EtaSettingsGroup(title = stringResource(R.string.scheduled_editor_section_model)) {
+                    EtaNavItem(
                         title = stringResource(R.string.scheduled_field_model),
                         summary = modelSummary,
                         onClick = { showModelSheet = true },
                     )
                     if (effortOptions.size > 1) {
-                        GlassDropdownPreference(
+                        EtaDropdownPreference(
                             title = stringResource(R.string.scheduled_editor_reasoning_effort),
-                            items = effortLabels,
+                            items = effortLabels.map { EtaDropdownItem(text = it) },
                             selectedIndex = selectedEffortIndex,
                             onSelectedIndexChange = { idx ->
                                 selectedReasoningEffort = effortOptions[idx]?.wireValue
                             },
-                            backdrop = currentGlassOverlayBackdrop(),
                         )
                     }
                 }
             }
 
             item(key = "advanced_caps") {
-                SmallTitle(text = stringResource(R.string.scheduled_editor_section_capabilities))
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    SwitchPreference(
+                EtaSettingsGroup(title = stringResource(R.string.scheduled_editor_section_capabilities)) {
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_cap_browser_title),
                         summary = stringResource(R.string.scheduled_cap_browser_summary),
                         checked = capabilities.browserTools,
                         onCheckedChange = { capabilities = capabilities.copy(browserTools = it) },
                     )
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_cap_device_read_title),
                         summary = stringResource(R.string.scheduled_cap_device_read_summary),
                         checked = capabilities.deviceReadTools,
                         onCheckedChange = { capabilities = capabilities.copy(deviceReadTools = it) },
                     )
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_cap_device_action_title),
                         summary = stringResource(R.string.scheduled_cap_device_action_summary),
                         checked = capabilities.deviceActionTools,
                         onCheckedChange = { capabilities = capabilities.copy(deviceActionTools = it) },
                     )
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_cap_terminal_title),
                         summary = stringResource(R.string.scheduled_cap_terminal_summary),
                         checked = capabilities.terminalTools,
                         onCheckedChange = { capabilities = capabilities.copy(terminalTools = it) },
                     )
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_cap_mcp_title),
                         summary = stringResource(R.string.scheduled_cap_mcp_summary),
                         checked = capabilities.mcpTools,
                         onCheckedChange = { capabilities = capabilities.copy(mcpTools = it) },
                     )
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_cap_gui_title),
                         summary = stringResource(R.string.scheduled_cap_gui_summary),
                         checked = capabilities.guiTools,
@@ -700,39 +665,30 @@ internal fun ScheduledTaskEditorScreen(
             }
 
             item(key = "advanced_session") {
-                SmallTitle(text = stringResource(R.string.scheduled_editor_section_session_policy))
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    GlassDropdownPreference(
+                EtaSettingsGroup(title = stringResource(R.string.scheduled_editor_section_session_policy)) {
+                    EtaDropdownPreference(
                         title = stringResource(R.string.scheduled_editor_session_mode),
-                        items = sessionOptions.map { it.second },
+                        items = sessionOptions.map { EtaDropdownItem(text = it.second) },
                         selectedIndex = sessionOptions.indexOfFirst { it.first == sessionMode }.coerceAtLeast(0),
                         onSelectedIndexChange = { idx -> sessionMode = sessionOptions[idx].first },
-                        backdrop = currentGlassOverlayBackdrop(),
                     )
-                    GlassDropdownPreference(
+                    EtaDropdownPreference(
                         title = stringResource(R.string.scheduled_editor_misfire_policy),
-                        items = misfireOptions.map { it.second },
+                        items = misfireOptions.map { EtaDropdownItem(text = it.second) },
                         selectedIndex = misfireOptions.indexOfFirst { it.first == misfirePolicy }.coerceAtLeast(0),
                         onSelectedIndexChange = { idx -> misfirePolicy = misfireOptions[idx].first },
-                        backdrop = currentGlassOverlayBackdrop(),
                     )
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.scheduled_editor_quiet_hours_title),
                         summary = stringResource(R.string.scheduled_editor_quiet_hours_summary),
                         checked = quietHoursEnabled,
                         onCheckedChange = { quietHoursEnabled = it },
                     )
-                    GlassDropdownPreference(
+                    EtaDropdownPreference(
                         title = stringResource(R.string.scheduled_editor_timeout),
-                        items = timeoutLabels,
+                        items = timeoutLabels.map { EtaDropdownItem(text = it) },
                         selectedIndex = timeoutChoices.indexOf(timeoutSeconds).coerceAtLeast(1),
                         onSelectedIndexChange = { idx -> timeoutSeconds = timeoutChoices[idx] },
-                        backdrop = currentGlassOverlayBackdrop(),
                     )
                 }
             }
@@ -755,8 +711,8 @@ private fun WeekdaySelectorRow(
         6 to stringResource(R.string.scheduled_weekday_narrow_sat),
         7 to stringResource(R.string.scheduled_weekday_narrow_sun),
     )
-    val colors = MiuixTheme.colorScheme
-    val isDark = colors.background.luminance() < 0.5f
+    val colors = EtaTheme.colors
+    val isDark = EtaTheme.isDark
     val activeBg = colors.primary
     val activeFg = colors.onPrimary
     val inactiveBg = colors.onSurface.copy(alpha = if (isDark) 0.09f else 0.06f)
@@ -778,7 +734,7 @@ private fun WeekdaySelectorRow(
                     .clickable(role = Role.Checkbox) { onToggleDay(day) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                EtaText(
                     text = label,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -797,8 +753,8 @@ private fun <T> QuickOptionPillsRow(
     onSelect: (T) -> Unit,
     onCardSurface: Boolean = true,
 ) {
-    val colors = MiuixTheme.colorScheme
-    val isDark = colors.background.luminance() < 0.5f
+    val colors = EtaTheme.colors
+    val isDark = EtaTheme.isDark
     val inactiveBg = if (onCardSurface) {
         colors.onSurface.copy(alpha = if (isDark) 0.09f else 0.06f)
     } else {
@@ -814,7 +770,7 @@ private fun <T> QuickOptionPillsRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (title.isNotBlank()) {
-            Text(
+            EtaText(
                 text = title,
                 fontSize = 13.sp,
                 color = colors.onSurfaceVariantSummary,
@@ -843,16 +799,16 @@ private fun <T> QuickOptionPillsRow(
                 )
                 Box(
                     modifier = Modifier
-                        .glassPress(interactionSource)
-                        .squircleSurface(color = bg, cornerRadius = 18.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(bg, RoundedCornerShape(18.dp))
                         .then(
                             if (isSelected || onCardSurface) {
                                 Modifier
                             } else {
-                                Modifier.squircleBorder(
+                                Modifier.border(
                                     width = 0.5.dp,
                                     color = colors.outline.copy(alpha = 0.28f),
-                                    cornerRadius = 18.dp,
+                                    shape = RoundedCornerShape(18.dp),
                                 )
                             },
                         )
@@ -863,7 +819,7 @@ private fun <T> QuickOptionPillsRow(
                         ) { onSelect(value) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = label,
                         fontSize = 13.sp,
                         fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,

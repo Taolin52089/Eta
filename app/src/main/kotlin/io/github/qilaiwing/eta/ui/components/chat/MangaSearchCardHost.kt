@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,11 +36,11 @@ import io.github.qilaiwing.eta.agent.manga.MangaSearchItem
 import io.github.qilaiwing.eta.agent.manga.MangaSearchOrder
 import io.github.qilaiwing.eta.agent.manga.MangaSearchScope
 import io.github.qilaiwing.eta.agent.manga.MangaTimeRange
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaSearchCardHost(
@@ -50,6 +51,7 @@ internal fun MangaSearchCardHost(
     assistantOverlay: Boolean,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val appContext = remember(context) { context.applicationContext }
 
     val storeKey = remember(messageId, payload) {
@@ -78,7 +80,7 @@ internal fun MangaSearchCardHost(
             deckKey = messageId,
             payload = payload,
             targetBatch = targetBatch,
-            errorFallback = context.getString(R.string.manga_card_error_title),
+            errorFallback = resources.getString(R.string.manga_card_error_title),
             loader = { meta, target ->
                 MangaRuntime.get(appContext).batchPager.loadBatch(
                     meta = meta,
@@ -92,11 +94,11 @@ internal fun MangaSearchCardHost(
     }
 
     val isBrowse = payload.action == MangaActivityPayload.ACTION_BROWSE
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainer
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
-    val accent = MiuixTheme.colorScheme.primary
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val surfaceBg = EtaTheme.colors.surfaceContainer
+    val outline = EtaTheme.colors.outline.copy(alpha = 0.24f)
+    val accent = EtaTheme.colors.primary
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     val headerTitle = if (isBrowse) {
         formatBrowseHeaderTitle(payload)
@@ -123,8 +125,8 @@ internal fun MangaSearchCardHost(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-                .squircleBorder(0.5.dp, outline, 18.dp)
+                .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+                .etaBorder(0.5.dp, outline, 18.dp)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -133,14 +135,14 @@ internal fun MangaSearchCardHost(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (isBrowse) Icons.Rounded.Leaderboard else Icons.Rounded.Search,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(18.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = headerTitle,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -148,7 +150,7 @@ internal fun MangaSearchCardHost(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_card_search_count, totalCount, displayPage),
                         fontSize = 11.sp,
                         color = summaryColor,
@@ -215,6 +217,7 @@ internal fun rememberMangaDeckItems(
     progressMap: Map<String, MangaProgress>,
 ): List<DimensionDeckItem> {
     val context = LocalContext.current
+    val resources = LocalResources.current
     return remember(items, progressMap, context) {
         items.map { item ->
             val saved = progressMap[item.albumId]
@@ -227,7 +230,7 @@ internal fun rememberMangaDeckItems(
                 if (isEmpty()) append("JM${item.albumId}")
             }
             val progressText = saved?.let {
-                context.getString(R.string.manga_card_continue_reading, it.chapterIndex, it.displayPageNumber)
+                resources.getString(R.string.manga_card_continue_reading, it.chapterIndex, it.displayPageNumber)
             }
             DimensionDeckItem(
                 id = item.albumId,

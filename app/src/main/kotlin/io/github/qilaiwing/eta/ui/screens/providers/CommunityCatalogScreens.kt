@@ -1,8 +1,11 @@
 package io.github.qilaiwing.eta.ui.screens.providers
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,33 +35,31 @@ import io.github.qilaiwing.eta.data.provider.CommunityCatalog
 import io.github.qilaiwing.eta.data.provider.CommunityCatalogModel
 import io.github.qilaiwing.eta.data.provider.CommunityCatalogProvider
 import io.github.qilaiwing.eta.data.provider.CommunityCatalogSource
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.state.CommunityCatalogStore
 import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
+import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
+import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.formatCompactTokenCount
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
-import top.yukonga.miuix.kmp.icon.symbol.NoNetwork1
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.CheckboxLocation
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -91,7 +92,7 @@ internal fun CommunityCatalogScreen(
         onBack = onBack,
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Refresh,
+                icon = EtaIcons.Refresh,
                 contentDescription = stringResource(R.string.catalog_i18n_refresh),
                 enabled = !store.loading && !store.refreshing,
                 onClick = store::refresh,
@@ -99,40 +100,37 @@ internal fun CommunityCatalogScreen(
         },
     ) {
         item(key = "search") {
-            InputField(
-                query = query,
-                onQueryChange = { query = it },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                label = stringResource(R.string.catalog_i18n_search_providers),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
+            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                SettingsTextField(
+                    label = stringResource(R.string.catalog_i18n_search_providers),
+                    value = query,
+                    inputTransformation = null,
+                    onChange = { query = it },
+                )
+            }
         }
 
         item(key = "catalog_status") {
             ProviderSection(title = stringResource(R.string.catalog_i18n_status_section)) {
-                BasicComponent(
+                EtaInfoItem(
                     title = stringResource(R.string.catalog_i18n_community_title),
                     summary = stringResource(R.string.catalog_i18n_community_privacy),
                 )
-                BasicComponent(
+                EtaInfoItem(
                     title = stringResource(R.string.catalog_i18n_candidate_title),
                     summary = stringResource(R.string.catalog_i18n_candidate_summary),
                 )
-                BasicComponent(
+                EtaInfoItem(
                     title = catalog?.sourceLabel() ?: stringResource(
                         if (store.loading) R.string.catalog_i18n_loading_local else R.string.catalog_i18n_unavailable,
                     ),
                     summary = catalog?.let { catalogSummary(it) },
                 )
                 if (store.refreshing) {
-                    BasicComponent(title = stringResource(R.string.catalog_i18n_updating_online))
+                    EtaInfoItem(title = stringResource(R.string.catalog_i18n_updating_online))
                 }
                 store.refreshError?.let { error ->
-                    BasicComponent(
+                    EtaInfoItem(
                         title = stringResource(R.string.catalog_i18n_update_failed),
                         summary = if (catalog != null) {
                             stringResource(R.string.catalog_i18n_update_failed_fallback, error)
@@ -142,7 +140,7 @@ internal fun CommunityCatalogScreen(
                     )
                 }
                 if (store.loadError && catalog == null) {
-                    BasicComponent(
+                    EtaInfoItem(
                         title = stringResource(R.string.catalog_i18n_local_load_failed),
                         summary = stringResource(R.string.catalog_i18n_local_load_failed_summary),
                     )
@@ -151,7 +149,12 @@ internal fun CommunityCatalogScreen(
         }
 
         item(key = "results_title") {
-            SmallTitle(stringResource(R.string.catalog_i18n_importable_providers, providers.size))
+            EtaText(
+                text = stringResource(R.string.catalog_i18n_importable_providers, providers.size),
+                style = EtaTheme.textStyles.subtitle,
+                color = EtaTheme.colors.onSurface,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
         }
         if (catalog == null && store.loading) {
             item(key = "loading") { CatalogLoadingState() }
@@ -164,7 +167,7 @@ internal fun CommunityCatalogScreen(
                     summary = stringResource(
                         if (catalog == null) R.string.catalog_i18n_empty_no_catalog_summary else R.string.catalog_i18n_empty_no_match_summary,
                     ),
-                    icon = if (catalog == null) MiuixIcons.Symbol.NoNetwork1 else MiuixIcons.Symbol.ErrorCorrection,
+                    imageVector = if (catalog == null) EtaIcons.NoNetwork1 else EtaIcons.ErrorCorrection,
                 )
             }
         } else {
@@ -179,7 +182,7 @@ internal fun CommunityCatalogScreen(
                         provider.models.size,
                     )
                     val protocolsLabel = provider.availableProtocols.joinToString(" / ") { it.shortLabel }
-                    ArrowPreference(
+                    EtaNavItem(
                         title = provider.name,
                         summary = "${provider.baseUrl}\n$protocolsLabel · $modelsCountText",
                         onClick = { onNavigate(AppRoute.CommunityCatalogProvider(provider.id)) },
@@ -261,14 +264,11 @@ internal fun CommunityCatalogProviderScreen(
         title = provider?.name ?: stringResource(R.string.catalog_i18n_select_models),
         onBack = onBack,
         actions = {
-            TextButton(
+            EtaTextButton(
                 text = stringResource(R.string.catalog_i18n_import_count, selectedIds.size),
                 enabled = canImport,
+                primary = true,
                 onClick = onImport,
-                minWidth = 0.dp,
-                minHeight = 32.dp,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             )
         },
     ) {
@@ -288,7 +288,7 @@ internal fun CommunityCatalogProviderScreen(
 
         item(key = "provider") {
             ProviderSection(title = stringResource(R.string.catalog_i18n_provider_section)) {
-                BasicComponent(title = stringResource(R.string.catalog_i18n_field_name), summary = provider.name)
+                EtaInfoItem(title = stringResource(R.string.catalog_i18n_field_name), summary = provider.name)
                 val overrideProtocols = availableProtocols.filter { it != provider.protocol }
                 val protocolSummary = if (overrideProtocols.isEmpty()) {
                     provider.protocol.displayName
@@ -299,18 +299,19 @@ internal fun CommunityCatalogProviderScreen(
                         overrideProtocols.joinToString(" / ") { it.shortLabel },
                     )
                 }
-                BasicComponent(title = stringResource(R.string.provider_i18n_api_protocol), summary = protocolSummary)
-                BasicComponent {
-                    Text(
+                EtaInfoItem(title = stringResource(R.string.provider_i18n_api_protocol), summary = protocolSummary)
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    EtaText(
                         text = "Base URL",
-                        fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                        fontSize = EtaTheme.textStyles.headline1.fontSize,
                         fontWeight = FontWeight.Medium,
+                        color = EtaTheme.colors.onSurface,
                     )
                     SelectionContainer {
-                        Text(
+                        EtaText(
                             text = provider.baseUrl,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = EtaTheme.textStyles.body2,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                             softWrap = true,
                         )
                     }
@@ -319,27 +320,28 @@ internal fun CommunityCatalogProviderScreen(
         }
         importErrorRes?.let { errorRes ->
             item(key = "import_error") {
-                Text(
+                EtaText(
                     text = stringResource(errorRes),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.error,
+                    style = EtaTheme.textStyles.body2,
+                    color = EtaTheme.colors.error,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
                 )
             }
         }
         item(key = "model_search") {
-            InputField(
-                query = query,
-                onQueryChange = { query = it },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                label = stringResource(R.string.catalog_i18n_search_models),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
                     .padding(top = 4.dp, bottom = 8.dp),
-            )
+            ) {
+                SettingsTextField(
+                    label = stringResource(R.string.catalog_i18n_search_models),
+                    value = query,
+                    inputTransformation = null,
+                    onChange = { query = it },
+                )
+            }
         }
         if (availableProtocols.size > 1) {
             item(key = "protocol_filters") {
@@ -373,28 +375,30 @@ internal fun CommunityCatalogProviderScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 20.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                SmallTitle(
+                EtaText(
                     text = if (selectedIds.isEmpty()) {
                         stringResource(R.string.catalog_i18n_models_count, filteredModels.size)
                     } else {
                         stringResource(R.string.catalog_i18n_models_selected, selectedIds.size, provider.models.size)
                     },
+                    style = EtaTheme.textStyles.subtitle,
+                    color = EtaTheme.colors.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 if (filteredModels.isNotEmpty()) {
-                    Text(
+                    EtaText(
                         text = stringResource(
                             if (allVisibleSelected) R.string.page_select_none_ba20eb else R.string.page_select_all_3e44b2,
                         ),
-                        style = MiuixTheme.textStyles.subtitle,
+                        style = EtaTheme.textStyles.subtitle,
                         color = if (!store.importing) {
-                            MiuixTheme.colorScheme.primary
+                            EtaTheme.colors.primary
                         } else {
-                            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                            EtaTheme.colors.disabledOnSecondaryVariant
                         },
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -425,26 +429,41 @@ internal fun CommunityCatalogProviderScreen(
                         formatCompactTokenCount(model.contextWindow),
                     )
                     val reasoningSummary = catalogReasoningSummary(model)
-                    CheckboxPreference(
-                        title = model.displayName,
-                        summary = buildString {
-                            append(model.modelId)
-                            model.protocolOverride?.let { append(" · "); append(it.shortLabel) }
-                            append(" · ")
-                            append(contextLabel)
-                            reasoningSummary?.let { append(" · "); append(it) }
-                            model.releaseDate?.let { append(" · "); append(it) }
-                        },
-                        checked = model.modelId in selectedIds,
+                    val summaryText = buildString {
+                        append(model.modelId)
+                        model.protocolOverride?.let { append(" · "); append(it.shortLabel) }
+                        append(" · ")
+                        append(contextLabel)
+                        reasoningSummary?.let { append(" · "); append(it) }
+                        model.releaseDate?.let { append(" · "); append(it) }
+                    }
+                    val toggle: (Boolean) -> Unit = { checked ->
+                        selectedIds = if (checked) {
+                            ArrayList(selectedIds + model.modelId)
+                        } else {
+                            ArrayList(selectedIds.filterNot { it == model.modelId })
+                        }
+                    }
+                    Item(
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = !store.importing,
-                        checkboxLocation = CheckboxLocation.End,
-                        onCheckedChange = { checked ->
-                            selectedIds = if (checked) {
-                                ArrayList(selectedIds + model.modelId)
-                            } else {
-                                ArrayList(selectedIds.filterNot { it == model.modelId })
-                            }
+                        title = { EtaItemTitle(text = model.displayName, enabled = !store.importing) },
+                        summary = {
+                            Text(
+                                text = summaryText,
+                                kind = CouiTextKind.ItemSummary,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
+                            )
                         },
+                        trailing = {
+                            EtaCheckbox(
+                                checked = model.modelId in selectedIds,
+                                onCheckedChange = toggle,
+                                enabled = !store.importing,
+                            )
+                        },
+                        onClick = { if (!store.importing) toggle(model.modelId !in selectedIds) },
+                        dark = CouiTheme.isDark,
                     )
                 }
             }
@@ -481,7 +500,7 @@ private fun CatalogLoadingState() {
         modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
         contentAlignment = Alignment.Center,
     ) {
-        InfiniteProgressIndicator(size = 28.dp)
+        EtaLoadingIndicator(size = 28.dp)
     }
 }
 

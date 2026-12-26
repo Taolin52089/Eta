@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
@@ -54,18 +55,12 @@ import io.github.qilaiwing.eta.ui.model.ToolActivityStatusUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.LocalAgentBrowserSession
 import io.github.qilaiwing.eta.ui.components.StatusError
@@ -246,24 +241,24 @@ internal fun ToolActivityRow(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
             val subtleSummaryColor = summaryColor.copy(alpha = summaryColor.alpha * 0.85f)
             Column(modifier = Modifier.weight(1f)) {
                 if (showTitle) {
                     ShimmerText(
                         text = title,
                         active = running,
-                        style = MiuixTheme.textStyles.body2.copy(fontSize = 13.5.sp),
-                        color = if (running) MiuixTheme.colorScheme.onSurface else summaryColor,
+                        style = EtaTheme.textStyles.body2.copy(fontSize = 13.5.sp),
+                        color = if (running) EtaTheme.colors.onSurface else summaryColor,
                     )
                 }
                 if (subtitle != null) {
-                    Text(
+                    EtaText(
                         text = subtitle,
                         style = if (isTerminal && browserLine == null) {
-                            MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace)
+                            EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace)
                         } else {
-                            MiuixTheme.textStyles.footnote2
+                            EtaTheme.textStyles.footnote2
                         },
                         color = if (failed) StatusError else subtleSummaryColor,
                         maxLines = 1,
@@ -279,9 +274,9 @@ internal fun ToolActivityRow(
                 )
             }
             if (elapsedSeconds != null && elapsedSeconds >= RUNNING_TIMER_THRESHOLD_SECONDS) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.tool_elapsed_seconds, elapsedSeconds),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = EtaTheme.textStyles.footnote2,
                     color = subtleSummaryColor,
                     modifier = Modifier.padding(start = 8.dp),
                 )
@@ -398,19 +393,19 @@ internal fun ToolGroupRow(
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
             val subtleSummaryColor = summaryColor.copy(alpha = summaryColor.alpha * 0.85f)
             Column(modifier = Modifier.weight(1f)) {
                 ShimmerText(
                     text = title,
                     active = running,
-                    style = MiuixTheme.textStyles.body2.copy(fontSize = 13.5.sp),
-                    color = if (running) MiuixTheme.colorScheme.onSurface else summaryColor,
+                    style = EtaTheme.textStyles.body2.copy(fontSize = 13.5.sp),
+                    color = if (running) EtaTheme.colors.onSurface else summaryColor,
                 )
                 if (subtitle != null) {
-                    Text(
+                    EtaText(
                         text = subtitle,
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = EtaTheme.textStyles.footnote2,
                         color = if (!running && group.failedCount > 0) StatusError else subtleSummaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -473,14 +468,14 @@ private fun ToolActivityDetail(
         val result = message.resultSummary?.takeIf(String::isNotBlank)
         if (result != null) {
             SelectionContainer {
-                Text(
+                EtaText(
                     text = result,
                     style = if (message.isTerminalTool()) {
-                        MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace)
+                        EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace)
                     } else {
-                        MiuixTheme.textStyles.footnote2
+                        EtaTheme.textStyles.footnote2
                     },
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = MAX_RESULT_LINES,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
@@ -507,12 +502,12 @@ private fun ToolActivityDetail(
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(
+                EtaTextButton(
                     text = stringResource(R.string.ui_open_current_browser_58358e),
                     onClick = onOpenBrowser,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                     minHeight = 36.dp,
-                    textStyle = MiuixTheme.textStyles.body2,
+                    textStyle = EtaTheme.textStyles.body2,
                 )
             }
         }
@@ -543,9 +538,9 @@ internal fun ToolActivityMessageUi.isTerminalTool(): Boolean =
 @Composable
 private fun ToolActivityStatusUi.dotColor() = when (this) {
     ToolActivityStatusUi.Running -> StatusRunning
-    ToolActivityStatusUi.Success -> MiuixTheme.colorScheme.onSurfaceVariantActions
+    ToolActivityStatusUi.Success -> EtaTheme.colors.onSurfaceVariantActions
     ToolActivityStatusUi.Failed -> StatusError
-    ToolActivityStatusUi.Unknown -> MiuixTheme.colorScheme.onSurfaceVariantActions
+    ToolActivityStatusUi.Unknown -> EtaTheme.colors.onSurfaceVariantActions
 }
 
 private const val RUNNING_TIMER_THRESHOLD_SECONDS = 3
@@ -573,8 +568,8 @@ private fun BrowserPagePreview(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.surfaceContainer,
+            .etaSurface(
+                color = EtaTheme.colors.surfaceContainer,
                 cornerRadius = 10.dp,
             ),
     ) {
@@ -589,10 +584,10 @@ private fun BrowserPagePreview(
                     .background(if (snapshot.isLoading) StatusRunning else StatusSuccess),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(
+            EtaText(
                 text = snapshot.host.ifBlank { snapshot.displayUrl },
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -615,29 +610,29 @@ private fun BrowserPagePreview(
                     .height(64.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.GlobalVpn),
+                EtaIcon(
+                    imageVector = EtaIcons.GlobalVpn,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = MiuixTheme.colorScheme.outline,
+                    tint = EtaTheme.colors.outline,
                 )
             }
         }
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             if (snapshot.title.isNotBlank()) {
-                Text(
+                EtaText(
                     text = snapshot.title,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    style = EtaTheme.textStyles.body2,
+                    color = EtaTheme.colors.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (snapshot.displayUrl.isNotBlank()) {
-                Text(
+                EtaText(
                     text = snapshot.displayUrl,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote2,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -674,15 +669,15 @@ private fun ToolCommandBlock(
                 .padding(start = WorkProcessCardStyle.HeaderStartPadding, end = 2.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            EtaText(
                 text = context.ifBlank { stringResource(R.string.shell_command) },
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
+            EtaIconButton(
                 onClick = {
                     @Suppress("DEPRECATION")
                     clipboardManager.setText(AnnotatedString(command))
@@ -691,26 +686,26 @@ private fun ToolCommandBlock(
                 minWidth = 32.dp,
                 minHeight = 32.dp,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(if (copied) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy),
+                EtaIcon(
+                    imageVector = (if (copied) EtaIcons.Ok else EtaIcons.Copy),
                     contentDescription = stringResource(
                         if (copied) R.string.copy_copied else R.string.copy_command,
                     ),
                     modifier = Modifier.size(14.dp),
                     tint = if (copied) {
-                        MiuixTheme.colorScheme.primary
+                        EtaTheme.colors.primary
                     } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantActions
+                        EtaTheme.colors.onSurfaceVariantActions
                     },
                 )
             }
         }
         WorkProcessCardDivider()
         SelectionContainer {
-            Text(
+            EtaText(
                 text = command,
-                style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
-                color = MiuixTheme.colorScheme.onSurface,
+                style = EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
+                color = EtaTheme.colors.onSurface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())

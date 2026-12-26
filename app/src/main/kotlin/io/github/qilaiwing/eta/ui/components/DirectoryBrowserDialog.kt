@@ -14,14 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,24 +32,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.icon.Icon
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.TerminalDirectoryBrowser
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
-/** 目录浏览弹窗的快捷入口，例如工作区、共享文件夹或手机存储。 */
+/** 目录浏览快捷入口（例如工作区根目录、Linux 文件系统或手机存储）。 */
 internal data class DirectoryShortcut(val label: String, val path: String)
 
 /**
- * 应用内目录选择弹窗：逐级浏览子目录，可直接输入路径跳转，确认当前所在目录。
- * 目录列举由调用方提供，以便按目标环境（Linux 或 Android）解释路径。
+ * 应 用 内 目 录 选 择 弹 窗 ： 使 用 COUI `Dialog` 常 驻 承 载 标 题 / 正 文 / 操 作 区 ，
+ * 正文包含路径输入框、快捷入口与子目录列表；每次打开都从 [initialPath] 重新开始浏览。
  */
 @Composable
 internal fun DirectoryBrowserDialog(
@@ -62,40 +62,14 @@ internal fun DirectoryBrowserDialog(
     onSelect: (String) -> Unit,
     extraAction: (@Composable () -> Unit)? = null,
 ) {
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
-        title = title,
-        onDismissRequest = onDismiss,
-    ) {
-        // 每次打开都从调用方给定的位置重新开始，不沿用上次关闭时的浏览状态。
-        key(show, initialPath) {
-            DirectoryBrowserBody(
-                initialPath = initialPath,
-                shortcuts = shortcuts,
-                list = list,
-                onDismiss = onDismiss,
-                onSelect = onSelect,
-                extraAction = extraAction,
-            )
-        }
+    val start = remember(show, initialPath) {
+        TerminalDirectoryBrowser.normalizeDirectory(initialPath) ?: "/"
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DirectoryBrowserBody(
-    initialPath: String,
-    shortcuts: List<DirectoryShortcut>,
-    list: suspend (String) -> TerminalDirectoryBrowser.Listing,
-    onDismiss: () -> Unit,
-    onSelect: (String) -> Unit,
-    extraAction: (@Composable () -> Unit)?,
-) {
-    val start = remember(initialPath) { TerminalDirectoryBrowser.normalizeDirectory(initialPath) ?: "/" }
-    var path by remember { mutableStateOf(start) }
-    val pathInput = rememberTextFieldState(start)
-    var listing by remember { mutableStateOf<TerminalDirectoryBrowser.Listing?>(null) }
+    var path by remember(show, initialPath) { mutableStateOf(start) }
+    val pathInput = remember(show, initialPath) { TextFieldState(start) }
+    var listing by remember(show, initialPath) {
+        mutableStateOf<TerminalDirectoryBrowser.Listing?>(null)
+    }
 
     fun navigateTo(target: String) {
         val normalized = TerminalDirectoryBrowser.normalizeDirectory(target) ?: return
@@ -103,22 +77,55 @@ private fun DirectoryBrowserBody(
         pathInput.setTextAndPlaceCursorAtEnd(normalized)
     }
 
-    LaunchedEffect(path) {
+    LaunchedEffect(show, path) {
+        if (!show) return@LaunchedEffect
         listing = null
         listing = list(path)
     }
 
-    val colors = MiuixTheme.colorScheme
     val current = listing
-    Column {
-        GlassTextField(
+    val selectText = stringResource(R.string.directory_browser_select)
+    val cancelText = stringResource(R.string.action_cancel)
+    EtaDialog(
+        visible = show,
+        title = title,
+        onDismissRequest = onDismiss,
+        confirmAction = CouiDialogAction(
+            text = selectText,
+            onClick = { if (current is TerminalDirectoryBrowser.Listing.Success) onSelect(path) },
+            enabled = current is TerminalDirectoryBrowser.Listing.Success,
+        ),
+        dismissAction = CouiDialogAction(text = cancelText, onClick = onDismiss),
+    ) {
+        DirectoryBrowserBody(
+            pathInput = pathInput,
+            onNavigate = ::navigateTo,
+            shortcuts = shortcuts,
+            extraAction = extraAction,
+            current = current,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DirectoryBrowserBody(
+    pathInput: TextFieldState,
+    onNavigate: (String) -> Unit,
+    shortcuts: List<DirectoryShortcut>,
+    extraAction: (@Composable () -> Unit)?,
+    current: TerminalDirectoryBrowser.Listing?,
+) {
+    val colors = EtaTheme.colors
+    val pathText = pathInput.text.toString()
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        TextField(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
             state = pathInput,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            label = stringResource(R.string.shared_folders_path_label),
+            title = stringResource(R.string.shared_folders_path_label),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            onKeyboardAction = { navigateTo(pathInput.text.toString()) },
-            textStyle = MiuixTheme.textStyles.main.copy(fontFamily = EtaMonospace),
-            modifier = Modifier.fillMaxWidth(),
+            onKeyboardAction = KeyboardActionHandler { onNavigate(pathInput.text.toString()) },
+            textStyle = EtaTheme.textStyles.main.copy(fontFamily = EtaMonospace),
         )
         if (shortcuts.isNotEmpty() || extraAction != null) {
             FlowRow(
@@ -129,18 +136,17 @@ private fun DirectoryBrowserBody(
                 shortcuts.forEach { shortcut ->
                     ChoiceChip(
                         text = shortcut.label,
-                        selected = path == shortcut.path,
-                        onClick = { navigateTo(shortcut.path) },
+                        selected = pathText == shortcut.path,
+                        onClick = { onNavigate(shortcut.path) },
                     )
                 }
                 extraAction?.invoke()
             }
         }
         if (current is TerminalDirectoryBrowser.Listing.Failure) {
-            Text(
+            BasicText(
                 text = stringResource(current.reason.messageRes()),
-                style = MiuixTheme.textStyles.footnote1,
-                color = colors.error,
+                style = EtaTheme.textStyles.footnote1.copy(color = colors.error),
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
@@ -150,8 +156,8 @@ private fun DirectoryBrowserBody(
                 .heightIn(max = 280.dp)
                 .padding(top = 8.dp),
         ) {
-            TerminalDirectoryBrowser.parentOf(path)?.let { parent ->
-                item(key = "..") { DirectoryRow(label = "../", onClick = { navigateTo(parent) }) }
+            TerminalDirectoryBrowser.parentOf(pathText)?.let { parent ->
+                item(key = "..") { DirectoryRow(label = "../", onClick = { onNavigate(parent) }) }
             }
             when (current) {
                 null -> item(key = "loading") {
@@ -159,7 +165,7 @@ private fun DirectoryBrowserBody(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        InfiniteProgressIndicator(size = 20.dp)
+                        EtaLoadingIndicator(size = 20.dp)
                     }
                 }
                 is TerminalDirectoryBrowser.Listing.Failure -> Unit
@@ -167,30 +173,27 @@ private fun DirectoryBrowserBody(
                     item(key = "empty") {
                         Text(
                             text = stringResource(R.string.shared_folders_picker_no_subfolders),
-                            style = MiuixTheme.textStyles.footnote1,
+                            kind = CouiTextKind.ItemSummary,
                             color = colors.onSurfaceVariantSummary,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                         )
                     }
                 } else {
                     items(current.directories, key = { it }) { name ->
-                        DirectoryRow(label = name, onClick = { navigateTo(path.trimEnd('/') + "/" + name) })
+                        DirectoryRow(
+                            label = name,
+                            onClick = { onNavigate(pathText.trimEnd('/') + "/" + name) },
+                        )
                     }
                 }
             }
         }
-        DialogActions(
-            confirmText = stringResource(R.string.directory_browser_select),
-            onCancel = onDismiss,
-            onConfirm = { onSelect(path) },
-            confirmEnabled = current is TerminalDirectoryBrowser.Listing.Success,
-            modifier = Modifier.padding(top = 12.dp),
-        )
     }
 }
 
 @Composable
 private fun DirectoryRow(label: String, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -201,14 +204,14 @@ private fun DirectoryRow(label: String, onClick: () -> Unit) {
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {
         Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+            imageVector = EtaIcons.Folder,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = colors.primary,
         )
-        Text(
+        BasicText(
             text = label,
-            style = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+            style = EtaTheme.textStyles.body2.copy(fontFamily = EtaMonospace, color = colors.onSurface),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

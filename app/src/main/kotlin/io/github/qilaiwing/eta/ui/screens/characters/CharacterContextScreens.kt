@@ -12,8 +12,7 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.state.CharacterLibraryStore
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
 
 @Composable
 internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> Unit) {
@@ -27,12 +26,12 @@ internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> 
         item(key = "persona") { CharacterTextField(identityLabel, store.personaDraft.description, { store.updatePersona(description = it) }, !store.busy, minLines = 6) }
         item(key = "hint") { CharacterPageMessage(personaHint) }
         item(key = "save") {
-            TextButton(
+            EtaTextButton(
                 text = saveLabel,
                 onClick = { store.savePersona(onBack) },
                 enabled = !store.busy,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                primary = true,
             )
         }
     }
@@ -55,18 +54,18 @@ internal fun CharacterMemoryScreen(id: String, store: CharacterLibraryStore, onB
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
+                EtaTextButton(
                     text = reloadLabel,
                     onClick = { store.loadMemory(id, force = true) },
                     enabled = !store.busy,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
+                EtaTextButton(
                     text = saveLabel,
                     onClick = { store.saveMemory(id) },
                     enabled = !store.busy,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,30 +46,29 @@ import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.screens.imagegen.ImageGenSettingsStore
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Hide
-import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
 
 @Composable
 internal fun ComfyUiConnectionCard(
     store: ImageGenSettingsStore,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val settings = store.settings
     val comfy = remember(settings.comfyUi) { settings.comfyUi.normalizedStructureOnly() }
     val profiles = comfy.profiles
@@ -143,13 +142,7 @@ internal fun ComfyUiConnectionCard(
         }
     }
 
-    SmallTitle(text = stringResource(R.string.comfyui_section_connection))
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
+    EtaSettingsGroup(title = stringResource(R.string.comfyui_section_connection)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -160,8 +153,10 @@ internal fun ComfyUiConnectionCard(
                 state = rememberDraftTextFieldState(comfy.baseUrl) { value ->
                     editComfy { it.copy(baseUrl = value) }
                 },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                label = stringResource(R.string.comfyui_field_base_url),
+                title = stringResource(R.string.comfyui_field_base_url),
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 1,
+                maxLines = 1,
             )
 
             if (needsLocalNetworkPermission) {
@@ -173,33 +168,33 @@ internal fun ComfyUiConnectionCard(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_local_network_title),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = StatusWarning,
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_local_network_summary),
                         fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
-                    TextButton(
-                        text = stringResource(R.string.comfyui_local_network_grant),
+                    Button(
                         onClick = requestLocalNetworkPermission,
-                    )
+                        style = CouiButtonStyle.Secondary,
+                    ) {
+                        Text(text = stringResource(R.string.comfyui_local_network_grant), kind = CouiTextKind.Button)
+                    }
                 }
             }
 
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.comfyui_auth_mode),
-                items = authLabels,
+                items = authLabels.map { EtaDropdownItem(text = it) },
                 selectedIndex = authModes.indexOf(comfy.authMode).coerceAtLeast(0),
                 onSelectedIndexChange = { idx ->
                     editComfy { it.copy(authMode = authModes[idx]) }
                 },
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-                backdrop = currentGlassOverlayBackdrop(),
             )
 
             if (comfy.authMode == ComfyUiAuthMode.BASIC) {
@@ -207,8 +202,10 @@ internal fun ComfyUiConnectionCard(
                     state = rememberDraftTextFieldState(comfy.basicUsername) { value ->
                         editComfy { it.copy(basicUsername = value) }
                     },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    label = stringResource(R.string.comfyui_field_basic_username),
+                    title = stringResource(R.string.comfyui_field_basic_username),
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
                 )
             }
 
@@ -226,9 +223,9 @@ internal fun ComfyUiConnectionCard(
                     ),
                     visible = secretVisible,
                     trailingIcon = {
-                        IconButton(onClick = { secretVisible = !secretVisible }) {
-                            Icon(
-                                painter = rememberSymbolPainter(if (secretVisible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show),
+                        EtaIconButton(onClick = { secretVisible = !secretVisible }) {
+                            EtaIcon(
+                                imageVector = if (secretVisible) EtaIcons.Hide else EtaIcons.Show,
                                 contentDescription = stringResource(R.string.comfyui_toggle_secret_visibility),
                             )
                         }
@@ -236,10 +233,7 @@ internal fun ComfyUiConnectionCard(
                 )
             }
 
-            TextButton(
-                text = stringResource(
-                    if (store.comfyProbe.probing) R.string.comfyui_action_probing else R.string.comfyui_action_probe,
-                ),
+            Button(
                 onClick = {
                     store.comfyProbe.probe(
                         comfy = comfy,
@@ -250,7 +244,15 @@ internal fun ComfyUiConnectionCard(
                 },
                 enabled = !store.comfyProbe.probing && !store.testing && !store.saving,
                 modifier = Modifier.fillMaxWidth(),
-            )
+                style = CouiButtonStyle.Secondary,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (store.comfyProbe.probing) R.string.comfyui_action_probing else R.string.comfyui_action_probe,
+                    ),
+                    kind = CouiTextKind.Button,
+                )
+            }
 
             store.comfyProbe.summary?.let { summary ->
                 Box(
@@ -260,7 +262,7 @@ internal fun ComfyUiConnectionCard(
                         .background(StatusSuccess.copy(alpha = 0.12f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_status_probe_success, summary),
                         fontSize = 12.sp,
                         color = StatusSuccess,
@@ -270,29 +272,21 @@ internal fun ComfyUiConnectionCard(
         }
     }
 
-    SmallTitle(text = stringResource(R.string.comfyui_section_workflow))
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
+    EtaSettingsGroup(title = stringResource(R.string.comfyui_section_workflow)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.comfyui_profile_selector),
-                items = profileLabels,
+                items = profileLabels.map { EtaDropdownItem(text = it) },
                 selectedIndex = activeProfileIndex,
                 onSelectedIndexChange = { idx ->
-                    val target = profiles.getOrNull(idx) ?: return@GlassDropdownPreference
+                    val target = profiles.getOrNull(idx) ?: return@EtaDropdownPreference
                     editComfy { it.selectProfile(target.id) }
                 },
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-                backdrop = currentGlassOverlayBackdrop(),
             )
 
             Row(
@@ -305,7 +299,7 @@ internal fun ComfyUiConnectionCard(
                     onClick = {
                         editComfy { current ->
                             val nextName = current.nextDefaultProfileName { num ->
-                                context.getString(R.string.comfyui_default_profile_name_numbered, num)
+                                resources.getString(R.string.comfyui_default_profile_name_numbered, num)
                             }
                             current.createProfile(name = nextName)
                         }
@@ -328,8 +322,10 @@ internal fun ComfyUiConnectionCard(
                     state = rememberDraftTextFieldState(activeProfile.name) { value ->
                         editComfy { it.updateActiveProfile { profile -> profile.copy(name = value) } }
                     },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    label = stringResource(R.string.comfyui_field_profile_name),
+                    title = stringResource(R.string.comfyui_field_profile_name),
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
                 )
             }
 
@@ -366,7 +362,7 @@ internal fun ComfyUiConnectionCard(
                 onClear = { editComfy { it.clearActiveImg2Img() } },
             )
 
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.imagegen_default_aspect_ratio),
                 summary = when {
                     activeProfile.hasCustomResolution -> stringResource(
@@ -379,19 +375,17 @@ internal fun ComfyUiConnectionCard(
                     )
                     else -> null
                 },
-                items = ratioLabels,
+                items = ratioLabels.map { EtaDropdownItem(text = it) },
                 selectedIndex = ratioList.indexOf(activeProfile.defaultAspectRatio).coerceAtLeast(0),
                 onSelectedIndexChange = { idx ->
-                    val picked = ratioList.getOrNull(idx) ?: return@GlassDropdownPreference
+                    val picked = ratioList.getOrNull(idx) ?: return@EtaDropdownPreference
                     editComfy { it.updateActiveProfile { profile -> profile.copy(defaultAspectRatio = picked) } }
                 },
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-                backdrop = currentGlassOverlayBackdrop(),
             )
 
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.imagegen_default_resolution),
-                items = resolutionLabels,
+                items = resolutionLabels.map { EtaDropdownItem(text = it) },
                 selectedIndex = selectedResolutionIndex,
                 onSelectedIndexChange = { idx ->
                     when (idx) {
@@ -428,7 +422,7 @@ internal fun ComfyUiConnectionCard(
                             }
                         }
                         else -> {
-                            val picked = resolutionList.getOrNull(idx - 1) ?: return@GlassDropdownPreference
+                            val picked = resolutionList.getOrNull(idx - 1) ?: return@EtaDropdownPreference
                             editComfy {
                                 it.updateActiveProfile { profile ->
                                     profile.copy(
@@ -442,8 +436,6 @@ internal fun ComfyUiConnectionCard(
                         }
                     }
                 },
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-                backdrop = currentGlassOverlayBackdrop(),
             )
 
             if (activeProfile.hasCustomResolution) {
@@ -469,9 +461,10 @@ internal fun ComfyUiConnectionCard(
                                 },
                                 inputTransformation = DecimalDigits,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                label = stringResource(R.string.comfyui_field_custom_width),
+                                title = stringResource(R.string.comfyui_field_custom_width),
                                 modifier = Modifier.weight(1f),
+                                minLines = 1,
+                                maxLines = 1,
                             )
                             TextField(
                                 state = rememberDraftTextFieldState(activeProfile.customHeight.toString()) { raw ->
@@ -486,29 +479,28 @@ internal fun ComfyUiConnectionCard(
                                 },
                                 inputTransformation = DecimalDigits,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                label = stringResource(R.string.comfyui_field_custom_height),
+                                title = stringResource(R.string.comfyui_field_custom_height),
                                 modifier = Modifier.weight(1f),
+                                minLines = 1,
+                                maxLines = 1,
                             )
                         }
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.comfyui_custom_resolution_hint),
                             fontSize = 12.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                     }
                 }
             }
 
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.comfyui_seed_mode),
-                items = seedLabels,
+                items = seedLabels.map { EtaDropdownItem(text = it) },
                 selectedIndex = seedModes.indexOf(activeProfile.seedMode).coerceAtLeast(0),
                 onSelectedIndexChange = { idx ->
                     editComfy { it.updateActiveProfile { profile -> profile.copy(seedMode = seedModes[idx]) } }
                 },
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)),
-                backdrop = currentGlassOverlayBackdrop(),
             )
 
             if (activeProfile.seedMode == ComfyUiSeedMode.FIXED) {
@@ -522,8 +514,10 @@ internal fun ComfyUiConnectionCard(
                         },
                         inputTransformation = DecimalDigits,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        label = stringResource(R.string.comfyui_field_fixed_seed),
+                        title = stringResource(R.string.comfyui_field_fixed_seed),
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                     )
                 }
             }
@@ -533,8 +527,10 @@ internal fun ComfyUiConnectionCard(
                     state = rememberDraftTextFieldState(activeProfile.defaultNegativePrompt) { value ->
                         editComfy { it.updateActiveProfile { profile -> profile.copy(defaultNegativePrompt = value) } }
                     },
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 3),
-                    label = stringResource(R.string.comfyui_field_default_negative),
+                    title = stringResource(R.string.comfyui_field_default_negative),
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 3,
                 )
             }
 
@@ -550,15 +546,17 @@ internal fun ComfyUiConnectionCard(
                     },
                     inputTransformation = DecimalDigits,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    label = stringResource(R.string.comfyui_field_timeout_seconds),
+                    title = stringResource(R.string.comfyui_field_timeout_seconds),
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
                 )
             }
 
-            Text(
+            EtaText(
                 text = stringResource(R.string.comfyui_privacy_note),
                 fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
         }
     }
@@ -621,7 +619,7 @@ private fun WorkflowSlotBlock(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(EtaTheme.colors.surfaceContainerHigh)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -634,29 +632,31 @@ private fun WorkflowSlotBlock(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
+                EtaText(
                     text = title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = EtaTheme.colors.onSurface,
                 )
-                Text(
+                EtaText(
                     text = summary,
                     fontSize = 12.sp,
-                    color = if (configured) StatusSuccess else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = if (configured) StatusSuccess else EtaTheme.colors.onSurfaceVariantSummary,
                 )
             }
             if (configured) {
-                TextButton(
-                    text = stringResource(R.string.comfyui_action_clear_workflow),
+                val clearColors = CouiButtonDefaults.primaryColors(StatusError)
+                Button(
                     onClick = onClear,
-                    minWidth = 0.dp,
-                    minHeight = 42.dp,
-                    cornerRadius = 12.dp,
-                    insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.textButtonColors(textColor = StatusError),
-                    textStyle = MiuixTheme.textStyles.button,
-                )
+                    style = CouiButtonStyle.Primary,
+                    colors = clearColors,
+                ) {
+                    Text(
+                        text = stringResource(R.string.comfyui_action_clear_workflow),
+                        kind = CouiTextKind.Button,
+                        color = clearColors.content,
+                    )
+                }
             }
         }
         Row(
@@ -687,28 +687,29 @@ internal fun ComfySingleLineButton(
     enabled: Boolean = true,
     destructive: Boolean = false,
 ) {
+    val style = if (destructive) CouiButtonStyle.Primary else CouiButtonStyle.Secondary
+    val colors = if (destructive) {
+        CouiButtonDefaults.primaryColors(StatusError)
+    } else {
+        CouiButtonDefaults.secondaryColors()
+    }
     val contentColor = when {
-        !enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
+        !enabled -> colors.disabledContent
         destructive -> StatusError
-        else -> MiuixTheme.colorScheme.onSecondaryVariant
+        else -> colors.content
     }
     Button(
         onClick = onClick,
         enabled = enabled,
-        minHeight = 42.dp,
-        colors = ButtonDefaults.buttonColors(
-            contentColor = contentColor,
-            disabledContentColor = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-        ),
-        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        style = style,
+        colors = colors,
         modifier = modifier,
     ) {
         Text(
             text = text,
-            style = MiuixTheme.textStyles.button,
+            kind = CouiTextKind.Button,
             color = contentColor,
             maxLines = 1,
-            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )

@@ -2,26 +2,26 @@ package io.github.qilaiwing.eta.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
- * 可选中的胶囊标签：用于筛选与少量互斥/多选项。
- * 对齐 Miuix `GlassTabRowDefaults.primaryColors()` 的视觉语义：
- * 未选中为柔和半透灰底，选中为实心 `primary` 胶囊 + `onPrimary` 文字，
- * 在页面底、卡片与玻璃弹层上都能清晰辨识选中态并自动跟随 Monet 强调色。
+ * 可单选的胶囊标签，用于快捷路径、筛选项与多选/单选。
+ * 采用 COUI 主题色：未选中为低透明度内容色底，选中为实心强调色 + onAccent 文字，
+ * 自动跟随浅/深色、Monet 与纯黑配置。
  */
 @Composable
 internal fun ChoiceChip(
@@ -31,13 +31,13 @@ internal fun ChoiceChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val colors = MiuixTheme.colorScheme
-    val isDark = colors.background.luminance() < 0.5f
+    val colors = EtaTheme.colors
+    val isDark = EtaTheme.isDark
     val container by animateColorAsState(
         targetValue = when {
             selected && !enabled -> colors.disabledPrimary
             selected -> colors.primary
-            else -> colors.onSurface.copy(alpha = if (isDark) 0.09f else 0.059f)
+            else -> colors.onSurface.copy(alpha = if (isDark) 0.12f else 0.08f)
         },
         animationSpec = tween(durationMillis = 160),
         label = "choice_chip_container",
@@ -45,22 +45,24 @@ internal fun ChoiceChip(
     val content by animateColorAsState(
         targetValue = when {
             !enabled && selected -> colors.disabledOnPrimary
-            !enabled -> colors.disabledOnSecondaryVariant
+            !enabled -> colors.disabledOnSurface
             selected -> colors.onPrimary
             else -> colors.onSurfaceSecondary
         },
         animationSpec = tween(durationMillis = 160),
         label = "choice_chip_content",
     )
-    Text(
+    BasicText(
         text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-        color = content,
+        style = EtaTheme.textStyles.footnote1.copy(
+            color = content,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+        ),
         maxLines = 1,
         modifier = modifier
             .semantics { this.selected = selected }
-            .squircleSurface(color = container, cornerRadius = 16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(container)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
     )

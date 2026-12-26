@@ -1,5 +1,12 @@
 package io.github.qilaiwing.eta.ui.screens.characters
 
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -50,34 +57,20 @@ import io.github.qilaiwing.eta.agent.roleplay.CharacterProfile
 import io.github.qilaiwing.eta.agent.roleplay.RoleplayBinding
 import io.github.qilaiwing.eta.ui.app.LocalPlatformDensity
 import io.github.qilaiwing.eta.ui.components.CharacterAvatar
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ItemDescriptionDialog
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.monogramGradient
 import io.github.qilaiwing.eta.ui.components.rememberCharacterImage
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import io.github.qilaiwing.eta.ui.state.CharacterLibraryStore
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
-import top.yukonga.miuix.kmp.icon.symbol.TakePhoto
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaClip
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun greetingTitle(index: Int): String =
@@ -158,24 +151,20 @@ internal fun CharacterDetailScreen(
         onBack = onBack,
         compactTitle = true,
         overlay = {
-            GlassDialog(
-                show = showDeleteConfirm && profile != null,
-                backdrop = currentGlassOverlayBackdrop(),
+            EtaConfirmDialog(
+                visible = showDeleteConfirm && profile != null,
                 title = deleteCharacterTitle,
-                summary = deleteMessage,
+                message = deleteMessage,
+                confirmText = deleteConfirmText,
+                cancelText = stringResource(R.string.action_cancel),
+                destructive = true,
+                confirmEnabled = !store.busy && profile != null,
                 onDismissRequest = { showDeleteConfirm = false },
-            ) {
-                DialogActions(
-                    confirmText = deleteConfirmText,
-                    destructive = true,
-                    confirmEnabled = !store.busy && profile != null,
-                    onCancel = { showDeleteConfirm = false },
-                    onConfirm = {
-                        showDeleteConfirm = false
-                        store.delete(id) { onBack() }
-                    },
-                )
-            }
+                onConfirm = {
+                    showDeleteConfirm = false
+                    store.delete(id) { onBack() }
+                },
+            )
             ItemDescriptionDialog(
                 show = preview != null,
                 title = activePreviewTitle,
@@ -227,22 +216,21 @@ internal fun CharacterDetailScreen(
             }
         }
         item(key = "persona") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                EtaSwitchItem(
                     title = usePersonaTitle,
                     summary = personaNameSummary,
                     checked = store.usePersona,
                     onCheckedChange = { store.usePersona = it },
                 )
-                ArrowPreference(title = editPersonaTitle, onClick = { onNavigate(AppRoute.CharacterPersona) })
+                EtaNavItem(
+                    title = editPersonaTitle,
+                    onClick = { onNavigate(AppRoute.CharacterPersona) },
+                )
             }
         }
         item(key = "greetings") {
-            SmallTitle(greetingsSectionTitle)
+            EtaSectionTitle(greetingsSectionTitle)
             val greetings = remember(profile.card, userName) {
                 (listOf(profile.card.firstMessage) + profile.card.alternateGreetings)
                     .map { CharacterMacros.expand(it, profile.card, userName) }
@@ -255,28 +243,28 @@ internal fun CharacterDetailScreen(
             )
         }
         item(key = "management") {
-            SmallTitle(manageSectionTitle)
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(title = editCharacterTitle, enabled = !store.busy, onClick = {
-                    store.prepareEditor(id)
-                    onNavigate(AppRoute.CharacterEditor(id))
-                })
-                ArrowPreference(title = memoryTitle, summary = memorySummary, onClick = {
+            EtaSectionTitle(manageSectionTitle)
+            EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                EtaNavItem(
+                    title = editCharacterTitle,
+                    enabled = !store.busy,
+                    onClick = {
+                        store.prepareEditor(id)
+                        onNavigate(AppRoute.CharacterEditor(id))
+                    },
+                )
+                EtaNavItem(title = memoryTitle, summary = memorySummary, onClick = {
                     onNavigate(AppRoute.CharacterMemory(id))
                 })
-                ArrowPreference(title = duplicateTitle, enabled = !store.busy, onClick = {
+                EtaNavItem(title = duplicateTitle, enabled = !store.busy, onClick = {
                     store.duplicate(id) { onNavigate(AppRoute.CharacterDetail(it)) }
                 })
-                ArrowPreference(
+                EtaNavItem(
                     title = exportPngTitle,
                     enabled = !store.busy,
                     onClick = { pngExporter.launch(characterExportName(profile.card.name, "png", exportFallbackName)) },
                 )
-                ArrowPreference(
+                EtaNavItem(
                     title = exportJsonTitle,
                     enabled = !store.busy,
                     onClick = { jsonExporter.launch(characterExportName(profile.card.name, "json", exportFallbackName)) },
@@ -285,23 +273,19 @@ internal fun CharacterDetailScreen(
         }
         if (store.compatibilityWarnings.isNotEmpty()) {
             item(key = "compatibility") {
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    ArrowPreference(
+                EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                    EtaNavItem(
                         title = compatibilityTitle,
                         summary = compatibilitySummary,
                         onClick = { showCompatibility = !showCompatibility },
                     )
                     if (showCompatibility) {
                         store.compatibilityWarnings.forEach { warning ->
-                            Text(
+                            EtaText(
                                 text = warning,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = EtaTheme.textStyles.body2,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
                             )
                         }
                     }
@@ -309,14 +293,10 @@ internal fun CharacterDetailScreen(
             }
         }
         item(key = "danger") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                EtaNavItem(
                     title = deleteCharacterTitle,
-                    titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                    titleColor = EtaTheme.colors.error,
                     enabled = !store.busy,
                     onClick = { showDeleteConfirm = true },
                 )
@@ -348,7 +328,7 @@ private fun WideCharacterHero(
 ) {
     val card = profile.card
     val description = remember(card, userName) { CharacterMacros.expand(card.description, card, userName) }
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val avatarWidth = if (compactHeight) 108.dp else 128.dp
     val avatarHeight = avatarWidth / CharacterPortraitAspect
@@ -433,20 +413,20 @@ private fun WideCharacterHero(
                     modifier = Modifier
                         .width(avatarWidth)
                         .height(avatarHeight)
-                        .squircleClip(CharacterPortraitCorner),
+                        .etaClip(CharacterPortraitCorner),
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .offset(x = 8.dp, y = 8.dp)
                         .size(36.dp)
-                        .squircleSurface(colors.surface, 18.dp)
-                        .squircleBorder(0.5.dp, colors.outline.copy(alpha = 0.5f), 18.dp)
+                        .etaSurface(colors.surface, 18.dp)
+                        .etaBorder(0.5.dp, colors.outline.copy(alpha = 0.5f), 18.dp)
                         .clickable(enabled = !busy, onClick = onChangeAvatar),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.TakePhoto),
+                    EtaIcon(
+                        imageVector = EtaIcons.TakePhoto,
                         contentDescription = stringResource(R.string.character_action_change_avatar),
                         modifier = Modifier.size(18.dp),
                         tint = colors.onSurface,
@@ -455,20 +435,18 @@ private fun WideCharacterHero(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    EtaText(
                         text = card.name,
-                        style = MiuixTheme.textStyles.title2,
+                        style = EtaTheme.textStyles.title2,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface,
                         maxLines = if (compactHeight) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    IconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 36.dp, minHeight = 36.dp) {
-                        Icon(
-                            painter = rememberSymbolPainter(
-                                if (card.favorite) MiuixIcons.Symbol.FavoritesFill else MiuixIcons.Symbol.Favorites,
-                            ),
+                    EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 36.dp, minHeight = 36.dp) {
+                        EtaIcon(
+                            imageVector = if (card.favorite) EtaIcons.FavoritesFill else EtaIcons.Favorites,
                             contentDescription = stringResource(
                                 if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite,
                             ),
@@ -485,9 +463,9 @@ private fun WideCharacterHero(
                     card.version.takeIf(String::isNotBlank)?.let { "v$it" },
                 ).joinToString(" · ")
                 if (byline.isNotEmpty()) {
-                    Text(
+                    EtaText(
                         text = byline,
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = colors.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -501,13 +479,13 @@ private fun WideCharacterHero(
                         maxLines = if (compactHeight) 1 else 2,
                     ) {
                         card.tags.forEach { tag ->
-                            Text(
+                            EtaText(
                                 text = tag,
-                                style = MiuixTheme.textStyles.footnote2,
+                                style = EtaTheme.textStyles.footnote2,
                                 color = colors.onSurfaceVariantSummary,
                                 maxLines = 1,
                                 modifier = Modifier
-                                    .squircleSurface(colors.surfaceContainerHigh, 10.dp)
+                                    .etaSurface(colors.surfaceContainerHigh, 10.dp)
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
@@ -515,26 +493,26 @@ private fun WideCharacterHero(
                 }
                 if (description.isNotBlank()) {
                     Spacer(Modifier.height(if (compactHeight) 8.dp else 12.dp))
-                    Text(
+                    EtaText(
                         text = description,
-                        style = MiuixTheme.textStyles.body2,
+                        style = EtaTheme.textStyles.body2,
                         color = colors.onSurface.copy(alpha = 0.86f),
                         maxLines = if (compactHeight) 2 else 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .squircleClip(12.dp)
+                            .etaClip(12.dp)
                             .clickable(onClick = onReadDescription)
                             .padding(vertical = 4.dp),
                     )
                 }
                 Spacer(Modifier.height(if (compactHeight) 12.dp else 16.dp))
-                TextButton(
+                EtaTextButton(
                     text = stringResource(R.string.character_action_start_chat),
                     enabled = !busy,
                     onClick = onStart,
                     minWidth = 196.dp,
                     modifier = Modifier.widthIn(max = 260.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }

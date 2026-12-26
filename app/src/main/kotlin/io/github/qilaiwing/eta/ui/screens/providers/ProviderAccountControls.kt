@@ -14,12 +14,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.ProviderAuthModes
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun ProviderAccountControls(
@@ -71,13 +76,24 @@ internal fun ProviderAccountControls(
     val manageUsageText = stringResource(R.string.provider_i18n_manage_usage)
     val signOutText = stringResource(R.string.provider_i18n_sign_out)
 
-    BasicComponent(title = title, summary = summary)
+    Item(
+        modifier = Modifier.fillMaxWidth(),
+        title = { EtaItemTitle(text = title) },
+        summary = {
+            Text(
+                text = summary,
+                kind = CouiTextKind.ItemSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
+            )
+        },
+        dark = CouiTheme.isDark,
+    )
     Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         prompt?.userCode?.let { userCode ->
             SelectionContainer {
-                Text(
+                EtaText(
                     text = userCode,
-                    style = MiuixTheme.textStyles.headline1,
+                    style = EtaTheme.textStyles.headline1,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
             }
@@ -85,24 +101,52 @@ internal fun ProviderAccountControls(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.isBusy) {
                 if (prompt != null) {
-                    TextButton(text = openBrowserText, onClick = onOpenBrowser, modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = onOpenBrowser,
+                        modifier = Modifier.weight(1f),
+                        style = CouiButtonStyle.Secondary,
+                    ) {
+                        Text(text = openBrowserText, kind = CouiTextKind.Button)
+                    }
                 }
                 if (state.phase in setOf(ProviderLoginPhase.Saving, ProviderLoginPhase.Authorizing, ProviderLoginPhase.SyncingModels)) {
-                    TextButton(text = cancelText, onClick = onCancel, modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = onCancel,
+                        modifier = Modifier.weight(1f),
+                        style = CouiButtonStyle.Secondary,
+                    ) {
+                        Text(text = cancelText, kind = CouiTextKind.Button)
+                    }
                 }
             } else {
                 if (needsLogin) {
-                    TextButton(
-                        text = loginActionText,
-                        enabled = enabled,
+                    Button(
                         onClick = onLogin,
+                        enabled = enabled,
                         modifier = Modifier.weight(1f),
-                    )
+                        style = CouiButtonStyle.Primary,
+                    ) {
+                        Text(text = loginActionText, kind = CouiTextKind.Button)
+                    }
                 } else if (authMode == ProviderAuthModes.OPENAI_CHATGPT) {
-                    TextButton(text = manageUsageText, enabled = enabled, onClick = onManageUsage, modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = onManageUsage,
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
+                        style = CouiButtonStyle.Secondary,
+                    ) {
+                        Text(text = manageUsageText, kind = CouiTextKind.Button)
+                    }
                 }
                 if (loggedIn) {
-                    TextButton(text = signOutText, enabled = enabled, onClick = onDisconnect, modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = onDisconnect,
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
+                        style = CouiButtonStyle.Secondary,
+                    ) {
+                        Text(text = signOutText, kind = CouiTextKind.Button)
+                    }
                 }
             }
         }

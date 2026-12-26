@@ -1780,7 +1780,7 @@
   <string name="compaction_sheet_summary_tokens">Summary %1$s tok</string>
   <string name="compaction_sheet_empty_legacy">Summary text was not stored for this older compaction record.</string>
   <string name="compaction_sheet_footer_note">This summary replaces earlier turns sent to the model. Full history remains stored locally and searchable on demand.</string>
-    <string name="settings_virtual_display_mode_title">Virtual display display</string>
+    <string name="settings_virtual_display_mode_title">Virtual display</string>
     <string name="settings_virtual_display_mode_fluid_cloud">Fluid cloud (recommended)</string>
     <string name="settings_virtual_display_mode_floating_overlay">Floating window</string>
     <string name="execution_virtual_display_title">Virtual display running</string>

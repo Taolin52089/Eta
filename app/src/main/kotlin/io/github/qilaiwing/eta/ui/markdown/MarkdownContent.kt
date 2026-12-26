@@ -84,13 +84,13 @@ import io.github.qilaiwing.eta.ui.markdown.rich.EtaTaskStatusCard
 import io.github.qilaiwing.eta.ui.markdown.rich.EtaVideoCard
 import io.github.qilaiwing.eta.ui.markdown.rich.MermaidPreviewCard
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaClip
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 绘制一份已解析的 [MarkdownDocument]。
@@ -292,13 +292,13 @@ private fun MarkdownRichPlaceholderCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleSurface(color = style.codeBackground, cornerRadius = 14.dp)
-            .squircleBorder(width = 0.5.dp, color = style.subtleBorderColor, cornerRadius = 14.dp)
+            .etaSurface(color = style.codeBackground, cornerRadius = 14.dp)
+            .etaBorder(width = 0.5.dp, color = style.subtleBorderColor, cornerRadius = 14.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text(
+        EtaText(
             text = stringResource(R.string.rich_placeholder_generating, block.kindLabel),
-            style = MiuixTheme.textStyles.footnote1.copy(
+            style = EtaTheme.textStyles.footnote1.copy(
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -307,7 +307,7 @@ private fun MarkdownRichPlaceholderCard(
         val preview = block.rawPreview.trim()
         if (preview.isNotEmpty()) {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
+            EtaText(
                 text = preview,
                 style = style.code.copy(fontSize = 11.5.sp, lineHeight = 17.sp),
                 color = style.secondaryColor,
@@ -341,7 +341,7 @@ private fun MarkdownText(
     val reveal = scope.reveal
     // 空单元格没有可显现的文字，也不占用显现协调器的 key。
     if (reveal == null || block.text.isEmpty()) {
-        Text(
+        EtaText(
             text = block.text,
             style = style,
             softWrap = softWrap,
@@ -360,7 +360,7 @@ private fun MarkdownText(
     }
     // 显现裁剪按字素边界逐帧变化，关闭像素对齐可避免裁剪边缘抖动。
     val animatedStyle = remember(style) { style.copy(textMotion = TextMotion.Animated) }
-    Text(
+    EtaText(
         text = block.text,
         style = animatedStyle,
         softWrap = softWrap,
@@ -378,8 +378,8 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleSurface(color = style.codeBackground, cornerRadius = 12.dp)
-            .squircleBorder(width = 0.5.dp, color = style.subtleBorderColor, cornerRadius = 12.dp),
+            .etaSurface(color = style.codeBackground, cornerRadius = 12.dp)
+            .etaBorder(width = 0.5.dp, color = style.subtleBorderColor, cornerRadius = 12.dp),
     ) {
         Row(
             modifier = Modifier
@@ -389,9 +389,9 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                 .padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            EtaText(
                 text = block.language ?: stringResource(R.string.markdown_code_block),
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontFamily = if (block.language != null) EtaMonospace else null,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -432,7 +432,7 @@ private fun CopyButton(text: String, tint: Color) {
             copied = false
         }
     }
-    IconButton(
+    EtaIconButton(
         onClick = {
             @Suppress("DEPRECATION")
             clipboard.setText(AnnotatedString(text))
@@ -441,11 +441,11 @@ private fun CopyButton(text: String, tint: Color) {
         minWidth = 32.dp,
         minHeight = 32.dp,
     ) {
-        Icon(
+        EtaIcon(
             imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
             contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.copy_code),
             modifier = Modifier.size(14.dp),
-            tint = if (copied) MiuixTheme.colorScheme.primary else tint,
+            tint = if (copied) EtaTheme.colors.primary else tint,
         )
     }
 }
@@ -508,21 +508,21 @@ private fun MarkdownAlertBlock(block: MarkdownAlert, scope: MarkdownRenderScope)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .squircleSurface(color = accent.copy(alpha = fillAlpha), cornerRadius = 12.dp)
-            .squircleBorder(width = 0.5.dp, color = accent.copy(alpha = 0.20f), cornerRadius = 12.dp)
+            .etaSurface(color = accent.copy(alpha = fillAlpha), cornerRadius = 12.dp)
+            .etaBorder(width = 0.5.dp, color = accent.copy(alpha = 0.20f), cornerRadius = 12.dp)
             .padding(horizontal = 14.dp, vertical = 11.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
+            EtaIcon(
                 imageVector = block.kind.icon,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
                 tint = accent,
             )
             Spacer(Modifier.width(6.dp))
-            Text(
+            EtaText(
                 text = stringResource(block.kind.label),
-                style = MiuixTheme.textStyles.body2.copy(
+                style = EtaTheme.textStyles.body2.copy(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -566,11 +566,11 @@ private fun MarkdownAlertKind.accentColor(): Color {
         }
     }
     return when (this) {
-        MarkdownAlertKind.Note -> MiuixTheme.colorScheme.primary
+        MarkdownAlertKind.Note -> EtaTheme.colors.primary
         MarkdownAlertKind.Tip -> StatusSuccess
         MarkdownAlertKind.Important -> AlertImportantColor
         MarkdownAlertKind.Warning -> StatusWarning
-        MarkdownAlertKind.Caution -> MiuixTheme.colorScheme.error
+        MarkdownAlertKind.Caution -> EtaTheme.colors.error
     }
 }
 
@@ -683,15 +683,15 @@ private fun RowScope.ListMarker(
                     .height(lineHeight),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (item.checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),
-                    tint = if (item.checked) MiuixTheme.colorScheme.primary else style.markerColor,
+                    tint = if (item.checked) EtaTheme.colors.primary else style.markerColor,
                 )
             }
         }
-        ordered -> Text(
+        ordered -> EtaText(
             text = "${item.number}.",
             style = style.body.copy(fontWeight = FontWeight.Medium),
             color = style.markerColor,
@@ -776,8 +776,8 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
         ) {
             Layout(
                 modifier = Modifier
-                    .squircleBorder(width = 0.5.dp, color = borderColor, cornerRadius = 12.dp)
-                    .squircleClip(cornerRadius = 12.dp)
+                    .etaBorder(width = 0.5.dp, color = borderColor, cornerRadius = 12.dp)
+                    .etaClip(cornerRadius = 12.dp)
                     .drawBehind {
                         val current = grid
                         val headerHeight = current.rowHeights.firstOrNull() ?: return@drawBehind

@@ -52,7 +52,7 @@ import io.ratex.RaTeXRenderer
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 @Immutable
 internal data class InlineMathBoxMetrics(
@@ -374,7 +374,7 @@ internal fun MarkdownDisplayMathBlock(
         contentAlignment = Alignment.Center,
     ) {
         if (reveal == null) {
-            Text(
+            EtaText(
                 text = annotated,
                 style = hostTextStyle,
                 inlineContent = inlineContent,
@@ -382,7 +382,7 @@ internal fun MarkdownDisplayMathBlock(
             )
         } else {
             val revealState = rememberSmoothTextRevealState(block.revealKey, reveal)
-            Text(
+            EtaText(
                 text = annotated,
                 style = hostTextStyle,
                 inlineContent = inlineContent,
@@ -403,12 +403,12 @@ private fun MarkdownMathFallbackText(
     reveal: SmoothTextRevealCoordinator?,
 ) {
     if (reveal == null || block.text.isEmpty()) {
-        Text(text = block.text, style = textStyle, softWrap = false)
+        EtaText(text = block.text, style = textStyle, softWrap = false)
         return
     }
     val revealState = rememberSmoothTextRevealState(block.revealKey, reveal)
     val animatedStyle = remember(textStyle) { textStyle.copy(textMotion = TextMotion.Animated) }
-    Text(
+    EtaText(
         text = block.text,
         style = animatedStyle,
         softWrap = false,

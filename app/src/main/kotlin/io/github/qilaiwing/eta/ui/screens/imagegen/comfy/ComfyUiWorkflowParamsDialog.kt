@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,26 +55,20 @@ import io.github.qilaiwing.eta.agent.imagegen.comfy.ComfyUiNodeEditor
 import io.github.qilaiwing.eta.data.model.ComfyUiImageConfig
 import io.github.qilaiwing.eta.data.model.ComfyUiPlaceholderRole
 import io.github.qilaiwing.eta.data.model.ComfyUiWorkflowTemplate
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.textfield.TextField
 
 private data class ActiveComboPicker(
     val nodeId: String,
@@ -203,9 +196,21 @@ internal fun ComfyUiWorkflowParamsDialog(
     val imeSafeMaxHeight = (screenHeightDp - imeBottomDp - statusBarDp - navBarDp - 140.dp)
         .coerceIn(220.dp, 540.dp)
 
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
+    val applyEdits: () -> Unit = {
+        saveError = null
+        try {
+            val updated = ComfyUiNodeEditor.applyStaticEdits(
+                template = initialTemplate,
+                edits = draftEdits.toMap(),
+            )
+            onConfirm(updated)
+        } catch (e: ImageGenException) {
+            saveError = e.message
+        }
+    }
+
+    EtaDialog(
+        visible = show,
         title = dialogTitle,
         onDismissRequest = {
             if (activeComboPicker != null) {
@@ -214,6 +219,15 @@ internal fun ComfyUiWorkflowParamsDialog(
                 onDismiss()
             }
         },
+        dismissAction = CouiDialogAction(
+            text = stringResource(R.string.action_cancel),
+            onClick = onDismiss,
+        ),
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.comfyui_dialog_confirm_apply),
+            enabled = picker == null && !hasValidationError && allNodes.isNotEmpty(),
+            onClick = applyEdits,
+        ),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val effectiveMaxHeight = if (maxHeight != Dp.Infinity) {
@@ -288,23 +302,27 @@ internal fun ComfyUiWorkflowParamsDialog(
                         }
                     }
 
-                    TextField(
-                        state = rememberDraftTextFieldState(searchQuery) { value -> searchQuery = value },
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        label = stringResource(R.string.comfyui_params_search_placeholder),
-                        trailingIcon = if (searchQuery.isNotEmpty()) {
-                            {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
-                                        contentDescription = stringResource(R.string.comfyui_params_clear_search),
-                                    )
-                                }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        TextField(
+                            state = rememberDraftTextFieldState(searchQuery) { value -> searchQuery = value },
+                            title = stringResource(R.string.comfyui_params_search_placeholder),
+                            modifier = Modifier.weight(1f),
+                            minLines = 1,
+                            maxLines = 1,
+                        )
+                        if (searchQuery.isNotEmpty()) {
+                            EtaIconButton(onClick = { searchQuery = "" }) {
+                                EtaIcon(
+                                    imageVector = EtaIcons.Close1,
+                                    contentDescription = stringResource(R.string.comfyui_params_clear_search),
+                                )
                             }
-                        } else {
-                            null
-                        },
-                    )
+                        }
+                    }
 
                     saveError?.let { err ->
                         Box(
@@ -314,7 +332,7 @@ internal fun ComfyUiWorkflowParamsDialog(
                                 .background(StatusError.copy(alpha = 0.12f))
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            Text(text = err, fontSize = 12.sp, color = StatusError)
+                            EtaText(text = err, fontSize = 12.sp, color = StatusError)
                         }
                     }
 
@@ -328,7 +346,7 @@ internal fun ComfyUiWorkflowParamsDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.comfyui_params_hidden_errors, hiddenErrorCount),
                                 fontSize = 12.sp,
                                 color = StatusError,
@@ -344,7 +362,7 @@ internal fun ComfyUiWorkflowParamsDialog(
                                     }
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                             ) {
-                                Text(
+                                EtaText(
                                     text = stringResource(R.string.comfyui_params_clear_filters),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
@@ -356,18 +374,18 @@ internal fun ComfyUiWorkflowParamsDialog(
 
                     when {
                         allNodes.isEmpty() -> {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.comfyui_params_empty_nodes),
                                 fontSize = 12.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(vertical = 8.dp),
                             )
                         }
                         filteredNodes.isEmpty() -> {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.comfyui_params_empty_search),
                                 fontSize = 12.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(vertical = 8.dp),
                             )
                         }
@@ -404,23 +422,6 @@ internal fun ComfyUiWorkflowParamsDialog(
                         }
                     }
 
-                    DialogActions(
-                        confirmText = stringResource(R.string.comfyui_dialog_confirm_apply),
-                        onCancel = onDismiss,
-                        onConfirm = {
-                            saveError = null
-                            try {
-                                val updated = ComfyUiNodeEditor.applyStaticEdits(
-                                    template = initialTemplate,
-                                    edits = draftEdits.toMap(),
-                                )
-                                onConfirm(updated)
-                            } catch (e: ImageGenException) {
-                                saveError = e.message
-                            }
-                        },
-                        confirmEnabled = !hasValidationError && allNodes.isNotEmpty(),
-                    )
                 }
             }
         }
@@ -448,10 +449,10 @@ private fun ComfyUiComboPickerContent(
             .heightIn(max = maxContentHeight),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
+        EtaText(
             text = stringResource(R.string.comfyui_params_combo_picker_title, picker.inputKey, options.size),
             fontSize = 12.sp,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -464,7 +465,7 @@ private fun ComfyUiComboPickerContent(
                     .background(StatusWarning.copy(alpha = 0.12f))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.comfyui_params_combo_missing),
                     fontSize = 12.sp,
                     color = StatusWarning,
@@ -472,29 +473,33 @@ private fun ComfyUiComboPickerContent(
             }
         }
 
-        TextField(
-            state = rememberDraftTextFieldState(filterText) { value -> filterText = value },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            label = stringResource(R.string.comfyui_params_combo_search_placeholder),
-            trailingIcon = if (filterText.isNotEmpty()) {
-                {
-                    IconButton(onClick = { filterText = "" }) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
-                            contentDescription = stringResource(R.string.comfyui_params_clear_search),
-                        )
-                    }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TextField(
+                state = rememberDraftTextFieldState(filterText) { value -> filterText = value },
+                title = stringResource(R.string.comfyui_params_combo_search_placeholder),
+                modifier = Modifier.weight(1f),
+                minLines = 1,
+                maxLines = 1,
+            )
+            if (filterText.isNotEmpty()) {
+                EtaIconButton(onClick = { filterText = "" }) {
+                    EtaIcon(
+                        imageVector = EtaIcons.Close1,
+                        contentDescription = stringResource(R.string.comfyui_params_clear_search),
+                    )
                 }
-            } else {
-                null
-            },
-        )
+            }
+        }
 
         if (filteredOptions.isEmpty()) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.comfyui_params_combo_empty),
                 fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.padding(vertical = 12.dp),
             )
         } else {
@@ -515,9 +520,9 @@ private fun ComfyUiComboPickerContent(
                             .clip(RoundedCornerShape(10.dp))
                             .background(
                                 if (isSelected) {
-                                    MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                    EtaTheme.colors.primary.copy(alpha = 0.14f)
                                 } else {
-                                    MiuixTheme.colorScheme.surfaceContainerHigh
+                                    EtaTheme.colors.surfaceContainerHigh
                                 },
                             )
                             .clickable { onSelect(option) }
@@ -525,22 +530,22 @@ private fun ComfyUiComboPickerContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = option,
                             fontSize = 13.sp,
                             fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
                             color = if (isSelected) {
-                                MiuixTheme.colorScheme.primary
+                                EtaTheme.colors.primary
                             } else {
-                                MiuixTheme.colorScheme.onSurface
+                                EtaTheme.colors.onSurface
                             },
                             modifier = Modifier.weight(1f),
                         )
                         if (isSelected) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                            EtaIcon(
+                                imageVector = EtaIcons.Ok,
                                 contentDescription = null,
-                                tint = MiuixTheme.colorScheme.primary,
+                                tint = EtaTheme.colors.primary,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -549,7 +554,7 @@ private fun ComfyUiComboPickerContent(
             }
         }
 
-        TextButton(
+        EtaTextButton(
             text = stringResource(R.string.comfyui_params_back),
             onClick = onBack,
             modifier = Modifier.fillMaxWidth(),
@@ -564,8 +569,8 @@ private fun ParamsStatusBanner(
 ) {
     val (bgColor, textColor, message) = when (controller.loadState) {
         ComfyUiParamsLoadState.LOADING, ComfyUiParamsLoadState.IDLE -> Triple(
-            MiuixTheme.colorScheme.surfaceContainerHigh,
-            MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            EtaTheme.colors.surfaceContainerHigh,
+            EtaTheme.colors.onSurfaceVariantSummary,
             stringResource(R.string.comfyui_params_status_loading),
         )
         ComfyUiParamsLoadState.ONLINE -> Triple(
@@ -596,18 +601,18 @@ private fun ParamsStatusBanner(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
+        EtaText(
             text = message,
             fontSize = 12.sp,
             color = textColor,
             modifier = Modifier.weight(1f),
         )
-        IconButton(
+        EtaIconButton(
             onClick = onRefresh,
             enabled = !controller.loading,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+            EtaIcon(
+                imageVector = EtaIcons.Refresh,
                 contentDescription = stringResource(R.string.comfyui_params_refresh),
                 tint = textColor,
             )
@@ -623,14 +628,14 @@ private fun FilterSegmentChip(
     modifier: Modifier = Modifier,
 ) {
     val bgColor = if (selected) {
-        MiuixTheme.colorScheme.primary.copy(alpha = 0.16f)
+        EtaTheme.colors.primary.copy(alpha = 0.16f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainerHigh
+        EtaTheme.colors.surfaceContainerHigh
     }
     val textColor = if (selected) {
-        MiuixTheme.colorScheme.primary
+        EtaTheme.colors.primary
     } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
+        EtaTheme.colors.onSurfaceVariantSummary
     }
     Box(
         modifier = modifier
@@ -640,7 +645,7 @@ private fun FilterSegmentChip(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = label,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -663,7 +668,7 @@ private fun EditableNodeCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(EtaTheme.colors.surfaceContainerHigh)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -673,19 +678,19 @@ private fun EditableNodeCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EtaText(
                     text = "#${node.nodeId} · ${node.nodeTitle}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = EtaTheme.colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (node.nodeTitle != node.classType) {
-                    Text(
+                    EtaText(
                         text = node.classType,
                         fontSize = 11.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -698,7 +703,7 @@ private fun EditableNodeCard(
                         .background(StatusWarning.copy(alpha = 0.14f))
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_params_node_unknown_badge),
                         fontSize = 10.sp,
                         color = StatusWarning,
@@ -767,24 +772,24 @@ private fun EditableFieldRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.45f))
+                .background(EtaTheme.colors.surface.copy(alpha = 0.45f))
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
+            EtaText(
                 text = field.inputKey,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
-            Text(
+            EtaText(
                 text = if (roleText != null) {
                     stringResource(R.string.comfyui_params_bound_readonly, roleText)
                 } else {
                     stringResource(R.string.comfyui_params_bound_readonly_generic)
                 },
                 fontSize = 11.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.85f),
+                color = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.85f),
             )
         }
         return
@@ -807,35 +812,35 @@ private fun EditableFieldRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.65f))
+                        .background(EtaTheme.colors.surface.copy(alpha = 0.65f))
                         .clickable { onOpenCombo(currentVal, missingOnServer) }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
+                        EtaText(
                             text = field.inputKey,
                             fontSize = 11.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
-                        Text(
+                        EtaText(
                             text = currentVal,
                             fontSize = 13.sp,
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = EtaTheme.colors.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                    EtaIcon(
+                        imageVector = EtaIcons.ChevronForward,
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        tint = EtaTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 if (missingOnServer) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.comfyui_params_combo_missing),
                         fontSize = 11.sp,
                         color = StatusWarning,
@@ -857,14 +862,14 @@ private fun EditableFieldRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
+                EtaText(
                     text = field.inputKey,
                     fontSize = 13.sp,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = EtaTheme.colors.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                Switch(
+                EtaSwitch(
                     checked = checked,
                     onCheckedChange = onBooleanChange,
                 )
@@ -886,23 +891,21 @@ private fun EditableFieldRow(
                 ComfyUiEditableFieldType.FLOAT -> KeyboardType.Decimal
                 else -> KeyboardType.Text
             }
-            val lineLimits = if (field.type == ComfyUiEditableFieldType.STRING && field.multiline) {
-                TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 3)
-            } else {
-                TextFieldLineLimits.SingleLine
-            }
+            val multiline = field.type == ComfyUiEditableFieldType.STRING && field.multiline
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 TextField(
                     state = rememberDraftTextFieldState(currentText, onTextChange),
-                    label = fieldLabel,
-                    lineLimits = lineLimits,
+                    title = fieldLabel,
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = if (multiline) 3 else 1,
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
                 )
                 if (!draftError.isNullOrBlank()) {
-                    Text(
+                    EtaText(
                         text = draftError,
                         fontSize = 11.sp,
                         color = StatusError,

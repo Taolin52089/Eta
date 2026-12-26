@@ -35,11 +35,11 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaDownloadSummary
 import io.github.qilaiwing.eta.agent.manga.MangaExportFormat
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaDownloadCard(
@@ -48,11 +48,11 @@ internal fun MangaDownloadCard(
 ) {
     val context = LocalContext.current
     val appContext = remember(context) { context.applicationContext }
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
-    val accent = MiuixTheme.colorScheme.primary
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val outline = EtaTheme.colors.outline.copy(alpha = 0.24f)
+    val accent = EtaTheme.colors.primary
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     val exportFormat = remember(summary.format) { MangaExportFormat.fromWireValue(summary.format) }
     val formatBadge = exportFormat.extension.uppercase(Locale.US)
@@ -81,8 +81,8 @@ internal fun MangaDownloadCard(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, outline, 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, outline, 18.dp)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -91,13 +91,13 @@ internal fun MangaDownloadCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.CheckCircle,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(18.dp),
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.manga_card_download_done),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -110,7 +110,7 @@ internal fun MangaDownloadCard(
                     .background(accent.copy(alpha = 0.14f))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
-                Text(
+                EtaText(
                     text = formatBadge,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -135,7 +135,7 @@ internal fun MangaDownloadCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
+                EtaText(
                     text = summary.albumTitle,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -143,7 +143,7 @@ internal fun MangaDownloadCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                EtaText(
                     text = metaLine,
                     fontSize = 12.sp,
                     color = summaryColor,
@@ -151,7 +151,7 @@ internal fun MangaDownloadCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (displayPath.isNotBlank()) {
-                    Text(
+                    EtaText(
                         text = displayPath,
                         fontSize = 11.sp,
                         color = summaryColor.copy(alpha = 0.85f),
@@ -190,13 +190,13 @@ internal fun MangaDownloadCard(
                     }
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(15.dp),
                 )
-                Text(
+                EtaText(
                     text = stringResource(R.string.manga_card_download_open_file),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,

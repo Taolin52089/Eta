@@ -1,5 +1,16 @@
 package io.github.qilaiwing.eta.ui.screens.characters
 
+import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSectionTitle
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
@@ -38,21 +50,9 @@ import io.github.qilaiwing.eta.ui.layout.MaxPageContentWidth
 import io.github.qilaiwing.eta.ui.layout.adaptiveGridColumnCount
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import io.github.qilaiwing.eta.ui.state.CharacterLibraryStore
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Contacts
-import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
-import top.yukonga.miuix.kmp.icon.symbol.Import
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal val CharacterCardPadding = 12.dp
 private val CharacterGridSpacing = 12.dp
@@ -116,14 +116,14 @@ internal fun CharacterLibraryScreen(
             onBack = onBack,
             actions = {
                 TopBarActionButton(
-                    icon = MiuixIcons.Symbol.Import,
+                    icon = EtaIcons.Import,
                     contentDescription = importCardDesc,
                     enabled = !store.busy,
                     onClick = importCard,
                 )
                 Spacer(Modifier.width(8.dp))
                 TopBarActionButton(
-                    icon = MiuixIcons.Symbol.Add,
+                    icon = EtaIcons.Add,
                     contentDescription = createCharacterText,
                     enabled = !store.busy,
                     onClick = createCharacter,
@@ -131,25 +131,24 @@ internal fun CharacterLibraryScreen(
             },
         ) {
             item(key = "search") {
-                SearchBar(
+                val searchState = rememberDraftTextFieldState(store.query) { store.query = it }
+                TextField(
+                    state = searchState,
+                    minLines = 1,
+                    maxLines = 1,
+                    title = searchHint,
+                    leading = {
+                        EtaIcon(
+                            imageVector = EtaIcons.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = EtaTheme.colors.onSurfaceVariantActions,
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CharacterCardPadding)
                         .padding(top = 4.dp, bottom = 12.dp),
-                    insideMargin = DpSize(0.dp, 0.dp),
-                    expanded = false,
-                    onExpandedChange = {},
-                    inputField = {
-                        InputField(
-                            query = store.query,
-                            onQueryChange = { store.query = it },
-                            onSearch = { store.query = it },
-                            expanded = false,
-                            onExpandedChange = {},
-                            label = searchHint,
-                        )
-                    },
-                    content = {},
                 )
             }
             when {
@@ -159,7 +158,7 @@ internal fun CharacterLibraryScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            InfiniteProgressIndicator(size = 28.dp)
+                            EtaLoadingIndicator(size = 28.dp)
                         }
                     }
                 }
@@ -168,18 +167,18 @@ internal fun CharacterLibraryScreen(
                         ListEmptyState(
                             title = emptyTitle,
                             summary = emptySummary,
-                            icon = MiuixIcons.Symbol.Contacts,
+                            imageVector = EtaIcons.Contacts,
                             action = {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    TextButton(
+                                    EtaTextButton(
                                         text = restoreDefaultText,
                                         onClick = { store.restoreDefaultCharacter() },
                                         enabled = !store.busy,
                                     )
-                                    TextButton(
+                                    EtaTextButton(
                                         text = createCharacterText,
                                         onClick = createCharacter,
-                                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                                        primary = true,
                                     )
                                 }
                             },
@@ -191,7 +190,7 @@ internal fun CharacterLibraryScreen(
                         ListEmptyState(
                             title = noResultsTitle,
                             summary = noResultsSummary,
-                            icon = MiuixIcons.Symbol.ErrorCorrection,
+                            imageVector = EtaIcons.ErrorCorrection,
                         )
                     }
                 }
@@ -227,13 +226,9 @@ internal fun CharacterLibraryScreen(
                 }
             }
             item(key = "persona") {
-                SmallTitle(mineSectionTitle)
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    ArrowPreference(
+                EtaSectionTitle(mineSectionTitle)
+                EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+                    EtaNavItem(
                         title = personaTitle,
                         summary = personaSummary,
                         onClick = { onNavigate(AppRoute.CharacterPersona) },
@@ -246,10 +241,10 @@ internal fun CharacterLibraryScreen(
 
 @Composable
 internal fun CharacterPageMessage(text: String) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.body2,
+        style = EtaTheme.textStyles.body2,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
     )
 }

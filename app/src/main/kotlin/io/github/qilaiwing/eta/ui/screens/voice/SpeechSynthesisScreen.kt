@@ -18,14 +18,18 @@ import io.github.qilaiwing.eta.agent.voice.audio.validateSpeechSettings
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.qilaiwing.eta.ui.components.SpeechLifecycle
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
@@ -48,11 +52,10 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
         }
         item(key = "service") {
             SpeechGroupCard(title = stringResource(R.string.speech_group_service)) {
-                GlassDropdownPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.speech_tts_service),
-                    items = ttsLabels,
+                    items = ttsLabels.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = settings.tts.ordinal,
-                    backdrop = currentGlassOverlayBackdrop(),
                     onSelectedIndexChange = { index ->
                         TtsProvider.entries.getOrNull(index)?.let { store.edit(settings.copy(tts = it)) }
                     },
@@ -124,16 +127,22 @@ private fun SpeechPreviewSection(store: SpeechSettingsStore) {
                     },
                 )
             }
-            BasicComponent(
-                title = title,
-                summary = summary,
-                summaryColor = if (playback.error != null) {
-                    BasicComponentDefaults.summaryColor(color = MiuixTheme.colorScheme.error)
-                } else {
-                    BasicComponentDefaults.summaryColor()
+            val colors = EtaTheme.colors
+            Item(
+                modifier = Modifier.fillMaxWidth(),
+                title = { EtaItemTitle(text = title) },
+                summary = summary?.let { value ->
+                    {
+                        Text(
+                            text = value,
+                            kind = CouiTextKind.ItemSummary,
+                            color = if (playback.error != null) colors.error else colors.onSurfaceVariantSummary,
+                        )
+                    }
                 },
                 enabled = !store.saving && text.isNotBlank(),
                 onClick = onPreviewClick,
+                dark = CouiTheme.isDark,
             )
         }
         SpeechNote(stringResource(R.string.speech_preview_note))

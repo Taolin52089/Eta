@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.overlay.ui
+﻿package io.github.qilaiwing.eta.agent.overlay.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -51,8 +51,8 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.overlay.VirtualDisplayStageGeometry
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualTouchEffect
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -75,7 +75,7 @@ internal fun VirtualDisplayMicroLens(
         }
     }
 
-    val idleBorder = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+    val idleBorder = EtaTheme.colors.onSurface.copy(alpha = 0.14f)
     val activeBorder = accent.copy(alpha = 0.78f)
     val lensShape = RoundedCornerShape(6.dp)
     val (lensWidthDp, lensHeightDp) = VirtualDisplayStageGeometry.microLensSizeDp(snapshot.aspectRatio)
@@ -89,7 +89,7 @@ internal fun VirtualDisplayMicroLens(
                 scaleY = scale
             }
             .clip(lensShape)
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(EtaTheme.colors.surfaceContainerHigh)
             .drawWithContent {
                 drawContent()
                 val strokePx = 0.85.dp.toPx()
@@ -166,7 +166,7 @@ internal fun VirtualDisplayStageSection(
     val borderColor = when {
         snapshot.userControlling || isPaused -> accent.copy(alpha = if (darkStage) 0.58f else 0.42f)
         palette != null -> OverlayStageNativeChrome.darkCanvasBorder(accent, palette)
-        else -> MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+        else -> EtaTheme.colors.onSurface.copy(alpha = 0.08f)
     }
     val density = LocalDensity.current
     val canvasWidth = with(density) { stageLayout.canvasWidthPx.toDp() }
@@ -184,7 +184,7 @@ internal fun VirtualDisplayStageSection(
             modifier = Modifier
                 .size(width = canvasWidth, height = canvasHeight)
                 .clip(frameShape)
-                .background(palette?.canvasBackground ?: MiuixTheme.colorScheme.surfaceContainerHigh)
+                .background(palette?.canvasBackground ?: EtaTheme.colors.surfaceContainerHigh)
                 .border(
                     width = OverlayStageNativeChrome.BorderWidthDp.dp,
                     color = borderColor,
@@ -214,12 +214,12 @@ internal fun VirtualDisplayStageSection(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                Text(
+                EtaText(
                     text = snapshot.appName.ifBlank {
                         stringResource(R.string.overlay_virtual_canvas_auto)
                     },
                     color = palette?.secondaryText?.copy(alpha = 0.65f)
-                        ?: MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f),
+                        ?: EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.6f),
                     fontSize = 12.sp,
                 )
             }
@@ -251,9 +251,9 @@ internal fun VirtualDisplayStageSection(
             } else {
                 modeLabel
             }
-            Text(
+            EtaText(
                 text = footerTitle,
-                color = palette?.secondaryText ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = palette?.secondaryText ?: EtaTheme.colors.onSurfaceVariantSummary,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -300,12 +300,12 @@ private fun StagePillButton(
     val bg = if (highlighted) {
         accent.copy(alpha = if (darkStage) 0.24f else 0.16f)
     } else {
-        palette?.pillBackground ?: MiuixTheme.colorScheme.surfaceContainerHigh
+        palette?.pillBackground ?: EtaTheme.colors.surfaceContainerHigh
     }
     val textColor = if (highlighted) {
         palette?.controlActive ?: accent
     } else {
-        palette?.pillText ?: MiuixTheme.colorScheme.onSurface
+        palette?.pillText ?: EtaTheme.colors.onSurface
     }
     Box(
         modifier = Modifier
@@ -320,7 +320,7 @@ private fun StagePillButton(
             .padding(horizontal = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = label,
             color = textColor,
             fontSize = 11.5.sp,

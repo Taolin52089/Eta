@@ -63,7 +63,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.util.ReflectionHelpers
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = EtaApp::class, sdk = [36], qualifiers = "w960dp-h600dp-xhdpi")
@@ -172,7 +172,7 @@ class TabletAdaptiveLayoutTest {
                                 .clickable { chatClicks++ },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = "主舞台聊天交互区")
+                            EtaText(text = "主舞台聊天交互区")
                         }
                     }
                 }

@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.Manifest
 import android.content.Context
@@ -101,17 +102,12 @@ import kotlin.math.sqrt
 import kotlin.math.tanh
 import kotlin.random.Random
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Mic
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -270,8 +266,8 @@ internal fun SpeechDictationButton(
         }
     }
 
-    val primaryColor = MiuixTheme.colorScheme.primary
-    val onPrimaryColor = MiuixTheme.colorScheme.onPrimary
+    val primaryColor = EtaTheme.colors.primary
+    val onPrimaryColor = EtaTheme.colors.onPrimary
     val errorColor = StatusError
     val holdFillColor = lerp(primaryColor, errorColor, cancelProgress)
     val glyphState = when {
@@ -286,7 +282,7 @@ internal fun SpeechDictationButton(
             MicGlyphState.HOLD_TALKING, MicGlyphState.HOLD_CANCEL -> onPrimaryColor
             MicGlyphState.TAP_FINISH -> primaryColor
             MicGlyphState.RECOGNIZING -> primaryColor.copy(alpha = 0.56f)
-            MicGlyphState.IDLE -> MiuixTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.68f else 0.34f)
+            MicGlyphState.IDLE -> EtaTheme.colors.onSurface.copy(alpha = if (enabled) 0.68f else 0.34f)
         },
         animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "mic_icon_tint",
@@ -502,14 +498,12 @@ internal fun SpeechDictationButton(
             },
             label = "mic_glyph_transition",
         ) { targetGlyph ->
-            Icon(
-                painter = rememberSymbolPainter(
-                    when (targetGlyph) {
-                        MicGlyphState.HOLD_CANCEL -> MiuixIcons.Symbol.Close1
-                        MicGlyphState.TAP_FINISH -> MiuixIcons.Symbol.Ok
-                        MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> MiuixIcons.Symbol.Mic
+            EtaIcon(
+                imageVector = when (targetGlyph) {
+                        MicGlyphState.HOLD_CANCEL -> EtaIcons.Close1
+                        MicGlyphState.TAP_FINISH -> EtaIcons.Ok
+                        MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> EtaIcons.Mic
                     },
-                ),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = iconTint,
@@ -528,8 +522,8 @@ internal fun SpeechInputFeedback(
     val context = LocalContext.current
     val isHold = state.active && state.holdToTalk
     val isHoldCancel = isHold && holdCancelling
-    val baseContainer = MiuixTheme.colorScheme.surfaceContainer
-    val primaryColor = MiuixTheme.colorScheme.primary
+    val baseContainer = EtaTheme.colors.surfaceContainer
+    val primaryColor = EtaTheme.colors.primary
     val errorColor = StatusError
     val containerColor by animateColorAsState(
         targetValue = when {
@@ -544,7 +538,7 @@ internal fun SpeechInputFeedback(
         targetValue = when {
             isHoldCancel -> errorColor.copy(alpha = 0.48f)
             isHold -> primaryColor.copy(alpha = 0.36f)
-            else -> MiuixTheme.colorScheme.outline.copy(alpha = 0.55f)
+            else -> EtaTheme.colors.outline.copy(alpha = 0.55f)
         },
         animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "speech_feedback_border",
@@ -566,11 +560,11 @@ internal fun SpeechInputFeedback(
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
                 .heightIn(min = 38.dp)
-                .squircleSurface(
+                .etaSurface(
                     color = containerColor,
                     cornerRadius = 19.dp,
                 )
-                .squircleBorder(
+                .etaBorder(
                     width = 0.5.dp,
                     color = borderColor,
                     cornerRadius = 19.dp,
@@ -630,13 +624,13 @@ internal fun SpeechInputFeedback(
                     targetValue = when (mode) {
                         1 -> errorColor
                         4 -> primaryColor
-                        0 -> MiuixTheme.colorScheme.onSurface
-                        else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        0 -> EtaTheme.colors.onSurface
+                        else -> EtaTheme.colors.onSurfaceVariantSummary
                     },
                     animationSpec = tween(durationMillis = 150),
                     label = "speech_feedback_text_color",
                 )
-                Text(
+                EtaText(
                     text = text,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -655,12 +649,12 @@ internal fun SpeechInputFeedback(
                     onClick = controller::finish,
                 )
             } else if (isHold && state.phase == EtaSpeechPhase.RECOGNIZING) {
-                IconButton(onClick = controller::cancel, minWidth = 28.dp, minHeight = 28.dp) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                EtaIconButton(onClick = controller::cancel, minWidth = 28.dp, minHeight = 28.dp) {
+                    EtaIcon(
+                        imageVector = EtaIcons.Close1,
                         contentDescription = stringResource(R.string.action_cancel),
                         modifier = Modifier.size(15.dp),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        tint = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 }
             } else if (!state.active) {
@@ -671,12 +665,12 @@ internal fun SpeechInputFeedback(
                         onClick = { openSpeechSettings(context) },
                     )
                 }
-                IconButton(onClick = controller::cancel, minWidth = 28.dp, minHeight = 28.dp) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                EtaIconButton(onClick = controller::cancel, minWidth = 28.dp, minHeight = 28.dp) {
+                    EtaIcon(
+                        imageVector = EtaIcons.Close1,
                         contentDescription = stringResource(R.string.action_cancel),
                         modifier = Modifier.size(15.dp),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        tint = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -691,7 +685,7 @@ internal fun SpeechInputFeedback(
 @Composable
 private fun SpeechLevelBars(
     level: () -> Float,
-    color: Color = MiuixTheme.colorScheme.primary,
+    color: Color = EtaTheme.colors.primary,
 ) {
     val envelope = remember { FloatArray(LEVEL_BAR_WEIGHTS.size) }
     var frame by remember { mutableLongStateOf(0L) }
@@ -728,11 +722,11 @@ private const val LEVEL_BAR_JITTER = 0.04f
 
 @Composable
 private fun SpeechFeedbackAction(text: String, primary: Boolean = false, onClick: () -> Unit) {
-    val tint = if (primary) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val tint = if (primary) EtaTheme.colors.primary else EtaTheme.colors.onSurfaceVariantSummary
     val background = if (primary) {
-        MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
+        EtaTheme.colors.primary.copy(alpha = 0.12f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainerHigh
+        EtaTheme.colors.surfaceContainerHigh
     }
     Box(
         modifier = Modifier
@@ -742,7 +736,7 @@ private fun SpeechFeedbackAction(text: String, primary: Boolean = false, onClick
             .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        EtaText(
             text = text,
             color = tint,
             fontSize = 12.sp,
@@ -846,6 +840,6 @@ internal fun SpeechReadAloudButton(messageId: String, text: String) {
             if (active) R.string.speech_read_stop else R.string.speech_read_aloud,
         ),
         onClick = { if (active) controller.stop() else controller.speak(messageId, text) },
-        tint = if (active) MiuixTheme.colorScheme.primary else null,
+        tint = if (active) EtaTheme.colors.primary else null,
     )
 }

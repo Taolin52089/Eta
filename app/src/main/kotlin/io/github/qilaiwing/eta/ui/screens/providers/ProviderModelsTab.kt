@@ -13,6 +13,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,39 +70,31 @@ import io.github.qilaiwing.eta.data.provider.supportsModelProtocolOverride
 import io.github.qilaiwing.eta.data.repository.ModelRepository
 import io.github.qilaiwing.eta.data.repository.catalog.RemoteModelFetcher
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import io.github.qilaiwing.eta.ui.components.DialogActions
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
+import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import io.github.qilaiwing.eta.ui.components.captureGlassBackdrop
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.rememberGlassBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.ModelSearchQuery
 import io.github.qilaiwing.eta.ui.model.formatCompactTokenCount
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
-import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -134,7 +127,7 @@ internal fun filterProviderModels(models: List<Model>, query: String): List<Mode
 internal fun ProviderModelsTab(
     provider: ProviderSetting,
     scope: CoroutineScope,
-    scrollBehavior: ScrollBehavior? = null,
+    scrollBehavior: CouiTopAppBarScrollBehavior? = null,
     contentSidePadding: Dp,
     contentTopPadding: Dp = 0.dp,
     listState: LazyListState = rememberLazyListState(),
@@ -219,12 +212,7 @@ internal fun ProviderModelsTab(
         onNavigate(AppRoute.ModelEditor(providerId = provider.id))
     }
 
-    val tabBackdrop = rememberGlassBackdrop()
-    val scrollState = scrollBehavior?.state
     val nestedScrollConnection = scrollBehavior?.nestedScrollConnection
-    val onOverscrollChanged: (Float) -> Unit = remember(scrollState) {
-        { scrollState?.overscrollOffset = it }
-    }
 
     val providerProtocol = provider.effectiveProtocol()
     val allowProtocolOverride = provider.supportsModelProtocolOverride()
@@ -243,9 +231,6 @@ internal fun ProviderModelsTab(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .captureGlassBackdrop(tabBackdrop)
-                .scrollEndHaptic()
-                .overScrollVertical(onOffsetChanged = onOverscrollChanged)
                 .then(if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier),
             contentPadding = PaddingValues(
                 start = contentSidePadding,
@@ -269,13 +254,13 @@ internal fun ProviderModelsTab(
                         val pullSummary = stringResource(R.string.provider_models_endpoint_summary, provider.baseUrl)
                         val customTitle = stringResource(R.string.ui_add_custom_model_a5ddc0)
                         val customSummary = stringResource(R.string.ui_manually_fill_in_the_display_name_and_model_id_077a7b)
-                        ArrowPreference(
+                        EtaNavItem(
                             title = pullTitle,
                             summary = pullSummary,
                             enabled = !isFetching,
                             onClick = onPullRemoteModels,
                         )
-                        ArrowPreference(
+                        EtaNavItem(
                             title = customTitle,
                             summary = customSummary,
                             enabled = !isFetching,
@@ -283,9 +268,9 @@ internal fun ProviderModelsTab(
                         )
                         val failPrefix = stringResource(R.string.page_fail_3e3c80)
                         message?.let {
-                            Text(
+                            EtaText(
                                 text = it,
-                                style = MiuixTheme.textStyles.footnote2,
+                                style = EtaTheme.textStyles.footnote2,
                                 color = if (it.startsWith(failPrefix)) StatusError else StatusSuccess,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                             )
@@ -295,18 +280,19 @@ internal fun ProviderModelsTab(
             }
 
             item(key = "model_search", contentType = "search") {
-                InputField(
-                    query = modelSearchQuery,
-                    onQueryChange = { modelSearchQuery = it },
-                    onSearch = {},
-                    expanded = false,
-                    onExpandedChange = {},
-                    label = stringResource(R.string.ui_search_model_df5586),
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
                         .padding(top = 4.dp, bottom = 8.dp),
-                )
+                ) {
+                    SettingsTextField(
+                        label = stringResource(R.string.ui_search_model_df5586),
+                        value = modelSearchQuery,
+                        inputTransformation = null,
+                        onChange = { modelSearchQuery = it },
+                    )
+                }
             }
 
             if (provider.models.isEmpty() || filteredModels.isEmpty()) {
@@ -318,7 +304,7 @@ internal fun ProviderModelsTab(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
+                            EtaText(
                                 text = stringResource(
                                     if (provider.models.isEmpty()) {
                                         R.string.page_there_is_no_model_yet_please_pull_it_from_the_remote_ced865
@@ -326,8 +312,8 @@ internal fun ProviderModelsTab(
                                         R.string.page_no_matching_model_found_ae7e96
                                     },
                                 ),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = EtaTheme.textStyles.body2,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
                             )
                         }
                     }
@@ -355,22 +341,29 @@ internal fun ProviderModelsTab(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(end = 20.dp),
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SmallTitle(
+                            EtaText(
                                 text = selectedTitle,
+                                style = EtaTheme.textStyles.subtitle,
+                                color = EtaTheme.colors.onSurface,
                                 modifier = Modifier.weight(1f),
                             )
                             SelectionHeaderAction(
                                 text = actionLabel,
-                                color = MiuixTheme.colorScheme.primary,
+                                color = EtaTheme.colors.primary,
                                 enabled = !isFetching && visibleIds.isNotEmpty(),
                                 onClick = onToggleSelectAll,
                             )
                         }
                     } else {
-                        SmallTitle(modelListTitle)
+                        EtaText(
+                            text = modelListTitle,
+                            style = EtaTheme.textStyles.subtitle,
+                            color = EtaTheme.colors.onSurface,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
                     }
                 }
                 itemsIndexed(
@@ -452,7 +445,6 @@ internal fun ProviderModelsTab(
             ModelDeleteBar(
                 selectedCount = selectedModelIds.size,
                 enabled = !isFetching,
-                backdrop = tabBackdrop,
                 onCancel = { selectionMode = false },
                 onDelete = { showBatchDeleteDialog = true },
             )
@@ -493,23 +485,18 @@ internal fun ProviderModelsTab(
         }
     }
 
-    val overlayBackdrop = currentGlassOverlayBackdrop() ?: tabBackdrop
-    GlassDialog(
-        show = showBatchDeleteDialog,
-        backdrop = overlayBackdrop,
+    EtaConfirmDialog(
+        visible = showBatchDeleteDialog,
         title = stringResource(R.string.ui_delete_model_cf24da),
-        summary = batchSummary,
+        message = batchSummary,
+        confirmText = batchConfirmText,
+        cancelText = stringResource(R.string.action_cancel),
+        cancelEnabled = !isMutatingModel,
+        confirmEnabled = !isMutatingModel,
+        destructive = true,
+        onConfirm = onConfirmBatchDelete,
         onDismissRequest = { if (!isMutatingModel) showBatchDeleteDialog = false },
-    ) {
-        DialogActions(
-            confirmText = batchConfirmText,
-            cancelEnabled = !isMutatingModel,
-            confirmEnabled = !isMutatingModel,
-            destructive = true,
-            onCancel = { showBatchDeleteDialog = false },
-            onConfirm = onConfirmBatchDelete,
-        )
-    }
+    )
 
     RemoteModelImportSheet(
         pending = pendingImport,
@@ -563,10 +550,10 @@ private fun SelectionHeaderAction(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.subtitle,
-        color = if (enabled) color else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+        style = EtaTheme.textStyles.subtitle,
+        color = if (enabled) color else EtaTheme.colors.disabledOnSecondaryVariant,
         maxLines = 1,
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
@@ -575,57 +562,54 @@ private fun SelectionHeaderAction(
     )
 }
 
-/** 多选模式底部操作栏：使用 OS4 GlassFloatingToolbar，避开屏幕底部圆角裁切区。 */
+/** 多选模式底部操作栏：使用 COUI 表面容器，避开屏幕底部圆角裁切区。 */
 @Composable
 private fun ModelDeleteBar(
     selectedCount: Int,
     enabled: Boolean,
-    backdrop: Backdrop?,
     onCancel: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val active = enabled && selectedCount > 0
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomPadding = if (navBarBottom > 0.dp) 20.dp + navBarBottom else 28.dp
-    val outSidePadding = PaddingValues(
-        start = 24.dp,
-        top = 8.dp,
-        end = 24.dp,
-        bottom = bottomPadding,
-    )
-    val cornerRadius = GlassFloatingToolbarDefaults.CornerRadius
-    GlassFloatingToolbar(
-        backdrop = backdrop,
-        outSidePadding = outSidePadding,
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = bottomPadding),
+        contentAlignment = Alignment.Center,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(22.dp))
+                .background(EtaTheme.colors.surfaceContainerHigh)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(
-                text = stringResource(R.string.action_cancel),
+            Button(
                 onClick = onCancel,
-                cornerRadius = cornerRadius,
-                minHeight = 38.dp,
-                insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            )
-            TextButton(
-                text = if (selectedCount > 0) {
-                    pluralStringResource(R.plurals.provider_delete_models_action, selectedCount, selectedCount)
-                } else {
-                    stringResource(R.string.page_delete_3755f5)
-                },
-                enabled = active,
+                style = CouiButtonStyle.Secondary,
+            ) {
+                Text(text = stringResource(R.string.action_cancel), kind = CouiTextKind.Button)
+            }
+            val destructiveColors = CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
+            Button(
                 onClick = onDelete,
-                cornerRadius = cornerRadius,
-                minHeight = 38.dp,
-                insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(
-                    color = MiuixTheme.colorScheme.error,
-                    textColor = MiuixTheme.colorScheme.onError,
-                ),
-            )
+                enabled = active,
+                style = CouiButtonStyle.Primary,
+                colors = destructiveColors,
+            ) {
+                Text(
+                    text = if (selectedCount > 0) {
+                        pluralStringResource(R.plurals.provider_delete_models_action, selectedCount, selectedCount)
+                    } else {
+                        stringResource(R.string.page_delete_3755f5)
+                    },
+                    kind = CouiTextKind.Button,
+                    color = if (active) destructiveColors.content else destructiveColors.disabledContent,
+                )
+            }
         }
     }
 }
@@ -659,22 +643,22 @@ private fun ModelListItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = model.displayName,
-                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontSize = EtaTheme.textStyles.headline1.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = if (isSelected && !selectionMode) {
-                    MiuixTheme.colorScheme.primary
+                    EtaTheme.colors.primary
                 } else {
-                    MiuixTheme.colorScheme.onSurface
+                    EtaTheme.colors.onSurface
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            EtaText(
                 text = model.modelId,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.body2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
@@ -694,18 +678,18 @@ private fun ModelListItem(
         }
         Spacer(modifier = Modifier.width(8.dp))
         if (selectionMode) {
-            Checkbox(
-                state = if (checked) ToggleableState.On else ToggleableState.Off,
-                onClick = onToggleChecked,
+            EtaCheckbox(
+                checked = checked,
+                onCheckedChange = { onToggleChecked() },
                 enabled = enabled,
             )
         } else {
-            IconButton(onClick = onEdit, enabled = enabled) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Tune),
+            EtaIconButton(onClick = onEdit, enabled = enabled) {
+                EtaIcon(
+                    imageVector = EtaIcons.Tune,
                     contentDescription = stringResource(R.string.ui_edit_model_parameters_ba4864),
                     modifier = Modifier.size(22.dp),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    tint = EtaTheme.colors.onSurfaceVariantActions,
                 )
             }
         }

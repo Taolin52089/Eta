@@ -1,12 +1,21 @@
 package io.github.qilaiwing.eta.ui.screens.characters
 
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+
+import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,15 +38,9 @@ import io.github.qilaiwing.eta.agent.roleplay.CharacterBookEntryDraft
 import io.github.qilaiwing.eta.agent.roleplay.CharacterWorldbook
 import io.github.qilaiwing.eta.ui.components.DecimalDigits
 import io.github.qilaiwing.eta.ui.state.CharacterLibraryStore
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 private val EntryCardInsidePadding = 16.dp
 private val NumberKeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -73,17 +76,17 @@ private fun CharacterWorldbookEntryEditor(
 ) {
     // AnimatedVisibility 内容区不提供 ColumnScope，必须显式包裹 Column 防止子项在 (0, 0) 堆叠。
     Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(modifier = Modifier.padding(horizontal = EntryCardInsidePadding))
+        EtaHorizontalDivider(modifier = Modifier.padding(horizontal = EntryCardInsidePadding))
         if (unsupported.isNotEmpty()) {
             val semicolonSep = stringResource(R.string.character_list_separator_semicolon)
-            Text(
+            EtaText(
                 text = stringResource(
                     R.string.character_worldbook_entry_unsupported_notice,
                     unsupported.joinToString(semicolonSep),
                 ),
-                style = MiuixTheme.textStyles.body2,
+                style = EtaTheme.textStyles.body2,
                 modifier = Modifier.padding(start = EntryCardInsidePadding, end = EntryCardInsidePadding, top = 12.dp),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
         }
         val contentLabel = stringResource(R.string.character_worldbook_field_content)
@@ -127,7 +130,7 @@ private fun CharacterWorldbookEntryEditor(
             horizontalPadding = EntryCardInsidePadding,
             bottomPadding = 4.dp,
         )
-        SwitchPreference(
+        EtaSwitchItem(
             title = stringResource(R.string.character_worldbook_selective_title),
             checked = entry.selective,
             enabled = enabled,
@@ -137,13 +140,13 @@ private fun CharacterWorldbookEntryEditor(
             text = stringResource(R.string.character_worldbook_group_insertion),
             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
         )
-        SwitchPreference(
+        EtaSwitchItem(
             title = stringResource(R.string.character_worldbook_constant_title),
             checked = entry.constant,
             enabled = enabled,
             onCheckedChange = { checked -> onChange { it.copy(constant = checked) } },
         )
-        SwitchPreference(
+        EtaSwitchItem(
             title = stringResource(R.string.character_worldbook_before_char_title),
             summary = stringResource(R.string.character_worldbook_before_char_summary),
             checked = entry.position == "before_char",
@@ -168,11 +171,11 @@ private fun CharacterWorldbookEntryEditor(
             inputTransformation = DecimalDigits,
             keyboardOptions = NumberKeyboardOptions,
         )
-        TextButton(
+        EtaTextButton(
             text = stringResource(R.string.character_worldbook_remove_entry),
             enabled = enabled,
             onClick = onDelete,
-            colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
+            contentColor = EtaTheme.colors.error,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = EntryCardInsidePadding)
@@ -245,12 +248,12 @@ internal fun CharacterWorldbookSection(
                 inputTransformation = DecimalDigits,
                 keyboardOptions = NumberKeyboardOptions,
             )
-            Card(
+            EtaSettingsGroup(
                 modifier = Modifier
                     .padding(horizontal = CharacterCardPadding)
                     .padding(bottom = 12.dp),
             ) {
-                SwitchPreference(
+                EtaSwitchItem(
                     title = stringResource(R.string.character_worldbook_recursive_title),
                     summary = stringResource(R.string.character_worldbook_recursive_summary),
                     checked = book.recursiveScanning == true,
@@ -290,35 +293,54 @@ internal fun CharacterWorldbookSection(
                             )
                         }
                     }
-                    Card(
+                    Column(
                         modifier = Modifier
                             .padding(horizontal = CharacterCardPadding)
-                            .padding(bottom = 12.dp),
+                            .padding(bottom = 12.dp)
+                            .fillMaxWidth()
+                            .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 16.dp),
                     ) {
-                        BasicComponent(
-                            title = entryTitle,
-                            summary = entrySummary,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onExpandEntry(if (isExpanded) null else index)
-                            },
-                            onClickLabel = stringResource(
-                                if (isExpanded) R.string.character_worldbook_collapse else R.string.character_worldbook_expand_edit,
-                            ),
-                            endActions = {
-                                Switch(
-                                    checked = entry.enabled,
-                                    enabled = enabled,
-                                    onCheckedChange = onToggleEntry,
-                                    modifier = Modifier.align(Alignment.CenterVertically),
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    onClickLabel = stringResource(
+                                        if (isExpanded) {
+                                            R.string.character_worldbook_collapse
+                                        } else {
+                                            R.string.character_worldbook_expand_edit
+                                        },
+                                    ),
+                                ) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onExpandEntry(if (isExpanded) null else index)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                EtaText(
+                                    text = entryTitle,
+                                    style = EtaTheme.textStyles.body1,
+                                    color = EtaTheme.colors.onSurface,
                                 )
-                                Spacer(Modifier.width(8.dp))
-                                ExpandableChevron(
-                                    expanded = isExpanded,
-                                    modifier = Modifier.align(Alignment.CenterVertically),
+                                EtaText(
+                                    text = entrySummary,
+                                    style = EtaTheme.textStyles.body2,
+                                    color = EtaTheme.colors.onSurfaceVariantSummary,
                                 )
-                            },
-                        )
+                            }
+                            EtaSwitch(
+                                checked = entry.enabled,
+                                enabled = enabled,
+                                onCheckedChange = onToggleEntry,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            ExpandableChevron(
+                                expanded = isExpanded,
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                            )
+                        }
                         AnimatedVisibility(
                             visible = isExpanded,
                             enter = expandVertically(tween(300)) + fadeIn(tween(300)),
@@ -360,10 +382,10 @@ internal fun CharacterWorldbookSection(
                     }
                 }
             }
-            TextButton(
+            EtaTextButton(
                 text = stringResource(R.string.character_worldbook_add_entry),
                 onClick = {
-                    if (!enabled) return@TextButton
+                    if (!enabled) return@EtaTextButton
                     val previousCount = book.entries.size
                     store.updateWorldbook { it.copy(entries = it.entries + CharacterBookEntryDraft()) }
                     val updatedCount = store.draft?.worldbookDraft()?.entries?.size ?: previousCount

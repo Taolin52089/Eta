@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,19 +21,20 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.model.provider.CustomBodyFilter
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 private const val CUSTOM_BODY_PLACEHOLDER = "{\"temperature\": 0.7}"
 
@@ -110,28 +110,31 @@ internal fun ProviderCustomBodySection(
         is CustomBodyFilter.ParseResult.Invalid ->
             stringResource(R.string.provider_i18n_custom_body_invalid_title)
     }
-    val titleColor = if (parsed is CustomBodyFilter.ParseResult.Invalid) {
-        BasicComponentDefaults.titleColor(color = StatusError)
-    } else {
-        BasicComponentDefaults.titleColor()
-    }
+    val titleColor = if (parsed is CustomBodyFilter.ParseResult.Invalid) StatusError else androidx.compose.ui.graphics.Color.Unspecified
     val toggleDescription = stringResource(if (expanded) R.string.speech_collapse else R.string.speech_expand)
 
     ProviderSection(title = stringResource(R.string.provider_i18n_custom_body)) {
-        BasicComponent(
-            title = countTitle,
-            titleColor = titleColor,
-            summary = summary,
+        Item(
+            modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
-            endActions = {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+            onClick = { onExpandedChange(!expanded) },
+            title = { EtaItemTitle(text = countTitle, enabled = enabled, color = titleColor) },
+            summary = {
+                Text(
+                    text = summary,
+                    kind = CouiTextKind.ItemSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
+                )
+            },
+            trailing = {
+                EtaIcon(
+                    imageVector = EtaIcons.ExpandList,
                     contentDescription = toggleDescription,
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    tint = EtaTheme.colors.onSurfaceVariantActions,
                     modifier = Modifier.rotate(chevronRotation),
                 )
             },
-            onClick = { onExpandedChange(!expanded) },
+            dark = CouiTheme.isDark,
         )
         if (expanded) {
             val textState = rememberDraftTextFieldState(customBodyJson, onCustomBodyJsonChange)
@@ -162,24 +165,23 @@ internal fun ProviderCustomBodySection(
                 TextField(
                     state = textState,
                     enabled = enabled,
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 12),
-                    textStyle = MiuixTheme.textStyles.body2.copy(fontFamily = FontFamily.Monospace),
-                    label = CUSTOM_BODY_PLACEHOLDER,
-                    useLabelAsPlaceholder = true,
+                    title = CUSTOM_BODY_PLACEHOLDER,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                    maxLines = 12,
                 )
-                Text(
+                EtaText(
                     text = helperText,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = if (errorMessage != null) StatusError else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote2,
+                    color = if (errorMessage != null) StatusError else EtaTheme.colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
                 if (formatted != null && formatted != customBodyJson.trim()) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.provider_i18n_custom_body_format),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.primary,
+                        style = EtaTheme.textStyles.body2,
+                        color = EtaTheme.colors.primary,
                         modifier = Modifier
                             .padding(top = 4.dp)
                             .clip(RoundedCornerShape(8.dp))

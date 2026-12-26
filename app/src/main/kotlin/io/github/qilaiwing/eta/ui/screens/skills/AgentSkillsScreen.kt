@@ -2,9 +2,12 @@ package io.github.qilaiwing.eta.ui.screens.skills
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -14,29 +17,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.ui.components.DialogActions
-import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.AgentSkillsAction
 import io.github.qilaiwing.eta.ui.model.AgentSkillsUiState
 import io.github.qilaiwing.eta.ui.model.SkillItemUi
 import io.github.qilaiwing.eta.ui.model.canDeleteUserSkill
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Compress
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AgentSkillsScreen(
@@ -77,94 +79,71 @@ fun AgentSkillsScreen(
         onBack = { onAction(AgentSkillsAction.NavigateBack) },
         modifier = modifier,
         overlay = {
-            val overlayBackdrop = currentGlassOverlayBackdrop()
             val activeReplacement = state.replacement ?: retainedReplacement
-            GlassDialog(
-                show = state.replacement != null,
-                backdrop = overlayBackdrop,
+            EtaConfirmDialog(
+                visible = state.replacement != null,
                 title = stringResource(R.string.ui_replace_user_skills_250e98),
-                summary = activeReplacement?.let { replacement ->
+                message = activeReplacement?.let { replacement ->
                     stringResource(R.string.skills_replace_summary, replacement.name, replacement.id)
                 },
+                confirmText = stringResource(R.string.skills_replace),
+                confirmEnabled = !operationPending && activeReplacement != null,
+                onConfirm = { onAction(AgentSkillsAction.ConfirmZipReplacement) },
                 onDismissRequest = { onAction(AgentSkillsAction.CancelZipReplacement) },
-                onDismissFinished = { if (state.replacement == null) retainedReplacement = null },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.skills_replace),
-                    confirmEnabled = !operationPending && activeReplacement != null,
-                    onCancel = { onAction(AgentSkillsAction.CancelZipReplacement) },
-                    onConfirm = { onAction(AgentSkillsAction.ConfirmZipReplacement) },
-                )
-            }
+                cancelText = stringResource(R.string.action_cancel),
+            )
 
             val activeDeleteSkill = deleteTarget ?: retainedDeleteTarget
-            GlassDialog(
-                show = deleteTarget != null,
-                backdrop = overlayBackdrop,
+            EtaConfirmDialog(
+                visible = deleteTarget != null,
                 title = stringResource(R.string.ui_delete_user_skills_f319a9),
-                summary = activeDeleteSkill?.let { skill ->
+                message = activeDeleteSkill?.let { skill ->
                     stringResource(R.string.skills_delete_summary, skill.name)
                 },
+                confirmText = stringResource(R.string.ui_delete_3755f5),
+                destructive = true,
+                confirmEnabled = !operationPending && activeDeleteSkill != null,
+                onConfirm = {
+                    val target = activeDeleteSkill
+                    deleteTarget = null
+                    if (target != null) onAction(AgentSkillsAction.DeleteSkill(target.id))
+                },
                 onDismissRequest = { deleteTarget = null },
-                onDismissFinished = { if (deleteTarget == null) retainedDeleteTarget = null },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.ui_delete_3755f5),
-                    destructive = true,
-                    confirmEnabled = !operationPending && activeDeleteSkill != null,
-                    onCancel = { deleteTarget = null },
-                    onConfirm = {
-                        val target = activeDeleteSkill
-                        deleteTarget = null
-                        if (target != null) onAction(AgentSkillsAction.DeleteSkill(target.id))
-                    },
-                )
-            }
+                cancelText = stringResource(R.string.action_cancel),
+            )
 
             val activeNotice = state.notice ?: retainedNotice
-            GlassDialog(
-                show = state.notice != null,
-                backdrop = overlayBackdrop,
+            val dismissNotice = { onAction(AgentSkillsAction.DismissNotice) }
+            EtaDialog(
+                visible = state.notice != null,
                 title = activeNotice?.title,
-                summary = activeNotice?.message,
-                onDismissRequest = { onAction(AgentSkillsAction.DismissNotice) },
-                onDismissFinished = { if (state.notice == null) retainedNotice = null },
-            ) {
-                GlassDialogButton(
-                    onClick = { onAction(AgentSkillsAction.DismissNotice) },
-                    role = if (activeNotice?.isError == true) {
-                        GlassDialogButtonRole.Normal
+                message = activeNotice?.message,
+                onDismissRequest = dismissNotice,
+                confirmAction = CouiDialogAction(
+                    text = stringResource(R.string.ui_knew_cb63c6),
+                    onClick = dismissNotice,
+                    style = if (activeNotice?.isError == true) {
+                        CouiButtonStyle.Primary
                     } else {
-                        GlassDialogButtonRole.Primary
+                        CouiButtonStyle.Secondary
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_knew_cb63c6),
-                        style = MiuixTheme.textStyles.button,
-                    )
-                }
-            }
+                ),
+            )
         },
     ) {
         item(key = "zip-import") {
-            SmallTitle(stringResource(R.string.ui_install_087db6))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.ui_install_087db6)) {
+                EtaNavItem(
                     title = if (state.isImporting) stringResource(R.string.skills_checking_package) else stringResource(R.string.skills_import_zip),
                     summary = if (state.isImporting) {
                         stringResource(R.string.skills_installing_package)
                     } else {
                         stringResource(R.string.skills_choose_package)
                     },
-                    endActions = {
-                        if (state.isImporting) {
-                            InfiniteProgressIndicator(size = 20.dp)
-                        }
+                    trailing = if (state.isImporting) {
+                        { EtaLoadingIndicator(size = 20.dp) }
+                    } else {
+                        null
                     },
                     enabled = !operationPending,
                     onClick = openZipPicker,
@@ -174,13 +153,9 @@ fun AgentSkillsScreen(
 
         if (builtinInstalled.isNotEmpty()) {
             item(key = "builtin") {
-                SmallTitle(stringResource(R.string.ui_built_in_skills_1ceedf))
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    builtinInstalled.forEach { skill ->
+                EtaSettingsGroup(title = stringResource(R.string.ui_built_in_skills_1ceedf)) {
+                    builtinInstalled.forEachIndexed { index, skill ->
+                        if (index > 0) EtaDivider()
                         key(skill.id) {
                             SkillSwitchRow(
                                 skill = skill,
@@ -197,13 +172,9 @@ fun AgentSkillsScreen(
 
         if (userInstalled.isNotEmpty()) {
             item(key = "user") {
-                SmallTitle(stringResource(R.string.ui_user_skills_748e7f))
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    userInstalled.forEach { skill ->
+                EtaSettingsGroup(title = stringResource(R.string.ui_user_skills_748e7f)) {
+                    userInstalled.forEachIndexed { index, skill ->
+                        if (index > 0) EtaDivider()
                         key(skill.id) {
                             SkillSwitchRow(
                                 skill = skill,
@@ -221,15 +192,11 @@ fun AgentSkillsScreen(
 
         if (removed.isNotEmpty()) {
             item(key = "removed") {
-                SmallTitle(stringResource(R.string.ui_removed_4e5c49))
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    removed.forEach { skill ->
+                EtaSettingsGroup(title = stringResource(R.string.ui_removed_4e5c49)) {
+                    removed.forEachIndexed { index, skill ->
+                        if (index > 0) EtaDivider()
                         key(skill.id) {
-                            BasicComponent(
+                            EtaNavItem(
                                 title = skill.name,
                                 summary = stringResource(R.string.ui_click_to_reinstall_dc60de),
                                 enabled = !operationPending,
@@ -249,24 +216,48 @@ fun AgentSkillsScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    InfiniteProgressIndicator(size = 24.dp)
+                    EtaLoadingIndicator(size = 24.dp)
                 }
             }
         }
         if (state.skills.isEmpty() && !state.isLoading) {
             item(key = "empty") {
-                ListEmptyState(
-                    title = stringResource(R.string.ui_no_skills_installed_yet_4e960f),
-                    summary = stringResource(R.string.skills_choose_package),
-                    icon = MiuixIcons.Symbol.Compress,
-                    action = {
-                        TextButton(
-                            text = stringResource(R.string.skills_import_zip),
-                            enabled = !operationPending,
-                            onClick = openZipPicker,
+                val colors = EtaTheme.colors
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EtaIcon(
+                            imageVector = EtaIcons.Compress,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                            tint = colors.onSurfaceVariantSummary,
                         )
-                    },
-                )
+                    }
+                    Text(
+                        text = stringResource(R.string.ui_no_skills_installed_yet_4e960f),
+                        kind = CouiTextKind.ItemTitle,
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.skills_choose_package),
+                        kind = CouiTextKind.ItemSummary,
+                        color = colors.onSurfaceVariantSummary,
+                        textAlign = TextAlign.Center,
+                    )
+                    Button(
+                        text = stringResource(R.string.skills_import_zip),
+                        onClick = openZipPicker,
+                        enabled = !operationPending,
+                        style = CouiButtonStyle.Secondary,
+                    )
+                }
             }
         }
     }

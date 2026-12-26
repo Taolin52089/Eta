@@ -1,5 +1,9 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import com.itos.coui.dialog.CouiDialogAction
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,17 +27,10 @@ import io.github.qilaiwing.eta.agent.terminal.TerminalEnvironment
 import io.github.qilaiwing.eta.ui.state.displayName
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBackground
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Immutable
 internal data class SessionDialogRow(
@@ -55,17 +52,23 @@ internal fun SessionListDialog(
     onClose: (String) -> Unit,
     onNew: () -> Unit,
 ) {
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaDialog(
+        visible = show,
         title = stringResource(R.string.terminal_sessions),
         onDismissRequest = onDismiss,
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.terminal_new_session),
+            onClick = {
+                onNew()
+                onDismiss()
+            },
+        ),
     ) {
         if (rows.isEmpty()) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.terminal_session_empty),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -83,18 +86,6 @@ internal fun SessionListDialog(
                 }
             }
         }
-        GlassDialogButton(
-            onClick = { onNew(); onDismiss() },
-            role = GlassDialogButtonRole.Primary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.terminal_new_session),
-                style = MiuixTheme.textStyles.button,
-            )
-        }
     }
 }
 
@@ -105,7 +96,7 @@ private fun SessionRow(
     onRestart: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val rowBackground = when {
         row.active && isDark -> colors.surfaceContainerHighest
@@ -116,10 +107,10 @@ private fun SessionRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .squircleBackground(rowBackground, 14.dp)
+            .etaBackground(rowBackground, 14.dp)
             .then(
                 if (row.active) {
-                    Modifier.squircleBorder(
+                    Modifier.etaBorder(
                         width = 0.75.dp,
                         color = colors.onSurface.copy(alpha = if (isDark) 0.18f else 0.12f),
                         cornerRadius = 14.dp,
@@ -145,27 +136,27 @@ private fun SessionRow(
                 .padding(start = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                EtaText(
                     text = row.environment.displayName,
-                    style = MiuixTheme.textStyles.body2,
+                    style = EtaTheme.textStyles.body2,
                     fontWeight = if (row.active) FontWeight.SemiBold else FontWeight.Medium,
                     color = colors.onSurface,
                 )
-                Text(
+                EtaText(
                     text = if (row.active) {
                         stringResource(R.string.terminal_session_current) + " · " + sessionStateLabel(row)
                     } else {
                         sessionStateLabel(row)
                     },
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = EtaTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
             if (row.subtitle.isNotEmpty()) {
-                Text(
+                EtaText(
                     text = row.subtitle,
-                    style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
+                    style = EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
                     color = colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.StartEllipsis,
@@ -174,12 +165,12 @@ private fun SessionRow(
             }
         }
         RowIconAction(
-            icon = MiuixIcons.Symbol.Refresh,
+            icon = EtaIcons.Refresh,
             contentDescription = stringResource(R.string.terminal_restart_session),
             onClick = onRestart,
         )
         RowIconAction(
-            icon = MiuixIcons.Symbol.Close1,
+            icon = EtaIcons.Close1,
             contentDescription = stringResource(R.string.terminal_close_session),
             onClick = onClose,
         )

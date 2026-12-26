@@ -1,4 +1,6 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -31,18 +33,11 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.TerminalEnvironment
 import io.github.qilaiwing.eta.ui.state.displayName
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.DigitalStatistics
-import top.yukonga.miuix.kmp.icon.symbol.Layers
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBackground
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /** 终端两种视图互相切换的目标；工具栏只显示目标模式的图标，避免文字按钮挤占空间。 */
 internal enum class TerminalModeTarget { CONSOLE, BLOCKS }
@@ -82,20 +77,20 @@ internal fun TerminalToolbar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ToolbarIcon(
-                icon = MiuixIcons.Symbol.Layers,
+                icon = EtaIcons.Layers,
                 contentDescription = stringResource(R.string.terminal_sessions),
                 badge = sessionCount.takeIf { it > 1 }?.toString(),
                 onClick = onOpenSessions,
             )
             ToolbarIcon(
-                icon = MiuixIcons.Symbol.DigitalStatistics,
+                icon = EtaIcons.DigitalStatistics,
                 contentDescription = stringResource(R.string.terminal_daemon_tasks),
                 dot = daemonRunning,
                 onClick = onOpenTasks,
             )
             if (modeTarget != null) {
                 ToolbarIcon(
-                    icon = if (modeTarget == TerminalModeTarget.CONSOLE) MiuixIcons.Symbol.Computer else MiuixIcons.Symbol.ListView,
+                    icon = if (modeTarget == TerminalModeTarget.CONSOLE) EtaIcons.Computer else EtaIcons.ListView,
                     contentDescription = stringResource(
                         if (modeTarget == TerminalModeTarget.CONSOLE) R.string.terminal_console_mode else R.string.terminal_block_mode,
                     ),
@@ -112,10 +107,10 @@ private fun EnvironmentSegments(
     selected: TerminalEnvironment,
     onSelect: (TerminalEnvironment) -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Row(
         modifier = Modifier
-            .squircleBackground(colors.surfaceContainer, 12.dp)
+            .etaBackground(colors.surfaceContainer, 12.dp)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -127,7 +122,7 @@ private fun EnvironmentSegments(
             )
             Box(
                 modifier = Modifier
-                    .squircleBackground(background, 9.dp)
+                    .etaBackground(background, 9.dp)
                     .semantics {
                         role = Role.Tab
                         this.selected = isSelected
@@ -140,9 +135,9 @@ private fun EnvironmentSegments(
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                EtaText(
                     text = option.displayName,
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (isSelected) colors.onSurface else colors.onSurfaceVariantSummary,
                 )
@@ -153,34 +148,34 @@ private fun EnvironmentSegments(
 
 @Composable
 private fun ToolbarIcon(
-    icon: VariableSymbol,
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     badge: String? = null,
     dot: Boolean = false,
 ) {
-    IconButton(onClick = onClick, minWidth = 40.dp, minHeight = 40.dp) {
+    EtaIconButton(onClick = onClick, minWidth = 40.dp, minHeight = 40.dp) {
         Box {
-            Icon(
-                painter = rememberSymbolPainter(icon),
+            EtaIcon(
+                imageVector = icon,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(20.dp),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                tint = EtaTheme.colors.onSurfaceVariantActions,
             )
             when {
                 badge != null -> Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 6.dp, y = (-4).dp)
-                        .squircleBackground(MiuixTheme.colorScheme.primary, 6.dp)
+                        .etaBackground(EtaTheme.colors.primary, 6.dp)
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    EtaText(
                         text = badge,
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = EtaTheme.textStyles.footnote2,
                         fontWeight = FontWeight.SemiBold,
-                        color = MiuixTheme.colorScheme.onPrimary,
+                        color = EtaTheme.colors.onPrimary,
                     )
                 }
                 dot -> Box(
@@ -208,14 +203,14 @@ internal fun StatusDot(color: Color, modifier: Modifier = Modifier) {
 /** 列表行尾的紧凑图标操作。 */
 @Composable
 internal fun RowIconAction(
-    icon: VariableSymbol,
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    tint: Color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+    tint: Color = EtaTheme.colors.onSurfaceVariantActions,
 ) {
-    IconButton(onClick = onClick, minWidth = 36.dp, minHeight = 36.dp) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
+    EtaIconButton(onClick = onClick, minWidth = 36.dp, minHeight = 36.dp) {
+        EtaIcon(
+            imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(19.dp),
             tint = tint,

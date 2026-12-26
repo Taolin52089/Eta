@@ -35,11 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaLoadingCard(
@@ -64,10 +64,10 @@ internal fun MangaLoadingCard(
         ),
         label = "manga_pulse",
     )
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val accent = MiuixTheme.colorScheme.primary
-    val titleColor = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val accent = EtaTheme.colors.primary
+    val titleColor = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -75,8 +75,8 @@ internal fun MangaLoadingCard(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, accent.copy(alpha = 0.16f), 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, accent.copy(alpha = 0.16f), 18.dp)
             .background(
                 Brush.linearGradient(
                     colors = listOf(
@@ -95,7 +95,7 @@ internal fun MangaLoadingCard(
                 .background(accent.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = if (isDownload) {
                     Icons.Rounded.Download
                 } else {
@@ -107,7 +107,7 @@ internal fun MangaLoadingCard(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
+            EtaText(
                 text = stringResource(
                     if (isDownload) {
                         R.string.manga_card_downloading
@@ -120,7 +120,7 @@ internal fun MangaLoadingCard(
                 color = titleColor,
             )
             if (elapsedSeconds > 0) {
-                Text(
+                EtaText(
                     text = stringResource(
                         if (isDownload) {
                             R.string.manga_card_downloading_elapsed

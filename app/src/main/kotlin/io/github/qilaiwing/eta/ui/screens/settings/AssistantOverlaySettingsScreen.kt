@@ -1,18 +1,14 @@
 package io.github.qilaiwing.eta.ui.screens.settings
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AssistantOverlaySettings
@@ -20,18 +16,16 @@ import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.model.enabledModel
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import io.github.qilaiwing.eta.ui.components.FooterHint
 import io.github.qilaiwing.eta.ui.components.OptionalModelPickerContent
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerProjector
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 internal fun AssistantOverlaySettingsScreen(
@@ -134,14 +128,12 @@ internal fun AssistantOverlaySettingsScreen(
         title = pageTitle,
         onBack = onBack,
         overlay = {
-            GlassBottomSheet(
-                show = showModelSheet,
-                backdrop = currentGlassOverlayBackdrop(),
-                progressiveBlur = false,
-                title = modelTitle,
+            EtaBottomSheet(
+                visible = showModelSheet,
                 onDismissRequest = { showModelSheet = false },
-                insideMargin = DpSize(0.dp, 0.dp),
-            ) { _ ->
+                title = modelTitle,
+                scrollableContent = false,
+            ) {
                 OptionalModelPickerContent(
                     pickerState = pickerState,
                     selectedSecondaryModelId = resolvedCustom?.model?.id,
@@ -153,34 +145,30 @@ internal fun AssistantOverlaySettingsScreen(
         },
     ) {
         item(key = "assistant_overlay_settings_group") {
-            SmallTitle(groupTitle)
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+            EtaSettingsGroup(
+                title = groupTitle,
+                footer = noteText,
             ) {
-                ArrowPreference(
+                EtaNavItem(
                     title = modelTitle,
                     summary = modelSummary,
                     onClick = { showModelSheet = true },
                 )
                 if (effortOptions.size > 1) {
-                    GlassDropdownPreference(
+                    EtaDropdownPreference(
                         title = effortTitle,
-                        items = effortLabels,
+                        items = effortLabels.map { label -> EtaDropdownItem(text = label) },
                         selectedIndex = selectedEffortIndex,
-                        backdrop = currentGlassOverlayBackdrop(),
                         onSelectedIndexChange = onEffortChange,
                     )
                 } else {
-                    BasicComponent(
+                    EtaInfoItem(
                         title = effortTitle,
                         summary = unsupportedSummary,
                         enabled = false,
                     )
                 }
             }
-            FooterHint(text = noteText)
         }
     }
 }

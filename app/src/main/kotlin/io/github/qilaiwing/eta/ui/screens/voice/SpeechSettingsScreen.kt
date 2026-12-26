@@ -9,10 +9,10 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.runtime.getValue
 
 @Composable
@@ -31,13 +31,13 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
         }
         item(key = "service") {
             SpeechGroupCard(title = stringResource(R.string.speech_group_service)) {
-                ArrowPreference(
+                EtaNavItem(
                     title = stringResource(R.string.speech_recognition_title),
                     summary = if (current.recognitionEnabled) current.asr.label()
                     else stringResource(R.string.speech_recognition_disabled),
                     onClick = { onNavigate(AppRoute.SpeechRecognition) },
                 )
-                ArrowPreference(
+                EtaNavItem(
                     title = stringResource(R.string.speech_synthesis_title),
                     summary = current.tts.label(),
                     onClick = { onNavigate(AppRoute.SpeechSynthesis) },
@@ -47,7 +47,7 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
         item(key = "assistant") {
             Column {
                 SpeechGroupCard(title = stringResource(R.string.speech_group_assistant)) {
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.speech_auto_speak),
                         summary = stringResource(R.string.speech_auto_speak_summary),
                         checked = current.autoSpeak,

@@ -62,10 +62,10 @@ import io.github.qilaiwing.eta.ui.markdown.EditorialLineHeightStyle
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
 import io.github.qilaiwing.eta.ui.markdown.StaticMarkdown
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 写作/文档全屏详情编辑弹窗：
@@ -138,7 +138,7 @@ internal fun EtaDocumentEditorDialog(
                     contentDescription = stringResource(R.string.rich_doc_close),
                     palette = palette,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = null,
                         modifier = Modifier.size(19.dp),
@@ -149,9 +149,9 @@ internal fun EtaDocumentEditorDialog(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = spec.title,
-                        style = MiuixTheme.textStyles.body1.copy(
+                        style = EtaTheme.textStyles.body1.copy(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -159,16 +159,16 @@ internal fun EtaDocumentEditorDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    EtaText(
                         text = spec.kind.displayLabel(),
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 12.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 12.sp),
                         color = palette.textSecondary,
                         maxLines = 1,
                     )
                 }
 
                 if (isEditing) {
-                    IconButton(
+                    EtaIconButton(
                         onClick = {
                             if (history.canUndo) {
                                 currentText = history.undo()
@@ -180,7 +180,7 @@ internal fun EtaDocumentEditorDialog(
                         minWidth = 34.dp,
                         minHeight = 34.dp,
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.AutoMirrored.Rounded.Undo,
                             contentDescription = stringResource(R.string.rich_doc_undo),
                             modifier = Modifier.size(18.dp),
@@ -188,7 +188,7 @@ internal fun EtaDocumentEditorDialog(
                         )
                     }
 
-                    IconButton(
+                    EtaIconButton(
                         onClick = {
                             if (history.canRedo) {
                                 currentText = history.redo()
@@ -200,7 +200,7 @@ internal fun EtaDocumentEditorDialog(
                         minWidth = 34.dp,
                         minHeight = 34.dp,
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.AutoMirrored.Rounded.Redo,
                             contentDescription = stringResource(R.string.rich_doc_redo),
                             modifier = Modifier.size(18.dp),
@@ -210,23 +210,23 @@ internal fun EtaDocumentEditorDialog(
                 }
 
                 if (spec.editable) {
-                    IconButton(
+                    EtaIconButton(
                         onClick = { isEditing = !isEditing },
                         minWidth = 34.dp,
                         minHeight = 34.dp,
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = if (isEditing) Icons.AutoMirrored.Rounded.MenuBook else Icons.Rounded.Edit,
                             contentDescription = stringResource(
                                 if (isEditing) R.string.rich_doc_mode_read else R.string.rich_doc_mode_edit,
                             ),
                             modifier = Modifier.size(18.dp),
-                            tint = MiuixTheme.colorScheme.primary,
+                            tint = EtaTheme.colors.primary,
                         )
                     }
                 }
 
-                IconButton(
+                EtaIconButton(
                     onClick = {
                         @Suppress("DEPRECATION")
                         clipboard.setText(AnnotatedString(currentText))
@@ -235,13 +235,13 @@ internal fun EtaDocumentEditorDialog(
                     minWidth = 34.dp,
                     minHeight = 34.dp,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.copy_code,
                         ),
                         modifier = Modifier.size(17.dp),
-                        tint = if (copied) MiuixTheme.colorScheme.primary else palette.textPrimary,
+                        tint = if (copied) EtaTheme.colors.primary else palette.textPrimary,
                     )
                 }
             }
@@ -268,13 +268,13 @@ internal fun EtaDocumentEditorDialog(
                             historyRevision += 1
                             onSaveContent(updated)
                         },
-                        textStyle = MiuixTheme.textStyles.body1.copy(
+                        textStyle = EtaTheme.textStyles.body1.copy(
                             fontSize = 15.5.sp,
                             lineHeight = 24.sp,
                             lineHeightStyle = EditorialLineHeightStyle,
                             color = palette.textPrimary,
                         ),
-                        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                        cursorBrush = SolidColor(EtaTheme.colors.primary),
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
@@ -315,19 +315,19 @@ internal fun EtaDocumentEditorDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.rich_doc_char_count, charCount),
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                         ),
                         color = palette.textPrimary,
                     )
                     if (isModified) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.rich_doc_edited_badge),
-                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
-                            color = MiuixTheme.colorScheme.primary,
+                            style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                            color = EtaTheme.colors.primary,
                         )
                     }
                 }
@@ -347,15 +347,15 @@ internal fun EtaDocumentEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.RestartAlt,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = palette.textSecondary,
                         )
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.rich_doc_restore_original),
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
@@ -382,15 +382,15 @@ internal fun EtaDocumentEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = palette.accentForeground,
                         )
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.rich_doc_send_to_ai),
-                            style = MiuixTheme.textStyles.footnote2.copy(
+                            style = EtaTheme.textStyles.footnote2.copy(
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),

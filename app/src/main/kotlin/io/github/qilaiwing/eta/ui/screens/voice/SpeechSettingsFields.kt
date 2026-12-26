@@ -12,21 +12,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AsrProvider
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Error2
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun AsrProvider.label(): String = stringResource(
@@ -60,24 +60,17 @@ internal fun SpeechGroupCard(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (title != null) {
-        SmallTitle(title)
-    }
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
+    EtaSettingsGroup(title = title) {
         content()
     }
 }
 
 @Composable
 internal fun SpeechNote(text: String, modifier: Modifier = Modifier) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote2,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.footnote2,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         modifier = modifier.padding(horizontal = 28.dp).padding(bottom = 12.dp),
     )
 }
@@ -85,13 +78,13 @@ internal fun SpeechNote(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun SpeechLoadingState(failure: String?) {
     if (failure != null) {
-        ListEmptyState(title = failure, icon = MiuixIcons.Symbol.Error2)
+        ListEmptyState(title = failure, imageVector = EtaIcons.Error2)
     } else {
         Box(
             modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
             contentAlignment = Alignment.Center,
         ) {
-            InfiniteProgressIndicator(size = 24.dp)
+            EtaLoadingIndicator(size = 24.dp)
         }
     }
 }
@@ -115,17 +108,18 @@ internal fun SpeechSaveBlock(store: SpeechSettingsStore, validate: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val text = stringResource(if (store.saving) R.string.speech_saving else R.string.speech_save)
-        TextButton(
-            text = text,
-            enabled = store.loaded && !store.saving,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+        Button(
             onClick = { store.save(validate) },
-        )
+            modifier = Modifier.fillMaxWidth(),
+            enabled = store.loaded && !store.saving,
+            style = CouiButtonStyle.Primary,
+        ) {
+            Text(text = text, kind = CouiTextKind.Button)
+        }
         store.message?.let { message ->
-            Text(
+            EtaText(
                 text = message,
-                style = MiuixTheme.textStyles.footnote2,
+                style = EtaTheme.textStyles.footnote2,
                 color = if (store.messageIsError) StatusError else StatusSuccess,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),

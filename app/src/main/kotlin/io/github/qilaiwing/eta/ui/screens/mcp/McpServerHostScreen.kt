@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.mcp
+﻿package io.github.qilaiwing.eta.ui.screens.mcp
 
 import android.app.NotificationManager
 import android.content.ClipData
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -42,6 +41,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.device.LocalNetworkPermission
 import io.github.qilaiwing.eta.agent.device.RootAccess
@@ -52,41 +57,25 @@ import io.github.qilaiwing.eta.agent.mcp.server.McpServerHostSettings
 import io.github.qilaiwing.eta.agent.mcp.server.McpServerHostSettingsRepository
 import io.github.qilaiwing.eta.agent.mcp.server.McpServerToolBridge
 import io.github.qilaiwing.eta.ui.app.rememberLocalNetworkPermissionRequest
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.TopLayer
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.rememberSymbolVector
+import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Document
-import top.yukonga.miuix.kmp.icon.symbol.Key
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** MCP 设置页显示期间，由 MainActivity 丢弃无障碍服务注入的触摸（数据敏感标记只隐藏节点，拦不住坐标手势）。 */
 internal object McpHostTouchGuard {
@@ -146,7 +135,6 @@ internal fun McpServerHostScreen(
     var editPort by remember { mutableStateOf(false) }
     var portError by remember { mutableStateOf(false) }
     val portState = remember { TextFieldState() }
-    val backdrop = currentGlassOverlayBackdrop()
 
     LaunchedEffect(Unit) {
         token = withContext(Dispatchers.IO) { runCatching { McpServerHostSettingsRepository.token(context) }.getOrNull() }
@@ -181,107 +169,93 @@ internal fun McpServerHostScreen(
         title = stringResource(R.string.mcp_host_title),
         onBack = onBack,
         overlay = {
-            GlassDialog(
-                show = confirmTier,
-                backdrop = backdrop,
+            EtaConfirmDialog(
+                visible = confirmTier,
                 title = stringResource(R.string.mcp_host_tier_enable_title, stringResource(McpServerConfirmation.tierTitle(retainedTier))),
-                summary = stringResource(R.string.mcp_host_tier_enable_message, stringResource(tierSummary(retainedTier))),
+                message = stringResource(R.string.mcp_host_tier_enable_message, stringResource(tierSummary(retainedTier))),
+                confirmText = stringResource(R.string.mcp_host_enable_action),
+                cancelText = stringResource(R.string.action_cancel),
+                destructive = true,
+                onConfirm = {
+                    val tier = retainedTier
+                    confirmTier = false
+                    update { it.copy(tiers = it.tiers + tier) }
+                },
                 onDismissRequest = { confirmTier = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.mcp_host_enable_action),
-                    destructive = true,
-                    onCancel = { confirmTier = false },
-                    onConfirm = {
-                        val tier = retainedTier
-                        confirmTier = false
-                        update { it.copy(tiers = it.tiers + tier) }
-                    },
-                )
-            }
-            GlassDialog(
-                show = confirmRoot,
-                backdrop = backdrop,
+            )
+            EtaConfirmDialog(
+                visible = confirmRoot,
                 title = stringResource(R.string.mcp_host_allow_root),
-                summary = stringResource(R.string.mcp_host_allow_root_message),
+                message = stringResource(R.string.mcp_host_allow_root_message),
+                confirmText = stringResource(R.string.mcp_host_enable_action),
+                cancelText = stringResource(R.string.action_cancel),
+                destructive = true,
+                onConfirm = {
+                    confirmRoot = false
+                    update { it.copy(allowRoot = true) }
+                },
                 onDismissRequest = { confirmRoot = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.mcp_host_enable_action),
-                    destructive = true,
-                    onCancel = { confirmRoot = false },
-                    onConfirm = {
-                        confirmRoot = false
-                        update { it.copy(allowRoot = true) }
-                    },
-                )
-            }
-            GlassDialog(
-                show = confirmRegenerate,
-                backdrop = backdrop,
+            )
+            EtaConfirmDialog(
+                visible = confirmRegenerate,
                 title = stringResource(R.string.mcp_host_token_regenerate),
-                summary = stringResource(R.string.mcp_host_token_regenerate_summary),
+                message = stringResource(R.string.mcp_host_token_regenerate_summary),
+                confirmText = stringResource(R.string.mcp_host_token_regenerate),
+                cancelText = stringResource(R.string.action_cancel),
+                destructive = true,
+                onConfirm = {
+                    confirmRegenerate = false
+                    scope.launch {
+                        token = withContext(Dispatchers.IO) { EtaMcpServerHost.regenerateToken(context) }
+                    }
+                },
                 onDismissRequest = { confirmRegenerate = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.mcp_host_token_regenerate),
-                    destructive = true,
-                    onCancel = { confirmRegenerate = false },
-                    onConfirm = {
-                        confirmRegenerate = false
-                        scope.launch {
-                            token = withContext(Dispatchers.IO) { EtaMcpServerHost.regenerateToken(context) }
-                        }
-                    },
-                )
-            }
-            GlassDialog(
-                show = editPort,
-                backdrop = backdrop,
+            )
+            EtaDialog(
+                visible = editPort,
                 title = stringResource(R.string.mcp_host_port),
                 onDismissRequest = { editPort = false },
+                dismissAction = CouiDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { editPort = false },
+                ),
+                confirmAction = CouiDialogAction(
+                    text = stringResource(android.R.string.ok),
+                    onClick = {
+                        val value = portState.text.toString().trim().toIntOrNull()
+                        if (value == null || value !in 1024..65535) {
+                            portError = true
+                        } else {
+                            editPort = false
+                            update { it.copy(port = value) }
+                        }
+                    },
+                ),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    GlassTextField(
+                    TextField(
                         state = portState,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        label = stringResource(R.string.mcp_host_port),
+                        title = stringResource(R.string.mcp_host_port),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                     )
                     if (portError) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.mcp_host_port_invalid),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.error,
+                            style = EtaTheme.textStyles.body2,
+                            color = EtaTheme.colors.error,
                             modifier = Modifier.padding(top = 8.dp),
                         )
                     }
-                    DialogActions(
-                        modifier = Modifier.padding(top = 16.dp),
-                        confirmText = stringResource(android.R.string.ok),
-                        onCancel = { editPort = false },
-                        onConfirm = {
-                            val value = portState.text.toString().trim().toIntOrNull()
-                            if (value == null || value !in 1024..65535) {
-                                portError = true
-                            } else {
-                                editPort = false
-                                update { it.copy(port = value) }
-                            }
-                        },
-                    )
                 }
             }
         },
     ) {
         item(key = "switch") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(top = 8.dp, bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.mcp_host_enable),
                     summary = when {
                         status.error == EtaMcpServerHost.StatusError.FOREGROUND_REJECTED ->
@@ -299,22 +273,27 @@ internal fun McpServerHostScreen(
         if (!settings.enabled) return@ScaffoldPage
 
         item(key = "connection") {
-            SmallTitle(stringResource(R.string.mcp_host_group_connection))
-            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
-                BasicComponent(
-                    title = stringResource(R.string.mcp_host_url),
-                    summary = urls.joinToString("\n"),
-                    endActions = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Copy),
+            EtaSettingsGroup(title = stringResource(R.string.mcp_host_group_connection)) {
+                Item(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = { EtaItemTitle(text = stringResource(R.string.mcp_host_url)) },
+                    summary = {
+                        Text(
+                            text = urls.joinToString("\n"),
+                            kind = CouiTextKind.ItemSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
+                        )
+                    },
+                    trailing = {
+                        EtaIcon(
+                            imageVector = EtaIcons.Copy,
                             contentDescription = null,
-                            modifier = Modifier
-                                .align(Alignment.CenterVertically)
-                                .size(18.dp),
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            modifier = Modifier.size(18.dp),
+                            tint = EtaTheme.colors.onSurfaceVariantActions,
                         )
                     },
                     onClick = { copyToClipboard(primaryUrl, sensitive = false) },
+                    dark = CouiTheme.isDark,
                 )
                 TokenRow(
                     token = token,
@@ -323,7 +302,7 @@ internal fun McpServerHostScreen(
                     jsonConfig = { jsonConfig(primaryUrl, it) },
                     onRegenerate = { confirmRegenerate = true },
                 )
-                SwitchPreference(
+                EtaSwitchItem(
                     title = stringResource(R.string.mcp_host_lan),
                     summary = stringResource(
                         if (settings.lanEnabled && !localNetworkGranted) R.string.mcp_host_lan_permission_missing else R.string.mcp_host_lan_summary,
@@ -334,13 +313,13 @@ internal fun McpServerHostScreen(
                         if (enabled && !localNetworkGranted) requestLocalNetwork()
                     },
                 )
-                ArrowPreference(
+                EtaNavItem(
                     title = stringResource(R.string.mcp_host_port),
-                    endActions = {
-                        Text(
+                    trailing = {
+                        EtaText(
                             text = settings.port.toString(),
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            fontSize = EtaTheme.textStyles.body2.fontSize,
+                            color = EtaTheme.colors.onSurfaceVariantActions,
                         )
                     },
                     onClick = {
@@ -353,12 +332,11 @@ internal fun McpServerHostScreen(
         }
 
         item(key = "tiers") {
-            SmallTitle(stringResource(R.string.mcp_host_group_tiers))
-            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            EtaSettingsGroup(title = stringResource(R.string.mcp_host_group_tiers)) {
                 McpExposureTier.entries.forEach { tier ->
                     // 该分级的工具在本机全部不可用（缺 Root/Xposed/权限，或已在工具列表关闭）时置灰并显示为关闭
                     val available = availableTiers?.contains(tier) ?: true
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(McpServerConfirmation.tierTitle(tier)),
                         summary = stringResource(tierSummary(tier)),
                         checked = tier in settings.tiers && available,
@@ -380,11 +358,10 @@ internal fun McpServerHostScreen(
 
         item(key = "security") {
             val since = System.currentTimeMillis() - MCP_CALLS_WINDOW_MS
-            SmallTitle(stringResource(R.string.mcp_host_group_security))
-            Card(modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+            EtaSettingsGroup(title = stringResource(R.string.mcp_host_group_security)) {
                 // 确认依赖通知：未授权时开关置灰显示为关闭，点按跳转系统通知设置
                 Box {
-                    SwitchPreference(
+                    EtaSwitchItem(
                         title = stringResource(R.string.mcp_host_confirm_sensitive),
                         summary = stringResource(
                             if (notificationsEnabled) R.string.mcp_host_confirm_sensitive_summary else R.string.mcp_host_notification_missing,
@@ -406,7 +383,7 @@ internal fun McpServerHostScreen(
                         )
                     }
                 }
-                SwitchPreference(
+                EtaSwitchItem(
                     title = stringResource(R.string.mcp_host_allow_root),
                     summary = stringResource(R.string.mcp_host_allow_root_summary),
                     checked = settings.allowRoot && rootGranted,
@@ -415,7 +392,7 @@ internal fun McpServerHostScreen(
                         if (enabled) confirmRoot = true else update { it.copy(allowRoot = false) }
                     },
                 )
-                ArrowPreference(
+                EtaNavItem(
                     title = stringResource(R.string.mcp_host_calls),
                     summary = stringResource(R.string.mcp_host_calls_summary, calls.count { it.atEpochMs >= since }),
                     onClick = { onNavigate(AppRoute.McpServerCalls) },
@@ -435,96 +412,81 @@ private fun TokenRow(
     onRegenerate: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    val moreAnchor = rememberGlassPopupAnchor()
-    val overlayBackdrop = currentGlassOverlayBackdrop()
     val title = stringResource(R.string.mcp_host_token)
-
-    BasicComponent(
-        title = title,
-        summary = stringResource(R.string.mcp_host_token_summary),
-        onClick = { showMenu = true },
-        endActions = {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .glassPopupAnchor(anchor = moreAnchor, cornerRadius = 16.dp)
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { showMenu = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                    contentDescription = title,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .glassPopupAnchorContent(moreAnchor),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            }
-        },
-    )
-    TopLayer {
-        GlassTransformPopup(
-            show = showMenu,
-            onDismissRequest = { showMenu = false },
-            anchor = moreAnchor,
-            backdrop = overlayBackdrop,
-            anchorContent = {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            },
-        ) {
-            if (token != null) {
-                GlassPopupItem(
-                    text = stringResource(R.string.mcp_host_copy_claude_code),
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Computer),
-                    onClick = {
-                        showMenu = false
-                        onCopy(claudeCodeCommand(token))
-                    },
-                )
-                GlassPopupItem(
-                    text = stringResource(R.string.mcp_host_copy_json),
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Document),
-                    onClick = {
-                        showMenu = false
-                        onCopy(jsonConfig(token))
-                    },
-                )
-                GlassPopupItem(
-                    text = stringResource(R.string.mcp_host_copy_token),
-                    icon = rememberSymbolVector(MiuixIcons.Symbol.Key),
-                    onClick = {
-                        showMenu = false
-                        onCopy(token)
-                    },
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(
-                        horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                        vertical = GlassPopupDefaults.DividerPaddingVertical,
-                    ),
-                    thickness = GlassPopupDefaults.DividerThickness,
-                )
-            }
-            GlassPopupItem(
-                text = stringResource(R.string.mcp_host_token_regenerate),
-                icon = rememberSymbolVector(MiuixIcons.Symbol.Refresh),
-                contentColor = MiuixTheme.colorScheme.error,
-                onClick = {
-                    showMenu = false
-                    onRegenerate()
-                },
+    val copyClaudeCodeText = stringResource(R.string.mcp_host_copy_claude_code)
+    val copyJsonText = stringResource(R.string.mcp_host_copy_json)
+    val copyTokenText = stringResource(R.string.mcp_host_copy_token)
+    val regenerateText = stringResource(R.string.mcp_host_token_regenerate)
+    val dangerTint = EtaTheme.colors.error
+    val menuItems = buildList {
+        if (token != null) {
+            add(
+                EtaMenuItem(
+                    value = { onCopy(claudeCodeCommand(token)) },
+                    text = copyClaudeCodeText,
+                    icon = EtaIcons.Computer,
+                ),
+            )
+            add(
+                EtaMenuItem(
+                    value = { onCopy(jsonConfig(token)) },
+                    text = copyJsonText,
+                    icon = EtaIcons.Document,
+                ),
+            )
+            add(
+                EtaMenuItem(
+                    value = { onCopy(token) },
+                    text = copyTokenText,
+                    icon = EtaIcons.Key,
+                    dividerBefore = true,
+                ),
             )
         }
+        add(
+            EtaMenuItem(
+                value = { onRegenerate() },
+                text = regenerateText,
+                icon = EtaIcons.Refresh,
+                contentColor = dangerTint,
+            ),
+        )
+    }
+
+    EtaAnchoredMenu(
+        expanded = showMenu,
+        onExpandedChange = { showMenu = it },
+        items = menuItems,
+        onItemClick = { item ->
+            showMenu = false
+            item.value()
+        },
+    ) { open ->
+        Item(
+            modifier = Modifier.fillMaxWidth(),
+            title = { EtaItemTitle(text = title) },
+            summary = {
+                Text(
+                    text = stringResource(R.string.mcp_host_token_summary),
+                    kind = CouiTextKind.ItemSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
+                )
+            },
+            trailing = {
+                EtaIconButton(onClick = open) {
+                    EtaIcon(
+                        imageVector = EtaIcons.More,
+                        contentDescription = title,
+                        modifier = Modifier.size(20.dp),
+                        tint = EtaTheme.colors.onSurfaceVariantActions,
+                    )
+                }
+            },
+            onClick = open,
+            dark = CouiTheme.isDark,
+        )
     }
 }
-
 private fun notificationsReady(context: Context): Boolean =
     context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
@@ -554,3 +516,5 @@ internal fun tierSummary(tier: McpExposureTier): Int = when (tier) {
     McpExposureTier.TERMINAL -> R.string.mcp_tier_terminal_summary
     McpExposureTier.WEB -> R.string.mcp_tier_web_summary
 }
+
+

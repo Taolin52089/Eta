@@ -1,5 +1,11 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import com.itos.coui.dialog.CouiDialogAction
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,16 +33,10 @@ import io.github.qilaiwing.eta.ui.state.DaemonTaskUi
 import io.github.qilaiwing.eta.ui.state.displayName
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Document
-import top.yukonga.miuix.kmp.icon.symbol.Prohibit
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBackground
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun DaemonTasksDialog(
@@ -46,17 +46,20 @@ internal fun DaemonTasksDialog(
     onStop: (String) -> Unit,
     onLoadLogs: suspend (String) -> String,
 ) {
-    GlassDialog(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaDialog(
+        visible = show,
         title = stringResource(R.string.terminal_daemon_tasks),
         onDismissRequest = onDismiss,
+        confirmAction = CouiDialogAction(
+            text = stringResource(R.string.action_close),
+            onClick = onDismiss,
+        ),
     ) {
         if (tasks.isEmpty()) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.terminal_daemon_empty),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -81,12 +84,12 @@ private fun DaemonTaskRow(
     var logsExpanded by remember(task.id) { mutableStateOf(false) }
     var logs by remember(task.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .squircleBackground(colors.surfaceContainer, 14.dp)
+            .etaBackground(colors.surfaceContainer, 14.dp)
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -96,22 +99,22 @@ private fun DaemonTaskRow(
                     .weight(1f)
                     .padding(start = 12.dp),
             ) {
-                Text(
+                EtaText(
                     text = task.description.ifBlank { task.command },
-                    style = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
+                    style = EtaTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
                     color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                EtaText(
                     text = daemonMeta(task),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = EtaTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
             RowIconAction(
-                icon = MiuixIcons.Symbol.Document,
+                icon = EtaIcons.Document,
                 contentDescription = stringResource(
                     if (logsExpanded) R.string.terminal_daemon_hide_logs else R.string.terminal_daemon_view_logs,
                 ),
@@ -125,7 +128,7 @@ private fun DaemonTaskRow(
             )
             if (task.running) {
                 RowIconAction(
-                    icon = MiuixIcons.Symbol.Prohibit,
+                    icon = EtaIcons.Prohibit,
                     contentDescription = stringResource(R.string.terminal_stop),
                     tint = colors.error,
                     onClick = { onStop(task.id) },
@@ -138,16 +141,16 @@ private fun DaemonTaskRow(
                     .fillMaxWidth()
                     .padding(top = 10.dp, end = 10.dp)
                     .heightIn(max = 180.dp)
-                    .squircleBackground(colors.surface, 10.dp)
+                    .etaBackground(colors.surface, 10.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(10.dp),
             ) {
                 if (logs == null) {
-                    InfiniteProgressIndicator(size = 14.dp)
+                    EtaLoadingIndicator(size = 14.dp)
                 } else {
-                    Text(
+                    EtaText(
                         text = logs.orEmpty(),
-                        style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
+                        style = EtaTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
                         color = colors.onSurface.copy(alpha = 0.86f),
                     )
                 }
@@ -159,8 +162,8 @@ private fun DaemonTaskRow(
 @Composable
 private fun daemonStatusColor(task: DaemonTaskUi) = when {
     task.running -> StatusSuccess
-    task.status == "failed" || task.status == "timed_out" -> MiuixTheme.colorScheme.error
-    else -> MiuixTheme.colorScheme.onSurfaceVariantActions
+    task.status == "failed" || task.status == "timed_out" -> EtaTheme.colors.error
+    else -> EtaTheme.colors.onSurfaceVariantActions
 }
 
 @Composable

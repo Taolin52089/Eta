@@ -39,8 +39,8 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 环形饼图（100% Compose `Canvas` 绘制）。
@@ -183,9 +183,9 @@ internal fun EtaDonutChart(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
-                Text(
+                EtaText(
                     text = centerTitle,
-                    style = MiuixTheme.textStyles.footnote1.copy(
+                    style = EtaTheme.textStyles.footnote1.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
@@ -194,9 +194,9 @@ internal fun EtaDonutChart(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (centerCaption.isNotEmpty()) {
-                    Text(
+                    EtaText(
                         text = centerCaption,
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 10.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 10.sp),
                         color = style.secondaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -232,9 +232,9 @@ internal fun EtaDonutChart(
                                 shape = CircleShape,
                             ),
                     )
-                    Text(
+                    EtaText(
                         text = point.label,
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 11.5.sp,
                             fontWeight = if (activeIndex == index) FontWeight.SemiBold else FontWeight.Normal,
                         ),
@@ -244,16 +244,16 @@ internal fun EtaDonutChart(
                         modifier = Modifier.weight(1f),
                     )
                     if (valueLabel != percentLabel) {
-                        Text(
+                        EtaText(
                             text = valueLabel,
-                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                            style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                             color = if (dimmed) style.markerColor else style.secondaryColor,
                             maxLines = 1,
                         )
                     }
-                    Text(
+                    EtaText(
                         text = percentLabel,
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                         ),

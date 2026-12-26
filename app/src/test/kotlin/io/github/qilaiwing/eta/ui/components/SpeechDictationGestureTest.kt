@@ -53,7 +53,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
-import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -230,25 +229,23 @@ class SpeechDictationGestureTest {
             view.setParentCompositionContext(recomposer)
             view.setContent {
                 AgentAppTheme(AppearanceSettings()) {
-                    CompositionLocalProvider(LocalSquircleEnabled provides false) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.BottomEnd,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.BottomEnd,
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.End,
                         ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.End,
-                            ) {
-                                SpeechInputFeedback(controller, holdCancelling = holdCancelling)
-                                SpeechDictationButton(
-                                    controller = controller,
-                                    enabled = true,
-                                    holdCancelling = holdCancelling,
-                                    onHoldCancellingChange = { holdCancelling = it },
-                                )
-                            }
+                            SpeechInputFeedback(controller, holdCancelling = holdCancelling)
+                            SpeechDictationButton(
+                                controller = controller,
+                                enabled = true,
+                                holdCancelling = holdCancelling,
+                                onHoldCancellingChange = { holdCancelling = it },
+                            )
                         }
                     }
                 }

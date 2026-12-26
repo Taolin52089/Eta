@@ -108,9 +108,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /** 全局内嵌视频播放互斥协调器：保证同一时刻只有一个视频卡片占用解码器播放。 */
 private object ActiveVideoPlaybackCoordinator {
@@ -409,7 +409,7 @@ internal fun EtaVideoCard(
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
+                            EtaIcon(
                                 imageVector = Icons.Rounded.Videocam,
                                 contentDescription = null,
                                 modifier = Modifier.size(36.dp),
@@ -445,9 +445,9 @@ internal fun EtaVideoCard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = errorMessage ?: loadFailedText,
-                            style = MiuixTheme.textStyles.footnote1,
+                            style = EtaTheme.textStyles.footnote1,
                             color = Color.White,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -481,7 +481,7 @@ internal fun EtaVideoCard(
                             .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = if (directPlayable) {
                                 Icons.Rounded.PlayArrow
                             } else {
@@ -503,9 +503,9 @@ internal fun EtaVideoCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (displayDurationMs > 0) {
-                            Text(
+                            EtaText(
                                 text = formatVideoDuration(displayDurationMs),
-                                style = MiuixTheme.textStyles.footnote2.copy(
+                                style = EtaTheme.textStyles.footnote2.copy(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium,
                                 ),
@@ -525,7 +525,7 @@ internal fun EtaVideoCard(
                                     .clickable(onClick = launchFullscreen),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
+                                EtaIcon(
                                     imageVector = Icons.Rounded.Fullscreen,
                                     contentDescription = stringResource(R.string.rich_video_fullscreen),
                                     modifier = Modifier.size(18.dp),
@@ -551,9 +551,9 @@ internal fun EtaVideoCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     if (!spec.title.isNullOrBlank()) {
-                        Text(
+                        EtaText(
                             text = spec.title,
-                            style = MiuixTheme.textStyles.body2.copy(
+                            style = EtaTheme.textStyles.body2.copy(
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
@@ -565,9 +565,9 @@ internal fun EtaVideoCard(
                     val secondaryText = spec.subtitle
                         ?: if (!directPlayable) stringResource(R.string.rich_video_web_only_hint) else null
                     if (!secondaryText.isNullOrBlank()) {
-                        Text(
+                        EtaText(
                             text = secondaryText,
-                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+                            style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
                             color = style.secondaryColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -582,7 +582,7 @@ internal fun EtaVideoCard(
                         .clickable(onClick = openExternalUrl),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                         contentDescription = stringResource(R.string.rich_video_open_external),
                         modifier = Modifier.size(17.dp),
@@ -649,7 +649,7 @@ private fun InlineVideoControlsOverlay(
                 .clickable(onClick = onTogglePlay),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = stringResource(
                     if (isPlaying) R.string.rich_video_pause else R.string.rich_video_play,
@@ -675,9 +675,9 @@ private fun InlineVideoControlsOverlay(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                EtaText(
                     text = "${formatVideoDuration(positionMs)} / ${formatVideoDuration(durationMs)}",
-                    style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                    style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                     color = Color.White.copy(alpha = 0.90f),
                     modifier = Modifier.weight(1f),
                 )
@@ -688,7 +688,7 @@ private fun InlineVideoControlsOverlay(
                         .clickable(onClick = onToggleMute),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = if (isMuted) {
                             Icons.AutoMirrored.Rounded.VolumeOff
                         } else {
@@ -709,7 +709,7 @@ private fun InlineVideoControlsOverlay(
                         .clickable(onClick = onFullscreen),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.Fullscreen,
                         contentDescription = stringResource(R.string.rich_video_fullscreen),
                         modifier = Modifier.size(18.dp),
@@ -820,9 +820,9 @@ private fun EtaVideoFullscreenDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = errorMessage ?: stringResource(R.string.rich_video_load_failed),
-                        style = MiuixTheme.textStyles.body2,
+                        style = EtaTheme.textStyles.body2,
                         color = Color.White,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -874,16 +874,16 @@ private fun EtaVideoFullscreenDialog(
                                 .clickable(onClick = dismissWithSync),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
+                            EtaIcon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.action_close),
                                 modifier = Modifier.size(20.dp),
                                 tint = Color.White,
                             )
                         }
-                        Text(
+                        EtaText(
                             text = spec.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.rich_video_play),
-                            style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
+                            style = EtaTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -897,7 +897,7 @@ private fun EtaVideoFullscreenDialog(
                                 .clickable(onClick = onOpenExternal),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
+                            EtaIcon(
                                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                                 contentDescription = stringResource(R.string.rich_video_open_external),
                                 modifier = Modifier.size(18.dp),
@@ -920,7 +920,7 @@ private fun EtaVideoFullscreenDialog(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
+                            EtaIcon(
                                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = stringResource(
                                     if (isPlaying) R.string.rich_video_pause else R.string.rich_video_play,
@@ -959,15 +959,15 @@ private fun EtaVideoFullscreenDialog(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
+                            EtaText(
                                 text = "${formatVideoDuration(positionMs)} / ${formatVideoDuration(durationMs)}",
-                                style = MiuixTheme.textStyles.footnote1,
+                                style = EtaTheme.textStyles.footnote1,
                                 color = Color.White.copy(alpha = 0.92f),
                                 modifier = Modifier.weight(1f),
                             )
-                            Text(
+                            EtaText(
                                 text = "${speed}x",
-                                style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
+                                style = EtaTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
                                 color = Color.White,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
@@ -990,7 +990,7 @@ private fun EtaVideoFullscreenDialog(
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
+                                EtaIcon(
                                     imageVector = if (isMuted) {
                                         Icons.AutoMirrored.Rounded.VolumeOff
                                     } else {
@@ -1012,7 +1012,7 @@ private fun EtaVideoFullscreenDialog(
                                     .clickable(onClick = dismissWithSync),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
+                                EtaIcon(
                                     imageVector = Icons.Rounded.FullscreenExit,
                                     contentDescription = stringResource(R.string.action_close),
                                     modifier = Modifier.size(18.dp),
@@ -1043,15 +1043,15 @@ private fun VideoPillAction(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Icon(
+        EtaIcon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(15.dp),
             tint = Color.White,
         )
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
+            style = EtaTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
             color = Color.White,
         )
     }

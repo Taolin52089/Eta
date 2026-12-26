@@ -18,13 +18,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.device.LocalNetworkPermission
-import io.github.qilaiwing.eta.ui.components.DialogActions
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.model.LOCAL_NETWORK_PERMISSION_ITEM_ID
 import io.github.qilaiwing.eta.ui.model.PermissionGroupUi
 import io.github.qilaiwing.eta.ui.model.PermissionHealthItemUi
 import io.github.qilaiwing.eta.ui.model.PermissionStatusUi
-import top.yukonga.miuix.kmp.glass.GlassDialog
 
 internal fun localNetworkPermissionHealthItem(context: Context): PermissionHealthItemUi? {
     val access = LocalNetworkPermission.accessState(context)
@@ -54,19 +52,15 @@ internal fun rememberLocalNetworkPermissionRequest(onResult: () -> Unit): () -> 
         showSettingsGuide = false
         openLocalNetworkPermissionSettings(context)
     }
-    GlassDialog(
-        show = showSettingsGuide,
-        backdrop = currentGlassOverlayBackdrop(),
+    EtaConfirmDialog(
+        visible = showSettingsGuide,
         title = stringResource(R.string.permission_local_network_title),
-        summary = stringResource(R.string.permission_local_network_denied),
+        message = stringResource(R.string.permission_local_network_denied),
+        confirmText = stringResource(R.string.state_ui_go_to_settings_1f2998),
+        cancelText = stringResource(R.string.action_cancel),
         onDismissRequest = { showSettingsGuide = false },
-    ) {
-        DialogActions(
-            confirmText = stringResource(R.string.state_ui_go_to_settings_1f2998),
-            onCancel = { showSettingsGuide = false },
-            onConfirm = onConfirmSettings,
-        )
-    }
+        onConfirm = onConfirmSettings,
+    )
     return {
         when (LocalNetworkPermission.accessState(context)) {
             LocalNetworkPermission.AccessState.NOT_REQUIRED -> onResult()

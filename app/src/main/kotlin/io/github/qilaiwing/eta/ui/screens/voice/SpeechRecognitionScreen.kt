@@ -1,7 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.voice
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,8 +10,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.voice.audio.validateSpeechSettings
 import io.github.qilaiwing.eta.data.model.AsrProvider
@@ -21,15 +24,14 @@ import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.components.SpeechLifecycle
 import io.github.qilaiwing.eta.ui.components.StatusError
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.rememberSpeechPermission
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) {
@@ -60,7 +62,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
         }
         item(key = "recognition_enabled") {
             SpeechGroupCard {
-                SwitchPreference(
+                EtaSwitchItem(
                     title = stringResource(R.string.speech_recognition_enabled),
                     checked = settings.recognitionEnabled,
                     onCheckedChange = { store.edit(settings.copy(recognitionEnabled = it)) },
@@ -71,11 +73,10 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
             item(key = "service") {
                 Column {
                     SpeechGroupCard(title = stringResource(R.string.speech_group_service)) {
-                        GlassDropdownPreference(
+                        EtaDropdownPreference(
                             title = stringResource(R.string.speech_service_and_model),
-                            items = asrLabels,
+                            items = asrLabels.map { label -> EtaDropdownItem(text = label) },
                             selectedIndex = settings.asr.ordinal,
-                            backdrop = currentGlassOverlayBackdrop(),
                             onSelectedIndexChange = { index ->
                                 AsrProvider.entries.getOrNull(index)?.let { store.edit(settings.copy(asr = it)) }
                             },
@@ -122,7 +123,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
             if (capabilities.requiresOss) {
                 item(key = "oss") {
                     SpeechGroupCard {
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.speech_oss_title),
                             summary = settings.oss.bucket.ifBlank { stringResource(R.string.speech_oss_configure) },
                             onClick = onOpenOss,
@@ -169,17 +170,16 @@ private fun SpeechResultSection(store: SpeechSettingsStore, streaming: Boolean) 
     Column {
         SpeechGroupCard(title = stringResource(R.string.speech_group_result)) {
             if (streaming) {
-                GlassDropdownPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.speech_auto_send_title),
-                    items = optionLabels,
+                    items = optionLabels.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = selectedOptionIndex,
-                    backdrop = currentGlassOverlayBackdrop(),
                     onSelectedIndexChange = { index ->
                         options.getOrNull(index)?.let { store.edit(settings.copy(autoSendSilenceMs = it)) }
                     },
                 )
             }
-            SwitchPreference(
+            EtaSwitchItem(
                 title = stringResource(R.string.speech_refine_title),
                 summary = stringResource(R.string.speech_refine_summary),
                 checked = settings.refineTranscript,
@@ -200,25 +200,30 @@ private fun SpeechRecognitionTestSection(store: SpeechSettingsStore) {
 
     Column {
         SpeechGroupCard(title = stringResource(R.string.speech_test_recognition)) {
-            BasicComponent(
-                title = title,
-                summary = summary,
-                summaryColor = BasicComponentDefaults.summaryColor(
-                    color = if (state.error != null) StatusError else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                ),
-                enabled = !store.saving,
-                onClick = { if (state.active) store.recognition.finish() else request() },
-                endActions = if (state.active) {
+            val colors = EtaTheme.colors
+            Item(
+                modifier = Modifier.fillMaxWidth(),
+                title = { EtaItemTitle(text = title) },
+                summary = summary?.let { text ->
                     {
-                        TextButton(
-                            text = stringResource(R.string.action_cancel),
-                            onClick = { store.recognition.cancel() },
-                            minWidth = 0.dp,
-                            minHeight = 32.dp,
-                            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        Text(
+                            text = text,
+                            kind = CouiTextKind.ItemSummary,
+                            color = if (state.error != null) StatusError else colors.onSurfaceVariantSummary,
                         )
                     }
-                } else null,
+                },
+                trailing = {
+                    if (state.active) {
+                        EtaTextButton(
+                            text = stringResource(R.string.action_cancel),
+                            onClick = { store.recognition.cancel() },
+                        )
+                    }
+                },
+                enabled = !store.saving,
+                onClick = { if (state.active) store.recognition.finish() else request() },
+                dark = CouiTheme.isDark,
             )
         }
         SpeechNote(stringResource(R.string.speech_test_note))

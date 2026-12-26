@@ -47,7 +47,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
@@ -429,7 +428,6 @@ class EtaVoicePanelTouchTest {
             view.setContent {
                 AgentAppTheme(appearance) {
                     CompositionLocalProvider(
-                        LocalSquircleEnabled provides false,
                         LocalSoftwareKeyboardController provides keyboard,
                     ) {
                         EtaVoicePanel(

@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.voice.ui
+﻿package io.github.qilaiwing.eta.agent.voice.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 internal enum class EtaSpeechPhase { IDLE, STARTING, LISTENING, RECOGNIZING }
 
@@ -120,7 +120,7 @@ internal fun EtaSpeechFeedback(
                         .clip(CircleShape)
                         .background(dotColor),
                 )
-                Text(
+                EtaText(
                     text = message.orEmpty(),
                     color = colors.inputPrimary,
                     fontSize = 13.sp,
@@ -145,7 +145,7 @@ internal fun EtaSpeechFeedback(
                             .padding(horizontal = 11.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.speech_open_settings),
                             color = actionTint,
                             fontSize = 12.sp,

@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.voice.ui
+﻿package io.github.qilaiwing.eta.agent.voice.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -86,10 +86,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 internal enum class EtaVoicePhase {
     READY,
@@ -452,9 +451,9 @@ private fun BoxScope.AssistantPanel(
         heightAnim.animateTo(
             targetValue = targetHeightPx,
             animationSpec = if (autoExpandSuppressed) {
-                folmeSpring(damping = 1f, response = 0.36f)
+                etaVoiceSpring(damping = 1f, response = 0.36f)
             } else {
-                folmeSpring(damping = 1f, response = 0.44f)
+                etaVoiceSpring(damping = 1f, response = 0.44f)
             },
         ) {
             if (!isDragging) sheetHeightPx = value
@@ -464,7 +463,7 @@ private fun BoxScope.AssistantPanel(
         if (isDragging) return@LaunchedEffect
         if (abs(rubberYPx) > 0.5f) {
             rubberAnim.snapTo(rubberYPx)
-            rubberAnim.animateTo(0f, folmeSpring(damping = 0.94f, response = 0.30f)) {
+            rubberAnim.animateTo(0f, etaVoiceSpring(damping = 0.94f, response = 0.30f)) {
                 if (!isDragging) rubberYPx = value
             }
         } else {
@@ -874,7 +873,7 @@ private fun DragHandle(
     // 把手是接管的唯一入口：拉到阈值时变宽并染成主色，配合微文案与触觉反馈提示松手进入本体。
     val handleWidth by animateDpAsState(
         targetValue = if (handoffReady) 52.dp else 36.dp,
-        animationSpec = folmeSpring(damping = 0.88f, response = 0.26f),
+        animationSpec = etaVoiceSpring(damping = 0.88f, response = 0.26f),
         label = "assistant_handle_width",
     )
     val handleColor by animateColorAsState(
@@ -903,7 +902,7 @@ private fun DragHandle(
                 .background(handleColor),
         )
         if (hintAlpha > 0.01f) {
-            Text(
+            EtaText(
                 text = stringResource(
                     if (handoffReady) R.string.voice_handoff_release else R.string.voice_handoff_pull,
                 ),
@@ -957,3 +956,10 @@ private fun assistantBaseHeightPx(
     // 回复增量只改变列表内容，不重新估算浮窗高度，避免与跟底滚动互相追赶。
     return (304f * density).coerceAtMost(maxHeightPx)
 }
+
+/** 将 folmeSpring(damping, response) 参数换算为标准 Compose spring：ω = 2π / response，k = ω²。 */
+private fun <T> etaVoiceSpring(damping: Float, response: Float): androidx.compose.animation.core.SpringSpec<T> =
+    androidx.compose.animation.core.spring(
+        dampingRatio = damping,
+        stiffness = ((2.0 * kotlin.math.PI / response).toFloat()).let { it * it },
+    )

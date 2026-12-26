@@ -53,40 +53,37 @@ import io.github.qilaiwing.eta.data.model.McpDiscoveryTruncation
 import io.github.qilaiwing.eta.data.model.McpOAuthCredential
 import io.github.qilaiwing.eta.data.model.McpToolDefinition
 import io.github.qilaiwing.eta.data.repository.McpServerRepository
-import io.github.qilaiwing.eta.ui.components.DialogActions
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.FooterHint
-import io.github.qilaiwing.eta.ui.components.GlassSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaSwitch
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SecretVisibilityToggleButton
 import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.glassOverlayTextFieldColors
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
 import io.github.qilaiwing.eta.ui.markdown.StaticMarkdown
 import io.github.qilaiwing.eta.ui.screens.tools.GroupBatchTogglePill
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.CollapseList
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun McpServerDetailScreen(
@@ -402,27 +399,32 @@ internal fun McpServerDetailScreen(
         onBack = onBack,
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Refresh,
+                icon = EtaIcons.Refresh,
                 contentDescription = stringResource(R.string.mcp_refresh_tools),
                 enabled = server != null && !working && !authorizing,
                 onClick = onRefresh,
             )
         },
         overlay = {
-            val overlayBackdrop = currentGlassOverlayBackdrop()
-            GlassDialog(
-                show = showToken,
-                backdrop = overlayBackdrop,
+            EtaDialog(
+                visible = showToken,
                 title = stringResource(R.string.mcp_update_token),
-                summary = stringResource(R.string.mcp_update_token_summary),
+                message = stringResource(R.string.mcp_update_token_summary),
                 onDismissRequest = { showToken = false },
+                dismissAction = CouiDialogAction(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { showToken = false },
+                ),
+                confirmAction = CouiDialogAction(
+                    text = stringResource(R.string.action_save),
+                    onClick = saveToken,
+                ),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     var bearerVisible by remember(showToken) { mutableStateOf(false) }
                     SecureTextField(
                         state = tokenState,
                         label = stringResource(R.string.mcp_bearer_token),
-                        colors = glassOverlayTextFieldColors(),
                         visible = bearerVisible,
                         trailingIcon = {
                             SecretVisibilityToggleButton(
@@ -432,17 +434,11 @@ internal fun McpServerDetailScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    DialogActions(
-                        confirmText = stringResource(R.string.action_save),
-                        onCancel = { showToken = false },
-                        onConfirm = saveToken,
-                    )
                 }
             }
 
             McpOAuthOptionsDialog(
                 show = showOAuthOptions,
-                backdrop = overlayBackdrop,
                 clientIdState = oauthClientIdState,
                 clientSecretState = oauthClientSecretState,
                 scopeState = oauthScopeState,
@@ -450,30 +446,26 @@ internal fun McpServerDetailScreen(
                 onSave = saveOAuthOptions,
             )
 
-            GlassDialog(
-                show = showDelete,
-                backdrop = overlayBackdrop,
+            EtaConfirmDialog(
+                visible = showDelete,
                 title = stringResource(R.string.mcp_delete_server),
-                summary = stringResource(R.string.mcp_delete_confirm, server?.name.orEmpty()),
-                onDismissRequest = { showDelete = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.ui_delete_3755f5),
-                    destructive = true,
-                    onCancel = { showDelete = false },
-                    onConfirm = {
-                        val oldOAuth = oauthCredential
-                        cancelOAuth()
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                McpServerRepository.delete(serverId)
-                                McpOAuthManager.revokeBestEffort(oldOAuth)
-                            }
-                            onBack()
+                message = stringResource(R.string.mcp_delete_confirm, server?.name.orEmpty()),
+                confirmText = stringResource(R.string.ui_delete_3755f5),
+                cancelText = stringResource(R.string.action_cancel),
+                destructive = true,
+                onConfirm = {
+                    val oldOAuth = oauthCredential
+                    cancelOAuth()
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            McpServerRepository.delete(serverId)
+                            McpOAuthManager.revokeBestEffort(oldOAuth)
                         }
-                    },
-                )
-            }
+                        onBack()
+                    }
+                },
+                onDismissRequest = { showDelete = false },
+            )
         },
     ) {
         if (server == null) {
@@ -489,24 +481,19 @@ internal fun McpServerDetailScreen(
                 McpAuthorizationType.OAUTH,
             )
             val authLabels = listOf(
-                DropdownItem(text = stringResource(R.string.mcp_auth_mode_none)),
-                DropdownItem(text = stringResource(R.string.mcp_auth_mode_bearer)),
-                DropdownItem(text = stringResource(R.string.mcp_auth_mode_oauth)),
+                EtaDropdownItem(text = stringResource(R.string.mcp_auth_mode_none)),
+                EtaDropdownItem(text = stringResource(R.string.mcp_auth_mode_bearer)),
+                EtaDropdownItem(text = stringResource(R.string.mcp_auth_mode_oauth)),
             )
             val selectedAuthIndex = authModes.indexOf(server.authorizationType).coerceAtLeast(0)
-            SmallTitle(stringResource(R.string.mcp_server_settings))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.mcp_server_settings)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.mcp_enable_server),
                     summary = server.url,
                     checked = optimisticServerEnabled,
                     onCheckedChange = onToggleServerEnabled,
                 )
-                GlassSpinnerPreference(
+                EtaSpinnerPreference(
                     title = stringResource(R.string.mcp_auth_method),
                     items = authLabels,
                     selectedIndex = selectedAuthIndex,
@@ -517,7 +504,7 @@ internal fun McpServerDetailScreen(
                 )
                 when (server.authorizationType) {
                     McpAuthorizationType.BEARER -> {
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.mcp_update_token),
                             summary = stringResource(R.string.mcp_token_configured),
                             onClick = { showToken = true },
@@ -539,7 +526,7 @@ internal fun McpServerDetailScreen(
                             },
                             onCancel = cancelOAuth,
                         )
-                        ArrowPreference(
+                        EtaNavItem(
                             title = stringResource(R.string.mcp_oauth_advanced_options),
                             summary = oauthCredential?.customClientId?.takeIf(String::isNotBlank)
                                 ?: stringResource(R.string.mcp_oauth_advanced_summary),
@@ -564,16 +551,18 @@ internal fun McpServerDetailScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 20.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    SmallTitle(
-                        stringResource(
+                    EtaText(
+                        text = stringResource(
                             R.string.ui_misc_mcp_tools_enabled_header,
                             stringResource(R.string.mcp_tools_count, server.tools.size),
                             enabledCount,
                         ),
+                        style = EtaTheme.textStyles.subtitle,
+                        color = EtaTheme.colors.onSurface,
                     )
                 }
                 if (server.tools.isNotEmpty()) {
@@ -596,15 +585,23 @@ internal fun McpServerDetailScreen(
 
         server.toolsTruncationReason?.let { reason ->
             item(key = "tools-truncated") {
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    BasicComponent(
-                        title = stringResource(R.string.mcp_tools_truncated_title, server.tools.size),
-                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
-                        summary = stringResource(reason.summaryRes()),
+                EtaSettingsGroup {
+                    Item(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = {
+                            EtaItemTitle(
+                                text = stringResource(R.string.mcp_tools_truncated_title, server.tools.size),
+                                color = EtaTheme.colors.error,
+                            )
+                        },
+                        summary = {
+                            Text(
+                                text = stringResource(reason.summaryRes()),
+                                kind = CouiTextKind.ItemSummary,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
+                            )
+                        },
+                        dark = CouiTheme.isDark,
                     )
                 }
             }
@@ -612,15 +609,11 @@ internal fun McpServerDetailScreen(
 
         if (server.tools.isEmpty()) {
             item(key = "tools-empty") {
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
+                EtaSettingsGroup {
                     ListEmptyState(
                         title = stringResource(R.string.mcp_no_tools),
                         summary = stringResource(R.string.mcp_refresh_tools_hint),
-                        icon = MiuixIcons.Symbol.Refresh,
+                        imageVector = EtaIcons.Refresh,
                     )
                 }
             }
@@ -643,16 +636,24 @@ internal fun McpServerDetailScreen(
         }
 
         item(key = "delete") {
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(top = 4.dp, bottom = 12.dp),
-            ) {
-                BasicComponent(
-                    title = stringResource(R.string.mcp_delete_server),
-                    titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
-                    summary = stringResource(R.string.mcp_delete_server_summary),
+            EtaSettingsGroup(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                Item(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = {
+                        EtaItemTitle(
+                            text = stringResource(R.string.mcp_delete_server),
+                            color = EtaTheme.colors.error,
+                        )
+                    },
+                    summary = {
+                        Text(
+                            text = stringResource(R.string.mcp_delete_server_summary),
+                            kind = CouiTextKind.ItemSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
+                        )
+                    },
                     onClick = { showDelete = true },
+                    dark = CouiTheme.isDark,
                 )
             }
         }
@@ -710,19 +711,19 @@ private fun McpToolSwitchRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EtaText(
                     text = displayTitle,
-                    fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                    fontSize = EtaTheme.textStyles.headline1.fontSize,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onBackground,
+                    color = EtaTheme.colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (showRawName) {
-                    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    Text(
+                    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
+                    EtaText(
                         text = tool.name,
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = summaryColor.copy(alpha = summaryColor.alpha * 0.8f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -730,7 +731,7 @@ private fun McpToolSwitchRow(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Switch(
+            EtaSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
             )
@@ -739,10 +740,10 @@ private fun McpToolSwitchRow(
         Spacer(Modifier.height(4.dp))
 
         if (!expanded) {
-            Text(
+            EtaText(
                 text = collapsedPreview,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.body2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { result ->
@@ -769,7 +770,7 @@ private fun McpToolSwitchRow(
                     .fillMaxWidth()
                     .padding(top = 4.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.04f))
+                    .background(EtaTheme.colors.onSurface.copy(alpha = 0.04f))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 StaticMarkdown(
@@ -789,23 +790,21 @@ private fun McpToolSwitchRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
+                EtaText(
                     text = stringResource(
                         if (expanded) R.string.ui_misc_collapse_description else R.string.ui_misc_expand_description,
                     ),
-                    style = MiuixTheme.textStyles.footnote1.copy(
+                    style = EtaTheme.textStyles.footnote1.copy(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     ),
-                    color = MiuixTheme.colorScheme.primary,
+                    color = EtaTheme.colors.primary,
                 )
-                Icon(
-                    painter = rememberSymbolPainter(
-                        if (expanded) MiuixIcons.Symbol.CollapseList else MiuixIcons.Symbol.ExpandList,
-                    ),
+                EtaIcon(
+                    imageVector = if (expanded) EtaIcons.CollapseList else EtaIcons.ExpandList,
                     contentDescription = null,
                     modifier = Modifier.size(15.dp),
-                    tint = MiuixTheme.colorScheme.primary,
+                    tint = EtaTheme.colors.primary,
                 )
             }
         }
@@ -835,3 +834,4 @@ private fun McpDiscoveryTruncation.summaryRes(): Int = when (this) {
     McpDiscoveryTruncation.SIZE_LIMIT -> R.string.mcp_tools_truncated_size_limit
     McpDiscoveryTruncation.CURSOR_LOOP -> R.string.mcp_tools_truncated_cursor_loop
 }
+

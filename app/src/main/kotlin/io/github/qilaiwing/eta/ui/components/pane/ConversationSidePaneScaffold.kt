@@ -50,15 +50,12 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.app.LocalHorizontalCutoutSides
 import io.github.qilaiwing.eta.ui.app.LocalPlatformDensity
-import io.github.qilaiwing.eta.ui.app.LocalTopLayer
-import io.github.qilaiwing.eta.ui.components.TopLayerHost
-import io.github.qilaiwing.eta.ui.components.TopLayerState
 import io.github.qilaiwing.eta.ui.layout.DockedConversationPaneMinWidth
 import io.github.qilaiwing.eta.ui.model.ConversationPaneUiState
 import io.github.qilaiwing.eta.ui.model.ConversationSummaryUi
 import java.util.TimeZone
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 private object ConversationPaneMetrics {
     val PaneMaxWidth = 340.dp
@@ -111,13 +108,9 @@ fun ConversationSidePaneScaffold(
     // 直接观察当前场景生命周期状态本身，需在进入 CREATED/STOPPED 时仍能收到变更，故不使用 collectAsStateWithLifecycle。
     val sceneLifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val navigationEventState = rememberNavigationEventState(NavigationEventInfo.None)
-    val existingTopLayer = LocalTopLayer.current
-    val fallbackTopLayer = if (existingTopLayer == null) remember { TopLayerState() } else null
-    val activeTopLayer = existingTopLayer ?: fallbackTopLayer!!
     val parentHorizontalCutoutSides = LocalHorizontalCutoutSides.current
 
-    CompositionLocalProvider(LocalTopLayer provides activeTopLayer) {
-        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
             val density = LocalDensity.current
             val platformDensity = LocalPlatformDensity.current ?: density
             val isDocked = with(platformDensity) { constraints.maxWidth.toDp() } >= DockedConversationPaneMinWidth
@@ -200,8 +193,8 @@ fun ConversationSidePaneScaffold(
                 onBackCompleted = closePane,
             )
 
-            val dividerBaseColor = MiuixTheme.colorScheme.dividerLine
-            val chatCanvasColor = MiuixTheme.colorScheme.surface
+            val dividerBaseColor = EtaTheme.colors.dividerLine
+            val chatCanvasColor = EtaTheme.colors.surface
             val isDark = chatCanvasColor.luminance() < 0.5f
             val contentHorizontalCutoutSides = if (isDockedRevealed) {
                 WindowInsetsSides.End
@@ -351,9 +344,5 @@ fun ConversationSidePaneScaffold(
                     }
                 }
             }
-            if (fallbackTopLayer != null) {
-                TopLayerHost(fallbackTopLayer)
-            }
-        }
     }
 }

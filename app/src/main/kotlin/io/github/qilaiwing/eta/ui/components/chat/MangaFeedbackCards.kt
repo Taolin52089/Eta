@@ -35,11 +35,11 @@ import io.github.qilaiwing.eta.agent.manga.MangaFavoriteActionPayload
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaErrorCard(
@@ -47,17 +47,17 @@ internal fun MangaErrorCard(
     maxCardWidth: androidx.compose.ui.unit.Dp,
     onOpenSettings: () -> Unit,
 ) {
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val accent = MiuixTheme.colorScheme.primary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
+    val accent = EtaTheme.colors.primary
 
     Column(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, StatusError.copy(alpha = 0.28f), 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, StatusError.copy(alpha = 0.28f), 18.dp)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -65,20 +65,20 @@ internal fun MangaErrorCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,
                 tint = StatusError,
                 modifier = Modifier.size(18.dp),
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.manga_card_error_title),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = onSurface,
             )
         }
-        Text(
+        EtaText(
             text = detail,
             fontSize = 12.sp,
             color = summaryColor,
@@ -92,13 +92,13 @@ internal fun MangaErrorCard(
                 .clickable(onClick = onOpenSettings)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(15.dp),
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.manga_card_open_settings),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -114,17 +114,17 @@ internal fun MangaLoginRequiredCard(
     maxCardWidth: androidx.compose.ui.unit.Dp,
     onGoLogin: () -> Unit,
 ) {
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val accent = MiuixTheme.colorScheme.primary
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val accent = EtaTheme.colors.primary
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     Column(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, StatusWarning.copy(alpha = 0.35f), 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, StatusWarning.copy(alpha = 0.35f), 18.dp)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -132,20 +132,20 @@ internal fun MangaLoginRequiredCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Lock,
                 contentDescription = null,
                 tint = StatusWarning,
                 modifier = Modifier.size(18.dp),
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.manga_card_login_required_title),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = onSurface,
             )
         }
-        Text(
+        EtaText(
             text = detail,
             fontSize = 12.sp,
             color = summaryColor,
@@ -160,13 +160,13 @@ internal fun MangaLoginRequiredCard(
                 .clickable(onClick = onGoLogin)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.AutoMirrored.Rounded.Login,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(15.dp),
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.manga_card_go_login),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -181,11 +181,11 @@ internal fun MangaFavoriteResultCard(
     favoriteAction: MangaFavoriteActionPayload,
     maxCardWidth: androidx.compose.ui.unit.Dp,
 ) {
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val accent = MiuixTheme.colorScheme.primary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val outline = EtaTheme.colors.outline.copy(alpha = 0.24f)
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
+    val accent = EtaTheme.colors.primary
 
     val titleText = when (favoriteAction.action) {
         "create" -> stringResource(R.string.manga_card_folder_created_title)
@@ -212,8 +212,8 @@ internal fun MangaFavoriteResultCard(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, outline, 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, outline, 18.dp)
             .padding(14.dp),
     ) {
         Box(
@@ -223,7 +223,7 @@ internal fun MangaFavoriteResultCard(
                 .clip(CircleShape)
                 .background(accent.copy(alpha = 0.14f)),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = if (favoriteAction.action == "create" || favoriteAction.action == "move") {
                     Icons.Rounded.Folder
                 } else {
@@ -238,14 +238,14 @@ internal fun MangaFavoriteResultCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
+            EtaText(
                 text = titleText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = onSurface,
             )
             if (subText.isNotBlank()) {
-                Text(
+                EtaText(
                     text = subText,
                     fontSize = 12.sp,
                     color = summaryColor,
@@ -262,10 +262,10 @@ internal fun MangaCheckinCard(
     checkin: MangaCheckinPayload,
     maxCardWidth: androidx.compose.ui.unit.Dp,
 ) {
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val badgeColor = if (checkin.alreadyCheckedIn) MiuixTheme.colorScheme.primary else StatusSuccess
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
+    val badgeColor = if (checkin.alreadyCheckedIn) EtaTheme.colors.primary else StatusSuccess
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -273,8 +273,8 @@ internal fun MangaCheckinCard(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, badgeColor.copy(alpha = 0.30f), 18.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, badgeColor.copy(alpha = 0.30f), 18.dp)
             .padding(14.dp),
     ) {
         Box(
@@ -284,7 +284,7 @@ internal fun MangaCheckinCard(
                 .clip(CircleShape)
                 .background(badgeColor.copy(alpha = 0.14f)),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.EventAvailable,
                 contentDescription = null,
                 tint = badgeColor,
@@ -295,7 +295,7 @@ internal fun MangaCheckinCard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
+            EtaText(
                 text = stringResource(
                     if (checkin.alreadyCheckedIn) {
                         R.string.manga_card_checkin_already_title
@@ -308,7 +308,7 @@ internal fun MangaCheckinCard(
                 color = onSurface,
             )
             if (checkin.message.isNotBlank()) {
-                Text(
+                EtaText(
                     text = checkin.message,
                     fontSize = 12.sp,
                     color = summaryColor,

@@ -5,18 +5,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 fun FooterHint(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.body2,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)

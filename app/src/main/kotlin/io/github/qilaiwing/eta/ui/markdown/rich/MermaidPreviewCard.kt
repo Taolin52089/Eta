@@ -47,12 +47,12 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 聊天流内的 Mermaid 卡片：
@@ -102,8 +102,8 @@ internal fun MermaidPreviewCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .squircleSurface(color = style.codeBackground, cornerRadius = 14.dp)
-            .squircleBorder(width = 0.5.dp, color = style.subtleBorderColor, cornerRadius = 14.dp),
+            .etaSurface(color = style.codeBackground, cornerRadius = 14.dp)
+            .etaBorder(width = 0.5.dp, color = style.subtleBorderColor, cornerRadius = 14.dp),
     ) {
         Row(
             modifier = Modifier
@@ -113,16 +113,16 @@ internal fun MermaidPreviewCard(
                 .padding(start = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.AccountTree,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = EtaTheme.colors.primary,
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
+            EtaText(
                 text = cardTitle,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -131,9 +131,9 @@ internal fun MermaidPreviewCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Text(
+            EtaText(
                 text = "MERMAID",
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontFamily = EtaMonospace,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
@@ -141,12 +141,12 @@ internal fun MermaidPreviewCard(
                 color = style.secondaryColor,
                 modifier = Modifier.padding(end = 4.dp),
             )
-            IconButton(
+            EtaIconButton(
                 onClick = { showSource = !showSource },
                 minWidth = 32.dp,
                 minHeight = 32.dp,
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (showSource) Icons.Rounded.Schema else Icons.Rounded.Code,
                     contentDescription = stringResource(
                         if (showSource) R.string.rich_mermaid_view_diagram else R.string.rich_mermaid_view_source,
@@ -155,7 +155,7 @@ internal fun MermaidPreviewCard(
                     tint = style.secondaryColor,
                 )
             }
-            IconButton(
+            EtaIconButton(
                 onClick = {
                     @Suppress("DEPRECATION")
                     clipboard.setText(AnnotatedString(spec.code))
@@ -164,24 +164,24 @@ internal fun MermaidPreviewCard(
                 minWidth = 32.dp,
                 minHeight = 32.dp,
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                     contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.copy_code),
                     modifier = Modifier.size(14.dp),
-                    tint = if (copied) MiuixTheme.colorScheme.primary else style.secondaryColor,
+                    tint = if (copied) EtaTheme.colors.primary else style.secondaryColor,
                 )
             }
             if (canRender) {
-                IconButton(
+                EtaIconButton(
                     onClick = { showFullscreen = true },
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.OpenInFull,
                         contentDescription = stringResource(R.string.rich_mermaid_open_fullscreen),
                         modifier = Modifier.size(14.dp),
-                        tint = MiuixTheme.colorScheme.primary,
+                        tint = EtaTheme.colors.primary,
                     )
                 }
             }
@@ -215,9 +215,9 @@ internal fun MermaidPreviewCard(
                 // AndroidView 会绘制在 Compose 兄弟节点之上，因此状态文案与全屏按钮都放在 WebView 外。
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (renderState is MermaidInlineRenderState.Rendering) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.rich_mermaid_rendering),
-                            style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.5.sp),
+                            style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.5.sp),
                             color = style.secondaryColor,
                             modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 2.dp),
                         )
@@ -242,9 +242,9 @@ internal fun MermaidPreviewCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.rich_mermaid_summary, kindLabel, spec.nodeCountHint),
-                                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+                                style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
                                 color = style.secondaryColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -254,10 +254,10 @@ internal fun MermaidPreviewCard(
                             Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(MiuixTheme.colorScheme.primary.copy(alpha = if (style.isDark) 0.16f else 0.10f))
+                                    .background(EtaTheme.colors.primary.copy(alpha = if (style.isDark) 0.16f else 0.10f))
                                     .border(
                                         width = 0.5.dp,
-                                        color = MiuixTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                        color = EtaTheme.colors.primary.copy(alpha = 0.28f),
                                         shape = CircleShape,
                                     )
                                     .clickable { showFullscreen = true }
@@ -265,19 +265,19 @@ internal fun MermaidPreviewCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Icon(
+                                EtaIcon(
                                     imageVector = Icons.Rounded.OpenInFull,
                                     contentDescription = null,
                                     modifier = Modifier.size(12.dp),
-                                    tint = MiuixTheme.colorScheme.primary,
+                                    tint = EtaTheme.colors.primary,
                                 )
-                                Text(
+                                EtaText(
                                     text = stringResource(R.string.rich_mermaid_open_fullscreen),
-                                    style = MiuixTheme.textStyles.footnote2.copy(
+                                    style = EtaTheme.textStyles.footnote2.copy(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Medium,
                                     ),
-                                    color = MiuixTheme.colorScheme.primary,
+                                    color = EtaTheme.colors.primary,
                                 )
                             }
                         }
@@ -313,7 +313,7 @@ private fun MermaidSourceBody(
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 14.dp, vertical = 11.dp),
     ) {
-        Text(
+        EtaText(
             text = highlighted,
             style = style.code,
             softWrap = false,
@@ -341,13 +341,13 @@ private fun MermaidSummaryBody(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
+        EtaText(
             text = if (isStreamingOpen) {
                 stringResource(R.string.rich_mermaid_streaming)
             } else {
                 stringResource(R.string.rich_mermaid_summary, kindLabel, spec.nodeCountHint)
             },
-            style = MiuixTheme.textStyles.footnote1.copy(fontSize = 12.5.sp),
+            style = EtaTheme.textStyles.footnote1.copy(fontSize = 12.5.sp),
             color = style.secondaryColor,
         )
         if (previewRows.isNotEmpty()) {
@@ -360,7 +360,7 @@ private fun MermaidSummaryBody(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 previewRows.forEach { line ->
-                    Text(
+                    EtaText(
                         text = line,
                         style = style.code.copy(fontSize = 11.5.sp, lineHeight = 17.sp),
                         color = style.secondaryColor,
@@ -390,15 +390,15 @@ private fun MermaidFailedBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Warning,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
-                tint = MiuixTheme.colorScheme.error,
+                tint = EtaTheme.colors.error,
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.rich_mermaid_render_failed),
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
@@ -407,7 +407,7 @@ private fun MermaidFailedBody(
         }
         val safeDetail = detail.trim()
         if (safeDetail.isNotEmpty()) {
-            Text(
+            EtaText(
                 text = safeDetail,
                 style = style.code.copy(fontSize = 11.5.sp, lineHeight = 17.sp),
                 color = style.secondaryColor,
@@ -418,10 +418,10 @@ private fun MermaidFailedBody(
         Row(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.primary.copy(alpha = if (style.isDark) 0.16f else 0.10f))
+                .background(EtaTheme.colors.primary.copy(alpha = if (style.isDark) 0.16f else 0.10f))
                 .border(
                     width = 0.5.dp,
-                    color = MiuixTheme.colorScheme.primary.copy(alpha = 0.28f),
+                    color = EtaTheme.colors.primary.copy(alpha = 0.28f),
                     shape = CircleShape,
                 )
                 .clickable(onClick = onViewSource)
@@ -429,19 +429,19 @@ private fun MermaidFailedBody(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Code,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = EtaTheme.colors.primary,
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.rich_mermaid_view_source),
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MiuixTheme.colorScheme.primary,
+                color = EtaTheme.colors.primary,
             )
         }
     }

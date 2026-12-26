@@ -193,14 +193,17 @@ dependencies {
         implementation(libs.androidx.compose.window.size)
         implementation(libs.androidx.core.ktx)
     }
-    implementation(libs.miuix.ui)
-    implementation(libs.miuix.blur)
-    implementation(libs.miuix.glass)
-    implementation(libs.miuix.icons.symbol)
-    implementation(libs.miuix.material)
     implementation(libs.material.icons.extended)
-    implementation(libs.miuix.nav)
-    implementation(libs.miuix.preference)
+    // COUI-Kit 17.0.2（ColorOS 17 原生视觉体系）
+    implementation(libs.coui)
+    implementation(libs.coui.icons)
+    // HCT 动态配色（Apache-2.0），由 EtaPaletteEngine 直接驱动。
+    implementation(libs.material.color.utilities)
+    // 显式声明 Compose 基础依赖，避免依赖传递缺失。
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.navigationevent)
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.lifecycle.runtime.compose)

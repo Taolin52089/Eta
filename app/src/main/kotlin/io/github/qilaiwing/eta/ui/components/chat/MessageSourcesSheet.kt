@@ -1,5 +1,10 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+
+import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -39,20 +44,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.model.MessageSourceUi
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Forward
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 回答底部的轻量参考来源胶囊：正文保持纯净不插入角标，点击呼出毛玻璃抽屉查看完整来源。
@@ -66,27 +62,27 @@ internal fun MessageSourcesPill(
     if (sources.isEmpty()) return
     var showSheet by rememberSaveable(messageId) { mutableStateOf(false) }
     val shape = RoundedCornerShape(percent = 50)
-    val contentTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val contentTint = EtaTheme.colors.onSurfaceVariantSummary
 
     Row(
         modifier = modifier
             .height(28.dp)
             .clip(shape)
-            .background(MiuixTheme.colorScheme.surfaceContainer, shape)
+            .background(EtaTheme.colors.surfaceContainer, shape)
             .clickable { showSheet = true }
             .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.GlobalVpn),
+        EtaIcon(
+            imageVector = EtaIcons.GlobalVpn,
             contentDescription = null,
             modifier = Modifier.size(13.dp),
             tint = contentTint,
         )
-        Text(
+        EtaText(
             text = stringResource(R.string.chat_sources_pill, sources.size),
-            style = MiuixTheme.textStyles.footnote1.copy(
+            style = EtaTheme.textStyles.footnote1.copy(
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
@@ -95,24 +91,22 @@ internal fun MessageSourcesPill(
             color = contentTint,
             maxLines = 1,
         )
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+        EtaIcon(
+            imageVector = EtaIcons.ChevronForward,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
 
-    GlassBottomSheet(
-        show = showSheet,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
+    EtaBottomSheet(
+        visible = showSheet,
         title = stringResource(R.string.chat_sources_sheet_title, sources.size),
         onDismissRequest = { showSheet = false },
-    ) { innerPadding ->
+    ) {
         MessageSourcesSheetContent(
             sources = sources,
-            contentPadding = innerPadding,
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
@@ -138,17 +132,17 @@ private fun MessageSourcesSheetContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
+                .etaSurface(
+                    color = EtaTheme.colors.surfaceContainer,
                     cornerRadius = 16.dp,
                 ),
         ) {
             sources.forEachIndexed { index, source ->
                 if (index > 0) {
-                    HorizontalDivider(
+                    EtaHorizontalDivider(
                         modifier = Modifier.padding(start = 52.dp, end = 16.dp),
                         thickness = 0.5.dp,
-                        color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.55f),
+                        color = EtaTheme.colors.dividerLine.copy(alpha = 0.55f),
                     )
                 }
                 MessageSourceRow(
@@ -184,54 +178,54 @@ private fun MessageSourceRow(
                 .padding(top = 1.dp)
                 .size(24.dp)
                 .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                .background(EtaTheme.colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
+            EtaText(
                 text = index.toString(),
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
                     fontFeatureSettings = "tnum",
                 ),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 1,
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = title,
-                style = MiuixTheme.textStyles.body2.copy(
+                style = EtaTheme.textStyles.body2.copy(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MiuixTheme.colorScheme.onSurface,
+                color = EtaTheme.colors.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
-                Text(
+                EtaText(
                     text = subtitle,
-                    style = MiuixTheme.textStyles.footnote1.copy(
+                    style = EtaTheme.textStyles.footnote1.copy(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                     ),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Forward),
+        EtaIcon(
+            imageVector = EtaIcons.Forward,
             contentDescription = stringResource(R.string.chat_sources_open_desc),
             modifier = Modifier
                 .padding(top = 3.dp)
                 .size(15.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
 }

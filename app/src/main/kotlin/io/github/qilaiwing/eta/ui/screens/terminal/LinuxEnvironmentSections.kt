@@ -1,5 +1,11 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
 
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,15 +20,11 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.LinuxDistribution
 import io.github.qilaiwing.eta.agent.terminal.LinuxExecutionBackend
-import io.github.qilaiwing.eta.ui.components.GlassSpinnerPreference
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun LinuxEnvironmentStatusCard(
@@ -35,49 +37,50 @@ internal fun LinuxEnvironmentStatusCard(
     actionEnabled: Boolean,
     onAction: () -> Unit,
 ) {
-    Card(
+    Column(
         modifier = Modifier
             .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
-        insideMargin = PaddingValues(16.dp),
+            .padding(top = 8.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 16.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        run {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = title, style = MiuixTheme.textStyles.headline1)
-                Text(
+                EtaText(text = title, style = EtaTheme.textStyles.headline1)
+                EtaText(
                     text = mode,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote1,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (busy) InfiniteProgressIndicator(size = 20.dp)
-                Text(
+                if (busy) EtaLoadingIndicator(size = 20.dp)
+                EtaText(
                     text = summary,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.body2,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     modifier = Modifier.weight(1f),
                 )
             }
             message?.let {
-                Text(
+                EtaText(
                     text = it,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote1,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             }
             actionText?.let {
-                TextButton(
+                EtaTextButton(
                     text = it,
                     enabled = actionEnabled,
                     onClick = onAction,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    primary = true,
                 )
             }
         }
@@ -95,15 +98,11 @@ internal fun LinuxEnvironmentConfiguration(
 ) {
     val distributions = LinuxDistribution.entries
     val backends = listOf(LinuxExecutionBackend.PROOT, LinuxExecutionBackend.CHROOT)
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
-        GlassSpinnerPreference(
+    EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
+        EtaSpinnerPreference(
             title = stringResource(R.string.linux_distribution_title),
             items = distributions.map {
-                DropdownItem(
+                EtaDropdownItem(
                     text = it.displayName(),
                     summary = stringResource(
                         when (it) {
@@ -118,10 +117,10 @@ internal fun LinuxEnvironmentConfiguration(
             onSelectedIndexChange = { onDistributionSelected(distributions[it]) },
         )
         if (rootGranted || backend == LinuxExecutionBackend.CHROOT) {
-            GlassSpinnerPreference(
+            EtaSpinnerPreference(
                 title = stringResource(R.string.capability_linux_backend),
                 items = backends.map {
-                    DropdownItem(
+                    EtaDropdownItem(
                         text = it.displayName(),
                         summary = stringResource(
                             when (it) {
@@ -137,13 +136,13 @@ internal fun LinuxEnvironmentConfiguration(
                 onSelectedIndexChange = { onBackendSelected(backends[it]) },
             )
         } else {
-            BasicComponent(
+            EtaInfoItem(
                 title = stringResource(R.string.capability_linux_backend),
-                endActions = {
-                    Text(
+                trailing = {
+                    EtaText(
                         text = backend.displayName(),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        style = EtaTheme.textStyles.body2,
+                        color = EtaTheme.colors.onSurfaceVariantActions,
                     )
                 },
             )
@@ -166,3 +165,4 @@ internal fun LinuxExecutionBackend.displayName(): String = stringResource(
         LinuxExecutionBackend.CHROOT -> R.string.capability_linux_chroot
     },
 )
+

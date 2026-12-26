@@ -1,76 +1,124 @@
 package io.github.qilaiwing.eta.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
-import io.github.qilaiwing.eta.ui.app.LocalHorizontalCutoutSides
-import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.theme.LocalCouiTextStyle
+import com.itos.coui.topappbar.CouiTopAppBarDefaults
+import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
+import com.itos.coui.topappbar.LargeTopAppBar
+import com.itos.coui.topappbar.TopAppBar
+import com.itos.coui.topappbar.TopAppBarSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 自适应 OS4 玻璃顶栏：宽屏固定小标题，手机使用可折叠大标题；
- * 支持 `RuntimeShader` 时直接使用 OS4 渐进模糊，否则回落纯色底；传入 [isContentScrolled] 时与列表位置严格同步。
+ * 自适应 COUI 顶栏：宽屏/紧凑模式使用固定小标题 [TopAppBar]，手机使用可折叠大标题 [LargeTopAppBar]；
+ * 背景渐进模糊与渐变遮罩由 COUI 顶栏表面自动消费 Scaffold 正文源。
+ * 带底部扩展内容（例如吸顶分段控件）时复用 [TopAppBarSurface] 提供完整顶栏背景与按钮采样源。
  */
 @Composable
 fun AdaptiveTopAppBar(
     title: String,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
-    progressiveBlur: Boolean = isRuntimeShaderSupported() && LocalAppearanceSettings.current.progressiveBlurEnabled,
     expandable: Boolean = !rememberIsWideScreen(),
     subtitle: String = "",
-    scrollBehavior: ScrollBehavior? = null,
-    isContentScrolled: Boolean? = null,
+    scrollBehavior: CouiTopAppBarScrollBehavior? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    bottomContent: @Composable () -> Unit = {},
+    bottomContent: (@Composable () -> Unit)? = null,
+    fitTitle: Boolean = false,
 ) {
-    val surfaceColor = MiuixTheme.colorScheme.surface
-    val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
-    val horizontalCutoutSides = LocalHorizontalCutoutSides.current
-    val overrideHorizontalInsets = horizontalCutoutSides != WindowInsetsSides.Horizontal
-    val barContentModifier = if (overrideHorizontalInsets) Modifier.horizontalCutoutPadding() else Modifier
-    if (isContentScrolled != null) {
-        GlassTopAppBar(
-            title = title,
-            isContentScrolled = isContentScrolled,
-            modifier = modifier,
-            contentModifier = barContentModifier,
-            expandable = expandable,
-            progressiveBlur = progressiveBlur,
-            backdrop = backdrop,
-            subtitle = subtitle,
-            scrollBehavior = scrollBehavior,
-            bandBrush = bandBrush,
-            defaultWindowInsetsPadding = !overrideHorizontalInsets,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            bottomContent = bottomContent,
-        )
+    val dark = CouiTheme.isDark
+    val colors = CouiTopAppBarDefaults.colors(dark = dark)
+    val barInsets = couiAdaptiveTopBarInsets()
+    val titleContent: @Composable () -> Unit = {
+        if (subtitle.isBlank()) {
+            val titleStyle = LocalCouiTextStyle.current
+            if (fitTitle) {
+                val maxFontSize = titleStyle.fontSize.takeIf { it.isSpecified && it.value > 0f } ?: 20.sp
+                BasicText(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = titleStyle,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 12.sp,
+                        maxFontSize = maxFontSize,
+                        stepSize = 1.sp,
+                    ),
+                )
+            } else {
+                BasicText(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = titleStyle,
+                )
+            }
+        } else {
+            Column {
+                BasicText(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = LocalCouiTextStyle.current,
+                )
+                BasicText(
+                    text = subtitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = EtaTheme.textStyles.footnote1.copy(
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
+                    ),
+                )
+            }
+        }
+    }
+    val barModifier = if (bottomContent != null) Modifier.fillMaxWidth() else modifier
+    val bar: @Composable () -> Unit = {
+        if (expandable) {
+            LargeTopAppBar(
+                modifier = barModifier,
+                title = titleContent,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                scrollBehavior = scrollBehavior,
+                dark = dark,
+                colors = colors,
+                windowInsets = barInsets,
+            )
+        } else {
+            TopAppBar(
+                modifier = barModifier,
+                title = titleContent,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                dark = dark,
+                colors = colors,
+                windowInsets = barInsets,
+            )
+        }
+    }
+    if (bottomContent == null) {
+        bar()
     } else {
-        GlassTopAppBar(
-            title = title,
-            modifier = modifier,
-            contentModifier = barContentModifier,
-            expandable = expandable,
-            progressiveBlur = progressiveBlur,
-            backdrop = backdrop,
-            subtitle = subtitle,
-            scrollBehavior = scrollBehavior,
-            bandBrush = bandBrush,
-            defaultWindowInsetsPadding = !overrideHorizontalInsets,
-            navigationIcon = navigationIcon,
-            actions = actions,
-            bottomContent = bottomContent,
-        )
+        Column(modifier.fillMaxWidth()) {
+            bar()
+            TopAppBarSurface(
+                modifier = Modifier.fillMaxWidth(),
+                dark = dark,
+            ) {
+                bottomContent()
+            }
+        }
     }
 }

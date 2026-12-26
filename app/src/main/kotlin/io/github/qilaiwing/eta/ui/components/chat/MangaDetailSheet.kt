@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,18 +53,15 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaProgress
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.components.StatusError
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.screens.manga.MangaReaderActivity
 import kotlinx.coroutines.CancellationException
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaDetailDrawerHost(
@@ -78,15 +77,15 @@ internal fun MangaDetailDrawerHost(
 
     if (assistantOverlay) {
         if (seed != null) {
-            val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-            val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
-            val onSurface = MiuixTheme.colorScheme.onSurface
+            val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+            val outline = EtaTheme.colors.outline.copy(alpha = 0.24f)
+            val onSurface = EtaTheme.colors.onSurface
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 360.dp)
-                    .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-                    .squircleBorder(0.75.dp, outline, 18.dp)
+                    .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+                    .etaBorder(0.75.dp, outline, 18.dp)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -94,7 +93,7 @@ internal fun MangaDetailDrawerHost(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.manga_card_work_info),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -106,10 +105,10 @@ internal fun MangaDetailDrawerHost(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f))
+                            .background(EtaTheme.colors.surfaceContainerHighest.copy(alpha = 0.72f))
                             .clickable(onClick = onDismiss),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.manga_reader_close_cd),
                             tint = onSurface,
@@ -137,13 +136,11 @@ internal fun MangaDetailDrawerHost(
     val density = LocalDensity.current
     val maxSheetHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.78f
 
-    GlassBottomSheet(
-        show = seed != null,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
+    EtaBottomSheet(
+        visible = seed != null,
         title = stringResource(R.string.manga_card_work_info),
         onDismissRequest = onDismiss,
-    ) { innerPadding ->
+    ) {
         val active = seed ?: retainedSeed
         if (active != null) {
             Column(
@@ -151,7 +148,6 @@ internal fun MangaDetailDrawerHost(
                     .fillMaxWidth()
                     .heightIn(max = maxSheetHeight)
                     .verticalScroll(rememberScrollState())
-                    .padding(innerPadding)
                     .navigationBarsPadding()
                     .padding(top = 4.dp, bottom = 24.dp),
             ) {
@@ -225,12 +221,12 @@ internal fun MangaDetailSheetContent(
         ?: seed.author
     val effectiveChapterCount = maxOf(seed.totalChapterCount, album?.chapters?.size ?: 0)
 
-    val chipBg = MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)
-    val surfaceSubtle = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
-    val outline = MiuixTheme.colorScheme.outline.copy(alpha = 0.20f)
-    val accent = MiuixTheme.colorScheme.primary
-    val onSurface = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val chipBg = EtaTheme.colors.surfaceContainerHighest.copy(alpha = 0.72f)
+    val surfaceSubtle = EtaTheme.colors.surfaceContainer.copy(alpha = 0.85f)
+    val outline = EtaTheme.colors.outline.copy(alpha = 0.20f)
+    val accent = EtaTheme.colors.primary
+    val onSurface = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -265,7 +261,7 @@ internal fun MangaDetailSheetContent(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Text(
+                EtaText(
                     text = displayTitle,
                     fontSize = if (assistantOverlay) 14.sp else 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -275,7 +271,7 @@ internal fun MangaDetailSheetContent(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (displayAuthor.isNotBlank()) {
-                    Text(
+                    EtaText(
                         text = displayAuthor,
                         fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.78f),
@@ -293,7 +289,7 @@ internal fun MangaDetailSheetContent(
                         add(stringResource(R.string.manga_card_pages_count, photos))
                     }
                 }.joinToString(" · ")
-                Text(
+                EtaText(
                     text = primaryMeta,
                     fontSize = 11.5.sp,
                     color = Color.White.copy(alpha = 0.86f),
@@ -309,7 +305,7 @@ internal fun MangaDetailSheetContent(
                     }
                 }.joinToString(" · ")
                 if (engagementMeta.isNotBlank()) {
-                    Text(
+                    EtaText(
                         text = engagementMeta,
                         fontSize = 11.sp,
                         color = Color.White.copy(alpha = 0.66f),
@@ -331,8 +327,8 @@ internal fun MangaDetailSheetContent(
                         .background(surfaceSubtle)
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                 ) {
-                    CircularProgressIndicator(size = 18.dp)
-                    Text(
+                    EtaLoadingIndicator(size = 18.dp)
+                    EtaText(
                         text = stringResource(R.string.manga_card_loading_detail),
                         fontSize = 13.sp,
                         color = summaryColor,
@@ -354,13 +350,13 @@ internal fun MangaDetailSheetContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.ErrorOutline,
                             contentDescription = null,
                             tint = StatusError,
                             modifier = Modifier.size(16.dp),
                         )
-                        Text(
+                        EtaText(
                             text = errorMessage!!,
                             fontSize = 12.5.sp,
                             color = StatusError,
@@ -382,13 +378,13 @@ internal fun MangaDetailSheetContent(
                             }
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                     ) {
-                        Icon(
+                        EtaIcon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
                             tint = StatusError,
                             modifier = Modifier.size(14.dp),
                         )
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.manga_card_retry),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -432,7 +428,7 @@ internal fun MangaDetailSheetContent(
                 // 标签胶囊（最多 10 个）
                 if (album.tags.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.manga_card_tags_section),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -452,7 +448,7 @@ internal fun MangaDetailSheetContent(
                                         .border(0.5.dp, outline, CircleShape)
                                         .padding(horizontal = 10.dp, vertical = 4.dp),
                                 ) {
-                                    Text(
+                                    EtaText(
                                         text = tag,
                                         fontSize = 11.5.sp,
                                         color = onSurface.copy(alpha = 0.86f),
@@ -468,7 +464,7 @@ internal fun MangaDetailSheetContent(
                                         .background(surfaceSubtle)
                                         .padding(horizontal = 9.dp, vertical = 4.dp),
                                 ) {
-                                    Text(
+                                    EtaText(
                                         text = stringResource(R.string.manga_card_tags_more, hiddenCount),
                                         fontSize = 11.sp,
                                         color = summaryColor,
@@ -482,7 +478,7 @@ internal fun MangaDetailSheetContent(
                 // 可展开简介
                 if (album.description.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.manga_card_description_section),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -503,7 +499,7 @@ internal fun MangaDetailSheetContent(
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Text(
+                            EtaText(
                                 text = album.description,
                                 fontSize = 12.5.sp,
                                 lineHeight = 18.sp,
@@ -516,7 +512,7 @@ internal fun MangaDetailSheetContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
-                                    Text(
+                                    EtaText(
                                         text = stringResource(
                                             if (descExpanded) R.string.manga_card_collapse_desc
                                             else R.string.manga_card_expand_desc,
@@ -525,7 +521,7 @@ internal fun MangaDetailSheetContent(
                                         fontWeight = FontWeight.Medium,
                                         color = accent,
                                     )
-                                    Icon(
+                                    EtaIcon(
                                         imageVector = if (descExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                         contentDescription = null,
                                         tint = accent,
@@ -544,7 +540,7 @@ internal fun MangaDetailSheetContent(
                         if (chaptersExpanded) album.chapters else album.chapters.take(inlineLimit)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.manga_card_chapters_section),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -571,7 +567,7 @@ internal fun MangaDetailSheetContent(
                                         }
                                         .padding(horizontal = 11.dp, vertical = 6.dp),
                                 ) {
-                                    Text(
+                                    EtaText(
                                         text = ch.title.ifBlank {
                                             stringResource(R.string.manga_card_chapter_default, ch.sort)
                                         },
@@ -600,7 +596,7 @@ internal fun MangaDetailSheetContent(
                                         }
                                         .padding(horizontal = 11.dp, vertical = 6.dp),
                                 ) {
-                                    Text(
+                                    EtaText(
                                         text = if (chaptersExpanded && album.chapters.size > inlineLimit) {
                                             stringResource(R.string.manga_card_collapse_chapters)
                                         } else {

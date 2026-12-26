@@ -16,8 +16,12 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
+import io.github.qilaiwing.eta.data.repository.AppearanceSettingsRepository
+import io.github.qilaiwing.eta.ui.app.AgentAppTheme
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 /**
@@ -69,31 +73,40 @@ class MangaReaderActivity : ComponentActivity() {
             initialAlbumDetail = albumDetail,
         )
 
-        setContent {
-            val state by viewModel.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(state.barsVisible) {
-                applySystemBarsVisibility(visible = state.barsVisible)
+        lifecycleScope.launch {
+            val initialAppearance = AppearanceSettingsRepository.settings()
+            setContent {
+                val appearance by AppearanceSettingsRepository.settingsFlow()
+                    .collectAsStateWithLifecycle(initialValue = initialAppearance)
+                // 独立沉浸式阅读器：根部同一份 AppearanceSettings 驱动 COUI 主题、Eta locals 与密度缩放，
+                // 阅读器本身为深色自定义画布，不安装玻璃窗口源，浮层/控件使用纯色表面降级。
+                AgentAppTheme(appearance = appearance) {
+                    val state by viewModel.uiState.collectAsStateWithLifecycle()
+                    LaunchedEffect(state.barsVisible) {
+                        applySystemBarsVisibility(visible = state.barsVisible)
+                    }
+                    MangaReaderScreen(
+                        state = state,
+                        onBack = ::finish,
+                        onToggleBars = viewModel::toggleBars,
+                        onCycleReadingMode = viewModel::cycleReadingMode,
+                        onReloadCurrentPage = viewModel::reloadCurrentPage,
+                        onRetryChapter = viewModel::retryChapter,
+                        onOpenSettings = { MangaSettingsActivity.launch(this@MangaReaderActivity) },
+                        onPageFocused = viewModel::onPageFocused,
+                        onJumpToPage = viewModel::jumpToPage,
+                        onEnsurePageLoaded = viewModel::ensurePageLoaded,
+                        onPrevChapter = viewModel::goPrevChapter,
+                        onNextChapter = viewModel::goNextChapter,
+                        onOpenChapterDrawer = { viewModel.setChapterDrawerVisible(true) },
+                        onCloseChapterDrawer = { viewModel.setChapterDrawerVisible(false) },
+                        onSelectChapter = viewModel::switchToChapter,
+                        onOpenWorkInfo = { viewModel.setWorkInfoSheetVisible(true) },
+                        onCloseWorkInfo = { viewModel.setWorkInfoSheetVisible(false) },
+                        onRetryWorkInfo = viewModel::retryWorkInfo,
+                    )
+                }
             }
-            MangaReaderScreen(
-                state = state,
-                onBack = ::finish,
-                onToggleBars = viewModel::toggleBars,
-                onCycleReadingMode = viewModel::cycleReadingMode,
-                onReloadCurrentPage = viewModel::reloadCurrentPage,
-                onRetryChapter = viewModel::retryChapter,
-                onOpenSettings = { MangaSettingsActivity.launch(this@MangaReaderActivity) },
-                onPageFocused = viewModel::onPageFocused,
-                onJumpToPage = viewModel::jumpToPage,
-                onEnsurePageLoaded = viewModel::ensurePageLoaded,
-                onPrevChapter = viewModel::goPrevChapter,
-                onNextChapter = viewModel::goNextChapter,
-                onOpenChapterDrawer = { viewModel.setChapterDrawerVisible(true) },
-                onCloseChapterDrawer = { viewModel.setChapterDrawerVisible(false) },
-                onSelectChapter = viewModel::switchToChapter,
-                onOpenWorkInfo = { viewModel.setWorkInfoSheetVisible(true) },
-                onCloseWorkInfo = { viewModel.setWorkInfoSheetVisible(false) },
-                onRetryWorkInfo = viewModel::retryWorkInfo,
-            )
         }
     }
 

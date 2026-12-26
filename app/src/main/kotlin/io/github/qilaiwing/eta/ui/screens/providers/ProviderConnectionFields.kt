@@ -1,11 +1,10 @@
-package io.github.qilaiwing.eta.ui.screens.providers
+﻿package io.github.qilaiwing.eta.ui.screens.providers
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,20 +20,17 @@ import io.github.qilaiwing.eta.data.model.ApiProtocol
 import io.github.qilaiwing.eta.data.model.ProviderAuthModes
 import io.github.qilaiwing.eta.data.model.ProviderSetting
 import io.github.qilaiwing.eta.data.provider.allowedProtocols
-import io.github.qilaiwing.eta.ui.components.GlassSpinnerPreference
+import com.itos.coui.textfield.TextField
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.SecureTextField
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Hide
-import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ProviderConnectionFields(
@@ -80,17 +76,18 @@ internal fun ProviderConnectionFields(
     Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
         TextField(
             state = nameState,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            label = stringResource(R.string.ui_name_1be7ae),
+            title = stringResource(R.string.ui_name_1be7ae),
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
+            minLines = 1,
+            maxLines = 1,
         )
     }
     if (!oauth) {
-        GlassSpinnerPreference(
+        EtaSpinnerPreference(
             title = stringResource(R.string.provider_i18n_api_protocol),
             items = remember(protocolOptions) {
-                protocolOptions.map { DropdownItem(text = it.displayName) }
+                protocolOptions.map { EtaDropdownItem(text = it.displayName) }
             },
             selectedIndex = selectedProtocolIndex,
             enabled = enabled,
@@ -103,9 +100,9 @@ internal fun ProviderConnectionFields(
         )
     }
     if (accountMode != null) {
-        GlassSpinnerPreference(
+        EtaSpinnerPreference(
             title = authMethodTitle,
-            items = listOf(DropdownItem(text = "API Key"), DropdownItem(text = accountLoginLabel)),
+            items = listOf(EtaDropdownItem(text = "API Key"), EtaDropdownItem(text = accountLoginLabel)),
             selectedIndex = if (oauth) 1 else 0,
             enabled = enabled,
             onSelectedIndexChange = { index ->
@@ -129,26 +126,27 @@ internal fun ProviderConnectionFields(
         Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp)) {
             TextField(
                 state = baseUrlState,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                label = "Base URL",
+                title = "Base URL",
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
+                minLines = 1,
+                maxLines = 1,
             )
             when {
                 endpointPreview != null -> {
-                    Text(
+                    EtaText(
                         text = "POST $endpointPreview",
-                        style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         softWrap = true,
                         modifier = Modifier.padding(start = 4.dp, top = 6.dp),
                     )
                 }
                 draft.baseUrl.isBlank() -> {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.provider_i18n_base_url_example, draft.protocol.placeholderBaseUrl),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.footnote2,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier.padding(start = 4.dp, top = 6.dp),
                     )
                 }
@@ -160,11 +158,9 @@ internal fun ProviderConnectionFields(
                 enabled = enabled,
                 visible = apiKeyVisible,
                 trailingIcon = {
-                    IconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
-                        Icon(
-                            painter = rememberSymbolPainter(
-                                if (apiKeyVisible) MiuixIcons.Symbol.Show else MiuixIcons.Symbol.Hide,
-                            ),
+                    EtaIconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
+                        EtaIcon(
+                            imageVector = if (apiKeyVisible) EtaIcons.Show else EtaIcons.Hide,
                             contentDescription = apiKeyToggleDescription,
                         )
                     }
@@ -175,24 +171,26 @@ internal fun ProviderConnectionFields(
                 Spacer(modifier = Modifier.height(12.dp))
                 TextField(
                     state = vertexProjectState,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    label = "Project ID / Number",
+                    title = "Project ID / Number",
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 TextField(
                     state = vertexLocationState,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    label = "Location",
+                    title = "Location",
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
                 )
             }
         }
     }
     if (draft.protocol.supportsHostedWebSearch) {
-        SwitchPreference(
+        EtaSwitchItem(
             title = if (draft.protocol.isGemini) "Google Search" else stringResource(R.string.ui_server_side_web_search_ddb8e0),
             summary = if (draft.protocol.isGemini) null
             else stringResource(R.string.ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f),
@@ -214,3 +212,4 @@ private fun protocolSummaryText(protocol: ApiProtocol): String = stringResource(
         ApiProtocol.GEMINI_VERTEX_AI -> R.string.provider_i18n_protocol_vertex_summary
     },
 )
+

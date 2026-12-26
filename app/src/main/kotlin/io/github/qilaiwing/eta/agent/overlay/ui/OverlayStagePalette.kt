@@ -57,7 +57,7 @@ internal object OverlayStageNativeChrome {
 }
 
 /**
- * 流体云入口专用深色舞台配色；仅在 fluidCloudStage=true 时覆盖原 Miuix 浅色/夜间主题色，
+ * 流体云入口专用深色舞台配色；仅在 fluidCloudStage=true 时覆盖原 Eta 浅色/夜间主题色，
  * 不修改全局主题，也不影响普通悬浮窗/结果卡片/胶囊。
  */
 internal data class OverlayStagePalette(

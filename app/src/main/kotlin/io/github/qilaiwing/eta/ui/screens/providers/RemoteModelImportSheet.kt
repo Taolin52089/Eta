@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
@@ -30,17 +29,13 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.Model
 import io.github.qilaiwing.eta.data.repository.catalog.RemoteModelCatalog
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import io.github.qilaiwing.eta.ui.components.glassOverlayFieldBackgroundColor
+import io.github.qilaiwing.eta.ui.components.SettingsTextField
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaCheckbox
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.ModelSearchQuery
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -64,15 +59,12 @@ internal fun RemoteModelImportSheet(
     } else {
         stringResource(R.string.remote_model_import_pick_hint)
     }
-    GlassBottomSheet(
-        show = pending != null,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = false,
+    EtaBottomSheet(
+        visible = pending != null,
         title = stringResource(R.string.remote_model_import_title),
         onDismissRequest = onDismissRequest,
-        onDismissFinished = { if (pending == null) shown = null },
-        insideMargin = DpSize(0.dp, 0.dp),
-    ) { _ ->
+        scrollableContent = false,
+    ) {
         shown?.let { current ->
             key(current) {
                 RemoteModelImportContent(
@@ -117,10 +109,10 @@ private fun RemoteModelImportContent(
                 .padding(start = 24.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.remote_model_import_summary, candidates.size),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote1,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.weight(1f),
             )
             val toggleAll: () -> Unit = {
@@ -130,28 +122,18 @@ private fun RemoteModelImportContent(
             val toggleText = stringResource(
                 if (allVisibleSelected) R.string.page_select_none_ba20eb else R.string.page_select_all_3e44b2,
             )
-            TextButton(
+            EtaTextButton(
                 text = toggleText,
                 onClick = toggleAll,
                 enabled = visible.isNotEmpty(),
-                minWidth = 0.dp,
-                minHeight = 32.dp,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                primary = true,
             )
         }
-        InputField(
-            query = query,
-            onQueryChange = { query = it },
-            onSearch = {},
-            expanded = false,
-            onExpandedChange = {},
+        SettingsTextField(
             label = stringResource(R.string.ui_search_model_df5586),
-            color = glassOverlayFieldBackgroundColor(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 6.dp),
+            value = query,
+            inputTransformation = null,
+            onChange = { query = it },
         )
         LazyColumn(
             contentPadding = PaddingValues(vertical = 4.dp),
@@ -161,10 +143,10 @@ private fun RemoteModelImportContent(
         ) {
             if (visible.isEmpty()) {
                 item(key = "empty") {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.page_no_matching_model_found_ae7e96),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.body2,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -183,11 +165,11 @@ private fun RemoteModelImportContent(
                 )
             }
         }
-        TextButton(
+        EtaTextButton(
             text = confirmText,
             onClick = { onConfirm(selected) },
             enabled = selected.isNotEmpty(),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+            primary = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -207,33 +189,32 @@ private fun RemoteModelRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .squircleSurface(color = Color.Transparent, cornerRadius = 12.dp)
             .clickable(onClick = onToggle)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = name,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurface,
+                style = EtaTheme.textStyles.body2,
+                color = EtaTheme.colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!name.equals(model.modelId, ignoreCase = true)) {
-                Text(
+                EtaText(
                     text = model.modelId,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote2,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Checkbox(
-            state = if (checked) ToggleableState.On else ToggleableState.Off,
-            onClick = onToggle,
+        EtaCheckbox(
+            checked = checked,
+            onCheckedChange = { onToggle() },
         )
     }
 }

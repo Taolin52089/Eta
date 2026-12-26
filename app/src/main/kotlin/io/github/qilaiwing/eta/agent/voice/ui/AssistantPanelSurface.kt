@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.voice.ui
+﻿package io.github.qilaiwing.eta.agent.voice.ui
 
 import android.util.LruCache
 import androidx.compose.animation.core.Animatable
@@ -67,7 +67,7 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import androidx.compose.runtime.getValue
 
 @Immutable
@@ -95,9 +95,9 @@ internal data class EtaVoicePanelColors(
 
 @Composable
 internal fun rememberEtaVoicePanelColors(): EtaVoicePanelColors {
-    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    val accent = MiuixTheme.colorScheme.primary
-    val destructive = MiuixTheme.colorScheme.error
+    val dark = EtaTheme.colors.background.luminance() < 0.5f
+    val accent = EtaTheme.colors.primary
+    val destructive = EtaTheme.colors.error
     return remember(dark, accent, destructive) {
         if (dark) {
             EtaVoicePanelColors(

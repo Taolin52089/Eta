@@ -15,7 +15,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.repository.LanguageSettingsRepository
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 
 @Composable
 internal fun LanguagePreference(
@@ -62,12 +63,11 @@ internal fun LanguagePreference(
         }
     }
 
-    GlassDropdownPreference(
+    EtaDropdownPreference(
         title = stringResource(R.string.settings_language),
         summary = summary,
-        items = labels,
+        items = labels.map { label -> EtaDropdownItem(text = label) },
         selectedIndex = selectedIndex,
-        backdrop = currentGlassOverlayBackdrop(),
         startAction = startAction,
         onSelectedIndexChange = onSelect,
     )

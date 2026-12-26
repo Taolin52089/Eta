@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.manga
+﻿package io.github.qilaiwing.eta.ui.screens.manga
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,9 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal val ReaderBackground = Color(0xFF0A0A0C)
 internal val ReaderOverlayBg = Color(0xD9111216)
@@ -59,8 +60,8 @@ internal fun ReaderLoadingPlaceholder(onTap: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CircularProgressIndicator(size = 34.dp)
-            Text(
+            EtaLoadingIndicator(size = 34.dp)
+            EtaText(
                 text = stringResource(R.string.manga_reader_loading),
                 color = ReaderTextSecondary,
                 fontSize = 13.sp,
@@ -89,20 +90,20 @@ internal fun ReaderErrorView(
                 .background(ReaderCardBg)
                 .padding(24.dp),
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.WifiOff,
                 contentDescription = null,
                 tint = ReaderAccent,
                 modifier = Modifier.size(36.dp),
             )
-            Text(
+            EtaText(
                 text = message.take(300),
                 color = ReaderTextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )
-            Text(
+            EtaText(
                 text = stringResource(R.string.manga_reader_network_hint),
                 color = ReaderTextSecondary,
                 fontSize = 12.sp,
@@ -141,7 +142,7 @@ internal fun ReaderIconButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        EtaIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = ReaderTextPrimary,
@@ -181,13 +182,13 @@ internal fun ReaderPillButton(
                 vertical = 8.dp,
             ),
     ) {
-        Icon(
+        EtaIcon(
             imageVector = icon,
             contentDescription = null,
             tint = fg,
             modifier = Modifier.size(if (compact) 14.dp else 16.dp),
         )
-        Text(
+        EtaText(
             text = label,
             color = fg,
             fontSize = if (compact) 11.sp else 12.sp,

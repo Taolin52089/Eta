@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.voice.ui
+﻿package io.github.qilaiwing.eta.agent.voice.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -36,7 +36,7 @@ import io.github.qilaiwing.eta.R
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaText
 
 private val assistantSuggestionResIds = listOf(
     R.string.voice_i18n_suggestion_summarize_screen,
@@ -131,7 +131,7 @@ internal fun EtaAssistantSuggestions(
                         .padding(horizontal = 15.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    EtaText(
                         text = suggestion,
                         color = colors.inputPrimary.copy(alpha = 0.88f),
                         fontSize = 13.5.sp,

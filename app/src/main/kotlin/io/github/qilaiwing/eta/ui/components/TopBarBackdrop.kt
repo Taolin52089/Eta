@@ -1,136 +1,38 @@
 package io.github.qilaiwing.eta.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.topappbar.TopAppBarSurface
 import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
-import io.github.qilaiwing.eta.ui.layout.BottomBarBackdropLayout
-import io.github.qilaiwing.eta.ui.layout.TopBarBackdropLayout
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.ProgressiveBlur
-import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
-internal val BarBackdropOverhang = 20.dp
-
-@Composable
-internal fun progressiveTopBarBackdrop(backdrop: Backdrop?): Backdrop? =
-    backdrop.takeIf { LocalAppearanceSettings.current.progressiveBlurEnabled && isRuntimeShaderSupported() }
-
+/**
+ * COUI 自定义顶栏背景容器：在 COUI Scaffold 顶栏槽位内使用 [TopAppBarSurface] 自动采样正文背景，
+ * 提供渐进模糊/渐变遮罩与顶栏按钮所需的工具栏背景源；关闭渐进模糊偏好时回退为纯色表面。
+ */
 @Composable
 internal fun TopBarBackdrop(
-    progressiveBackdrop: Backdrop?,
-    backgroundColor: Color,
-    fallbackBrush: Brush,
     modifier: Modifier = Modifier,
-    captureModifier: Modifier = Modifier,
-    backdropAlpha: (() -> Float)? = null,
-    content: @Composable () -> Unit,
+    backgroundColor: Color = EtaTheme.colors.surface,
+    content: @Composable BoxScope.() -> Unit,
 ) {
-    val alphaModifier = if (backdropAlpha != null) {
-        Modifier.graphicsLayer { alpha = backdropAlpha().coerceIn(0f, 1f) }
-    } else {
-        Modifier
-    }
-    val background = if (progressiveBackdrop != null) {
-        val tint = remember(backgroundColor) { listOf(BlendColorEntry(backgroundColor.copy(alpha = 0.2f))) }
-        val scrimBrush = remember(backgroundColor) {
-            Brush.verticalGradient(
-                0f to backgroundColor.copy(alpha = 0.50f),
-                0.25f to backgroundColor.copy(alpha = 0.44f),
-                0.5f to backgroundColor.copy(alpha = 0.32f),
-                0.75f to backgroundColor.copy(alpha = 0.16f),
-                0.9f to backgroundColor.copy(alpha = 0.05f),
-                1f to Color.Transparent,
-            )
+    if (LocalAppearanceSettings.current.progressiveBlurEnabled) {
+        TopAppBarSurface(
+            modifier = modifier,
+            dark = CouiTheme.isDark,
+            gradientColor = backgroundColor,
+        ) {
+            Box(content = content)
         }
-        captureModifier
-            .then(alphaModifier)
-            .progressiveTextureBlur(
-                backdrop = progressiveBackdrop,
-                shape = RectangleShape,
-                gradient = ProgressiveBlur.Top.copy(curve = 0.25f),
-                blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
-                colors = BlurDefaults.blurColors(blendColors = tint),
-            )
-            .drawWithContent {
-                drawContent()
-                drawRect(brush = scrimBrush)
-            }
     } else {
-        alphaModifier.background(fallbackBrush)
+        Box(
+            modifier = modifier.background(backgroundColor),
+            content = content,
+        )
     }
-    TopBarBackdropLayout(
-        modifier = modifier,
-        backgroundHeight = { height ->
-            if (progressiveBackdrop != null) height + BarBackdropOverhang.roundToPx()
-            else height + GlassTopAppBarDefaults.BandOverhang.roundToPx()
-        },
-        backgroundModifier = background,
-        content = content,
-    )
-}
-
-@Composable
-internal fun BottomBarBackdrop(
-    progressiveBackdrop: Backdrop?,
-    backgroundColor: Color,
-    fallbackBrush: Brush,
-    modifier: Modifier = Modifier,
-    captureModifier: Modifier = Modifier,
-    backdropAlpha: (() -> Float)? = null,
-    content: @Composable () -> Unit,
-) {
-    val alphaModifier = if (backdropAlpha != null) {
-        Modifier.graphicsLayer { alpha = backdropAlpha().coerceIn(0f, 1f) }
-    } else {
-        Modifier
-    }
-    val background = if (progressiveBackdrop != null) {
-        val tint = remember(backgroundColor) { listOf(BlendColorEntry(backgroundColor.copy(alpha = 0.2f))) }
-        val scrimBrush = remember(backgroundColor) {
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                0.1f to backgroundColor.copy(alpha = 0.05f),
-                0.25f to backgroundColor.copy(alpha = 0.16f),
-                0.5f to backgroundColor.copy(alpha = 0.32f),
-                0.75f to backgroundColor.copy(alpha = 0.44f),
-                1f to backgroundColor.copy(alpha = 0.50f),
-            )
-        }
-        captureModifier
-            .then(alphaModifier)
-            .progressiveTextureBlur(
-                backdrop = progressiveBackdrop,
-                shape = RectangleShape,
-                gradient = ProgressiveBlur.Bottom.copy(curve = 0.25f),
-                blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
-                colors = BlurDefaults.blurColors(blendColors = tint),
-            )
-            .drawWithContent {
-                drawContent()
-                drawRect(brush = scrimBrush)
-            }
-    } else {
-        alphaModifier.background(fallbackBrush)
-    }
-    BottomBarBackdropLayout(
-        modifier = modifier,
-        backgroundHeight = { height ->
-            if (progressiveBackdrop != null) height + BarBackdropOverhang.roundToPx()
-            else height + GlassTopAppBarDefaults.BandOverhang.roundToPx()
-        },
-        backgroundModifier = background,
-        content = content,
-    )
 }

@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.pixiv
+﻿package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,11 +53,11 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivIllust
 import io.github.qilaiwing.eta.agent.pixiv.PixivRepository
 import io.github.qilaiwing.eta.agent.pixiv.PixivUserDetail
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -97,9 +97,9 @@ internal fun PixivInfoDrawer(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(
+                EtaText(
                     text = illust.title.ifBlank { "Pixiv #${illust.id}" },
-                    style = MiuixTheme.textStyles.title4,
+                    style = EtaTheme.textStyles.title4,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                 )
@@ -109,14 +109,14 @@ internal fun PixivInfoDrawer(
                     if (illust.totalView > 0) append(" · 👁 ${illust.totalView}")
                     if (illust.createDate.isNotBlank()) append(" · ${illust.createDate.take(10)}")
                 }
-                Text(
+                EtaText(
                     text = metaLine,
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = Color.White.copy(alpha = 0.7f),
                 )
             }
-            IconButton(onClick = onClose) {
-                Icon(
+            EtaIconButton(onClick = onClose) {
+                EtaIcon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.pixiv_viewer_close),
                     tint = Color.White,
@@ -131,18 +131,18 @@ internal fun PixivInfoDrawer(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                EtaText(
                     text = illust.userName.ifBlank { "User #${illust.userId}" },
-                    style = MiuixTheme.textStyles.subtitle,
+                    style = EtaTheme.textStyles.subtitle,
                     fontWeight = FontWeight.Medium,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (illust.userId.isNotBlank()) {
-                    Text(
+                    EtaText(
                         text = "UID ${illust.userId}",
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = Color.White.copy(alpha = 0.65f),
                     )
                 }
@@ -191,9 +191,9 @@ internal fun PixivInfoDrawer(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 illust.tags.take(12).forEach { tag ->
-                    Text(
+                    EtaText(
                         text = "#$tag",
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = EtaTheme.textStyles.footnote2,
                         color = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -206,9 +206,9 @@ internal fun PixivInfoDrawer(
 
         // 简介
         if (illust.caption.isNotBlank()) {
-            Text(
+            EtaText(
                 text = illust.caption,
-                style = MiuixTheme.textStyles.footnote1,
+                style = EtaTheme.textStyles.footnote1,
                 color = Color.White.copy(alpha = 0.82f),
             )
         }
@@ -219,10 +219,10 @@ internal fun PixivInfoDrawer(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                CircularProgressIndicator(size = 16.dp)
-                Text(
+                EtaLoadingIndicator(size = 16.dp)
+                EtaText(
                     text = stringResource(R.string.pixiv_card_running_default),
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = Color.White.copy(alpha = 0.72f),
                 )
             }
@@ -236,23 +236,23 @@ internal fun PixivInfoDrawer(
                     .background(ViewerChipBg)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.Rounded.ErrorOutline,
                     contentDescription = null,
                     tint = Color(0xFFFF8A80),
                     modifier = Modifier.size(16.dp),
                 )
-                Text(
+                EtaText(
                     text = extrasErrorMessage ?: stringResource(R.string.pixiv_card_load_failed),
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = Color.White.copy(alpha = 0.86f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
+                EtaText(
                     text = stringResource(R.string.pixiv_card_confirm_retry),
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF8EC5FF),
                     modifier = Modifier
@@ -295,9 +295,9 @@ private fun ViewerThumbStrip(
     onSelect: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
+        EtaText(
             text = title,
-            style = MiuixTheme.textStyles.footnote1,
+            style = EtaTheme.textStyles.footnote1,
             fontWeight = FontWeight.SemiBold,
             color = Color.White.copy(alpha = 0.9f),
         )
@@ -337,9 +337,9 @@ private fun ViewerThumbStrip(
                         )
                     }
                     if (item.effectivePageCount > 1) {
-                        Text(
+                        EtaText(
                             text = "${item.effectivePageCount}P",
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = EtaTheme.textStyles.footnote2,
                             color = Color.White,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)

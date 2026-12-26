@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 精简版扁平聊天配色：仅根据当前 MiuixTheme 明暗模式派生，
@@ -46,7 +46,7 @@ internal data class FlatChatPalette(
 
 @Composable
 internal fun rememberFlatChatPalette(): FlatChatPalette {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val pureBlack = isDark && colors.surface == Color.Black
     return remember(isDark, pureBlack, colors.surface) {

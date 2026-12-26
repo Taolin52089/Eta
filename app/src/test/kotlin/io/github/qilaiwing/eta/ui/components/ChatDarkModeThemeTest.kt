@@ -21,6 +21,7 @@ import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import io.github.qilaiwing.eta.ui.app.HomeChatTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
 import io.github.qilaiwing.eta.ui.markdown.rememberMarkdownStyle
@@ -42,7 +43,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowLooper
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36])
@@ -71,8 +71,8 @@ class ChatDarkModeThemeTest {
                 CompositionLocalProvider(LocalConfiguration provides configuration) {
                     AgentAppTheme(appearance = AppearanceSettings(themeMode = AppearanceThemeMode.SYSTEM)) {
                         HomeChatTheme {
-                            capturedHomeSurface = MiuixTheme.colorScheme.surface
-                            capturedHomePane = MiuixTheme.colorScheme.surfaceVariant
+                            capturedHomeSurface = EtaTheme.colors.surface
+                            capturedHomePane = EtaTheme.colors.surfaceVariant
                             capturedStyle = rememberMarkdownStyle(MarkdownTone.Answer)
                         }
                     }
@@ -140,9 +140,9 @@ class ChatDarkModeThemeTest {
         try {
             mount(activity, scope, recomposer) {
                 AgentAppTheme(appearance = appearance) {
-                    settingsSurface = MiuixTheme.colorScheme.surface
+                    settingsSurface = EtaTheme.colors.surface
                     HomeChatTheme {
-                        val homeColors = MiuixTheme.colorScheme
+                        val homeColors = EtaTheme.colors
                         homeBackground = homeColors.background
                         homeCanvas = homeColors.surface
                         homePane = homeColors.surfaceVariant
@@ -154,7 +154,7 @@ class ChatDarkModeThemeTest {
             }
             pumpFrames(frameClock)
 
-            // 经典深色：设置页保留 Miuix 原生纯黑 surface；聊天主页形成四层中性灰阶梯
+            // 经典深色：设置页保留原生纯黑 surface；聊天主页形成四层中性灰阶梯
             assertEquals(Color.Black, settingsSurface)
             assertNotEquals("Default dark chat canvas must not be pure black", Color.Black, homeCanvas)
             assertTrue("Default dark canvas should be neutral charcoal", homeCanvas.red == homeCanvas.green && homeCanvas.green == homeCanvas.blue)
@@ -174,7 +174,7 @@ class ChatDarkModeThemeTest {
                 pureBlackEnabled = false,
             )
             pumpFrames(frameClock)
-            assertEquals("Monet dark chat canvas should preserve Miuix Monet surface", settingsSurface, homeCanvas)
+            assertEquals("Monet dark chat canvas should preserve Monet surface", settingsSurface, homeCanvas)
             assertNotEquals(Color.Black, homeCanvas)
             assertTrue(
                 "Monet dark pane must sit cleanly between canvas and container",
@@ -192,7 +192,7 @@ class ChatDarkModeThemeTest {
             assertNotEquals("Pure black side pane should stay distinct from chat canvas", Color.Black, homePane)
             assertTrue(homePane.luminance() > 0.004f && homePane.luminance() < homeContainer.luminance())
 
-            // 经典浅色：侧栏为柔和 Miuix 浅灰，低于纯白卡片/玻璃控件与主画布，确保灰底白卡与玻璃按钮通透
+            // 经典浅色：侧栏为柔和浅灰，低于纯白卡片/玻璃控件与主画布，确保灰底白卡与玻璃按钮通透
             appearance = AppearanceSettings(
                 themeMode = AppearanceThemeMode.LIGHT,
                 monetEnabled = false,

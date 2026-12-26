@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -29,8 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,29 +46,13 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.browser.BrowserSessionSnapshot
 import io.github.qilaiwing.eta.agent.browser.BrowserViewportMode
-import io.github.qilaiwing.eta.ui.components.TopLayer
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.Lock
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.NextForward
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaAnchoredMenu
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun BrowserAddressBar(
@@ -84,7 +72,7 @@ internal fun BrowserAddressBar(
     onClosePage: () -> Unit,
     onClearData: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val addressLabel = stringResource(R.string.browser_search_or_address)
     Row(
         modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp),
@@ -97,13 +85,13 @@ internal fun BrowserAddressBar(
         ) {
             Row {
                 BrowserControlButton(
-                    icon = MiuixIcons.Symbol.Back,
+                    icon = EtaIcons.Back,
                     description = stringResource(if (snapshot.canGoBack) R.string.browser_back else R.string.action_back),
                     enabled = !snapshot.canGoBack || !actionPending,
                     onClick = if (snapshot.canGoBack) onBack else onExit,
                 )
                 BrowserControlButton(
-                    icon = MiuixIcons.Symbol.NextForward,
+                    icon = EtaIcons.NextForward,
                     description = stringResource(R.string.browser_forward),
                     enabled = snapshot.canGoForward && !actionPending,
                     onClick = onForward,
@@ -115,14 +103,13 @@ internal fun BrowserAddressBar(
                 .weight(1f)
                 .padding(horizontal = 4.dp)
                 .height(40.dp)
-                .squircleSurface(color = colors.surfaceContainerHigh, cornerRadius = 20.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.surfaceContainerHigh)
                 .padding(start = 12.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(
-                    if (snapshot.url.startsWith("https://")) MiuixIcons.Symbol.Lock else MiuixIcons.Symbol.GlobalVpn,
-                ),
+            EtaIcon(
+                imageVector = if (snapshot.url.startsWith("https://")) EtaIcons.Lock else EtaIcons.GlobalVpn,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
                 tint = colors.onSurfaceVariantSummary,
@@ -130,9 +117,9 @@ internal fun BrowserAddressBar(
             Spacer(Modifier.width(8.dp))
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (address.text.isEmpty()) {
-                    Text(
+                    EtaText(
                         text = addressLabel,
-                        style = MiuixTheme.textStyles.body2,
+                        style = EtaTheme.textStyles.body2,
                         color = colors.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -141,7 +128,7 @@ internal fun BrowserAddressBar(
                 BasicTextField(
                     state = address,
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    textStyle = MiuixTheme.textStyles.body2.copy(color = colors.onSurface),
+                    textStyle = EtaTheme.textStyles.body2.copy(color = colors.onSurface),
                     cursorBrush = SolidColor(colors.primary),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
                     onKeyboardAction = { onGo() },
@@ -170,7 +157,8 @@ internal fun BrowserAddressBar(
         }
         BrowserOverflowMenu(
             items = listOf(
-                DropdownItem(
+                EtaMenuItem(
+                    value = 0,
                     text = stringResource(
                         if (snapshot.viewportMode == BrowserViewportMode.DESKTOP) {
                             R.string.browser_stage_mobile_mode
@@ -179,25 +167,32 @@ internal fun BrowserAddressBar(
                         },
                     ),
                     enabled = !actionPending,
-                    onClick = onToggleViewportMode,
                 ),
-                DropdownItem(
+                EtaMenuItem(
+                    value = 1,
                     text = stringResource(R.string.browser_open_external),
                     enabled = !authMode &&
                         (snapshot.url.startsWith("http://") || snapshot.url.startsWith("https://")),
-                    onClick = onOpenExternal,
                 ),
-                DropdownItem(
+                EtaMenuItem(
+                    value = 2,
                     text = stringResource(R.string.browser_close_page),
                     enabled = !authMode && snapshot.available && !actionPending,
-                    onClick = onClosePage,
                 ),
-                DropdownItem(
+                EtaMenuItem(
+                    value = 3,
                     text = stringResource(R.string.browser_clear_shared_data),
                     enabled = !authMode && !actionPending,
-                    onClick = onClearData,
                 ),
             ),
+            onSelect = { index ->
+                when (index) {
+                    0 -> onToggleViewportMode()
+                    1 -> onOpenExternal()
+                    2 -> onClosePage()
+                    3 -> onClearData()
+                }
+            },
         )
     }
 }
@@ -210,11 +205,11 @@ private fun BrowserRefreshButton(
 ) {
     val description = stringResource(if (loading) R.string.browser_stop_loading else R.string.browser_refresh)
     val tint by animateColorAsState(
-        targetValue = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+        targetValue = if (enabled) EtaTheme.colors.onSurface else EtaTheme.colors.disabledOnSecondaryVariant,
         animationSpec = tween(180),
         label = "browser_refresh_tint",
     )
-    IconButton(
+    EtaIconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.semantics { contentDescription = description },
@@ -226,10 +221,8 @@ private fun BrowserRefreshButton(
             modifier = Modifier.size(20.dp),
             label = "browser_refresh_icon",
         ) { isLoading ->
-            Icon(
-                painter = rememberSymbolPainter(
-                    if (isLoading) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Refresh,
-                ),
+            EtaIcon(
+                imageVector = if (isLoading) EtaIcons.Close1 else EtaIcons.Refresh,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = tint,
@@ -252,7 +245,7 @@ private fun BrowserSubmitAction(
             exit = fadeOut() + slideOutHorizontally { it / 2 },
         ) {
             BrowserControlButton(
-                icon = MiuixIcons.Symbol.NextForward,
+                icon = EtaIcons.NextForward,
                 description = stringResource(R.string.browser_search_or_address),
                 enabled = focused && canSubmit,
                 onClick = onGo,
@@ -263,54 +256,31 @@ private fun BrowserSubmitAction(
 }
 
 @Composable
-private fun BrowserOverflowMenu(items: List<DropdownItem>) {
+private fun BrowserOverflowMenu(
+    items: List<EtaMenuItem<Int>>,
+    onSelect: (Int) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
-    val moreAnchor = rememberGlassPopupAnchor()
-    val overlayBackdrop = currentGlassOverlayBackdrop()
-    Box {
+    EtaAnchoredMenu(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        items = items,
+        onItemClick = { item ->
+            expanded = false
+            if (item.enabled) onSelect(item.value)
+        },
+    ) { open ->
         BrowserControlButton(
-            icon = MiuixIcons.Symbol.More,
+            icon = EtaIcons.More,
             description = stringResource(R.string.action_more),
-            onClick = { expanded = true },
-            modifier = Modifier.glassPopupAnchor(
-                anchor = moreAnchor,
-                cornerRadius = 20.dp,
-            ),
-            iconModifier = Modifier.glassPopupAnchorContent(moreAnchor),
+            onClick = open,
         )
-        TopLayer {
-            GlassTransformPopup(
-                show = expanded,
-                onDismissRequest = { expanded = false },
-                anchor = moreAnchor,
-                backdrop = overlayBackdrop,
-                anchorContent = {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MiuixTheme.colorScheme.onSurface,
-                    )
-                },
-            ) {
-                items.forEach { item ->
-                    GlassPopupItem(
-                        text = item.text,
-                        enabled = item.enabled,
-                        onClick = {
-                            expanded = false
-                            item.onClick?.invoke()
-                        },
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
 private fun BrowserControlButton(
-    icon: VariableSymbol,
+    icon: ImageVector,
     description: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -318,12 +288,12 @@ private fun BrowserControlButton(
     modifier: Modifier = Modifier,
     iconModifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, enabled = enabled, minWidth = size, minHeight = size, modifier = modifier) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
+    EtaIconButton(onClick = onClick, enabled = enabled, minWidth = size, minHeight = size, modifier = modifier) {
+        EtaIcon(
+            imageVector = icon,
             contentDescription = description,
             modifier = iconModifier.size(20.dp),
-            tint = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+            tint = if (enabled) EtaTheme.colors.onSurface else EtaTheme.colors.disabledOnSecondaryVariant,
         )
     }
 }

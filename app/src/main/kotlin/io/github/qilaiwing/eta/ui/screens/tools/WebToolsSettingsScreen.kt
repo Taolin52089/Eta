@@ -23,30 +23,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.WebHttpMethod
 import io.github.qilaiwing.eta.data.model.WebToolBackend
-import io.github.qilaiwing.eta.ui.components.FooterHint
-import io.github.qilaiwing.eta.ui.components.ListEmptyState
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Error2
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaFooter
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun WebToolsSettingsScreen(onBack: () -> Unit) {
@@ -72,29 +69,22 @@ internal fun WebToolsSettingsScreen(onBack: () -> Unit) {
         }
         item(key = "service") {
             Column {
-                SmallTitle(stringResource(R.string.web_tools_group_service))
-                Card(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    val backdrop = currentGlassOverlayBackdrop()
-                    GlassDropdownPreference(
+                EtaSettingsGroup(title = stringResource(R.string.web_tools_group_service)) {
+                    EtaDropdownPreference(
                         title = stringResource(R.string.web_tools_search_service),
-                        items = searchBackendLabels,
+                        items = searchBackendLabels.map { label -> EtaDropdownItem(text = label) },
                         selectedIndex = settings.searchBackend.ordinal,
-                        backdrop = backdrop,
                         onSelectedIndexChange = { index ->
                             WebToolBackend.entries.getOrNull(index)?.let {
                                 store.edit(settings.copy(searchBackend = it))
                             }
                         },
                     )
-                    GlassDropdownPreference(
+                    EtaDivider()
+                    EtaDropdownPreference(
                         title = stringResource(R.string.web_tools_fetch_service),
-                        items = fetchBackendLabels,
+                        items = fetchBackendLabels.map { label -> EtaDropdownItem(text = label) },
                         selectedIndex = settings.fetchBackend.ordinal,
-                        backdrop = backdrop,
                         onSelectedIndexChange = { index ->
                             WebToolBackend.entries.getOrNull(index)?.let {
                                 store.edit(settings.copy(fetchBackend = it))
@@ -187,17 +177,17 @@ private fun CustomSearchSection(store: WebToolsSettingsStore) {
 
     Column {
         WebSectionGroup(title = stringResource(R.string.web_tools_group_custom_search)) {
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.web_tools_http_method),
-                items = WebHttpMethod.entries.map { it.name },
+                items = WebHttpMethod.entries.map { it.name }.map { label -> EtaDropdownItem(text = label) },
                 selectedIndex = config.method.ordinal,
-                backdrop = currentGlassOverlayBackdrop(),
                 onSelectedIndexChange = { index ->
                     WebHttpMethod.entries.getOrNull(index)?.let {
                         store.edit(settings.copy(customSearch = config.copy(method = it)))
                     }
                 },
             )
+            EtaDivider()
             WebToolsFieldColumn {
                 SettingsTextField(
                     label = stringResource(R.string.web_tools_endpoint_url),
@@ -282,17 +272,17 @@ private fun CustomFetchSection(store: WebToolsSettingsStore) {
 
     Column {
         WebSectionGroup(title = stringResource(R.string.web_tools_group_custom_fetch)) {
-            GlassDropdownPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.web_tools_http_method),
-                items = WebHttpMethod.entries.map { it.name },
+                items = WebHttpMethod.entries.map { it.name }.map { label -> EtaDropdownItem(text = label) },
                 selectedIndex = config.method.ordinal,
-                backdrop = currentGlassOverlayBackdrop(),
                 onSelectedIndexChange = { index ->
                     WebHttpMethod.entries.getOrNull(index)?.let {
                         store.edit(settings.copy(customFetch = config.copy(method = it)))
                     }
                 },
             )
+            EtaDivider()
             WebToolsFieldColumn {
                 SettingsTextField(
                     label = stringResource(R.string.web_tools_endpoint_url),
@@ -358,12 +348,7 @@ private fun WebSectionGroup(
     title: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SmallTitle(title)
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
+    EtaSettingsGroup(title = title) {
         content()
     }
 }
@@ -375,19 +360,21 @@ private fun ExpandableHeaderRow(
     chevronRotation: Float,
     onClick: () -> Unit,
 ) {
-    BasicComponent(
+    val colors = EtaTheme.colors
+    EtaNavItem(
         title = title,
-        endActions = {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+        onClick = onClick,
+        showChevron = false,
+        trailing = {
+            EtaIcon(
+                imageVector = EtaIcons.ExpandList,
                 contentDescription = stringResource(
                     if (expanded) R.string.speech_collapse else R.string.speech_expand,
                 ),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                tint = colors.onSurfaceVariantActions,
                 modifier = Modifier.rotate(chevronRotation),
             )
         },
-        onClick = onClick,
     )
 }
 
@@ -409,13 +396,26 @@ private fun WebToolBackend.fetchLabel(): String = stringResource(
 
 @Composable
 private fun WebToolsNote(text: String, modifier: Modifier = Modifier) {
-    FooterHint(text = text, modifier = modifier)
+    EtaFooter(text = text, modifier = modifier.padding(horizontal = 16.dp))
 }
 
 @Composable
 private fun WebToolsLoadingState(failure: String?) {
     if (failure != null) {
-        ListEmptyState(title = failure, icon = MiuixIcons.Symbol.Error2)
+        val colors = EtaTheme.colors
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 40.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = failure,
+                kind = CouiTextKind.ItemSummary,
+                color = colors.error,
+                textAlign = TextAlign.Center,
+            )
+        }
     } else {
         Box(
             modifier = Modifier
@@ -423,7 +423,7 @@ private fun WebToolsLoadingState(failure: String?) {
                 .padding(vertical = 48.dp),
             contentAlignment = Alignment.Center,
         ) {
-            InfiniteProgressIndicator(size = 24.dp)
+            EtaLoadingIndicator(size = 24.dp)
         }
     }
 }
@@ -431,7 +431,7 @@ private fun WebToolsLoadingState(failure: String?) {
 @Composable
 private fun WebToolsFieldColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
@@ -439,25 +439,26 @@ private fun WebToolsFieldColumn(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun WebToolsSaveBlock(store: WebToolsSettingsStore) {
+    val colors = EtaTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val text = stringResource(if (store.saving) R.string.speech_saving else R.string.speech_save)
-        TextButton(
+        Button(
+            modifier = Modifier.fillMaxWidth(),
             text = text,
             enabled = store.loaded && !store.saving,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+            style = CouiButtonStyle.Primary,
             onClick = store::save,
         )
         store.message?.let { message ->
             Text(
                 text = message,
-                style = MiuixTheme.textStyles.footnote2,
+                kind = CouiTextKind.ItemSummary,
                 color = if (store.messageIsError) StatusError else StatusSuccess,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),

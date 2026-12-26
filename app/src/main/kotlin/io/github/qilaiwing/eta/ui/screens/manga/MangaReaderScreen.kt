@@ -18,12 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaReadingMode
-import top.yukonga.miuix.kmp.basic.Text
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun MangaReaderScreen(
@@ -47,6 +49,7 @@ internal fun MangaReaderScreen(
     onRetryWorkInfo: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     Box(
         modifier = Modifier
@@ -107,7 +110,7 @@ internal fun MangaReaderScreen(
                     .background(Color(0x99000000))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
-                Text(
+                EtaText(
                     text = stringResource(
                         R.string.manga_reader_page_indicator,
                         state.currentPageIndex + 1,
@@ -155,7 +158,7 @@ internal fun MangaReaderScreen(
                     if (!onPrevChapter()) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.manga_reader_no_prev_chapter),
+                            resources.getString(R.string.manga_reader_no_prev_chapter),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -164,7 +167,7 @@ internal fun MangaReaderScreen(
                     if (!onNextChapter()) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.manga_reader_no_next_chapter),
+                            resources.getString(R.string.manga_reader_no_next_chapter),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }

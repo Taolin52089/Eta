@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -82,13 +83,9 @@ import kotlin.math.min
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Annotation
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 private val DefaultOverlayMaxHeight: Dp = 360.dp
 
@@ -218,7 +215,6 @@ internal fun UserQuestionFormOverlay(
     message: ToolActivityMessageUi,
     modifier: Modifier = Modifier,
     broker: PendingInputBroker = PendingInputBroker.get(),
-    glassBackdrop: Backdrop? = null,
     maxHeight: Dp = DefaultOverlayMaxHeight,
     focusRequestId: String? = null,
     onFocusHandled: () -> Unit = {},
@@ -251,7 +247,6 @@ internal fun UserQuestionFormOverlay(
         spec = spec,
         interactive = interactive,
         broker = broker,
-        glassBackdrop = glassBackdrop,
         maxHeight = maxHeight,
         autoExpand = focusRequestId != null && focusRequestId == payload.requestId,
         onAutoExpandHandled = onFocusHandled,
@@ -381,7 +376,6 @@ private fun UserFormOverlayCard(
     spec: UserFormSpec,
     interactive: Boolean,
     broker: PendingInputBroker,
-    glassBackdrop: Backdrop?,
     maxHeight: Dp,
     autoExpand: Boolean,
     onAutoExpandHandled: () -> Unit,
@@ -389,7 +383,7 @@ private fun UserFormOverlayCard(
     onStale: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val palette = rememberFlatChatPalette()
     val scrollState = rememberScrollState()
     val imeVisible = WindowInsets.isImeVisible
@@ -486,7 +480,7 @@ private fun UserFormOverlayCard(
                     },
                 )
                 .onSizeChanged { measuredHeightPx = it.height }
-                .userFormGlassSurface(glassBackdrop = glassBackdrop, isDark = palette.isDark),
+                .userFormGlassSurface(isDark = palette.isDark),
         ) {
             Row(
                 modifier = Modifier
@@ -510,8 +504,8 @@ private fun UserFormOverlayCard(
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Annotation),
+                EtaIcon(
+                    imageVector = EtaIcons.Annotation,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = colors.primary,
@@ -520,7 +514,7 @@ private fun UserFormOverlayCard(
                 ShimmerText(
                     text = headerSummary,
                     active = false,
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = EtaTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.weight(1f),
                 )
@@ -584,9 +578,9 @@ private fun UserFormOverlayCard(
                             )
                         }
                         if (actionFailed) {
-                            Text(
+                            EtaText(
                                 text = stringResource(R.string.user_form_submit_rejected),
-                                style = MiuixTheme.textStyles.footnote2.copy(
+                                style = EtaTheme.textStyles.footnote2.copy(
                                     fontSize = 11.5.sp,
                                     lineHeight = 16.sp,
                                 ),
@@ -706,7 +700,7 @@ private fun UserFormResizeHandle(
     maxHeight: Dp,
     onHeightChange: (Dp) -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val density = LocalDensity.current.density
     val handleDescription = stringResource(R.string.user_form_resize_handle)
     val heightState = stringResource(R.string.user_form_resize_state, currentHeight.value.roundToInt())
@@ -757,7 +751,7 @@ private fun UserFormQuestionSection(
     maxHeight: Dp,
     onDraftChange: (QuestionDraft) -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val palette = rememberFlatChatPalette()
     val recommendedOption = question.recommendedOptionId?.let { optionId ->
         question.options.firstOrNull { it.id == optionId }
@@ -774,7 +768,7 @@ private fun UserFormQuestionSection(
     val noteBringIntoView = remember(question.id) { BringIntoViewRequester() }
     var otherFocused by remember(question.id) { mutableStateOf(false) }
     var noteFocused by remember(question.id) { mutableStateOf(false) }
-    val hintStyle = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp, lineHeight = 16.sp)
+    val hintStyle = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp, lineHeight = 16.sp)
 
     LaunchedEffect(draft.otherActive) {
         if (draft.otherActive && interactive) {
@@ -802,9 +796,9 @@ private fun UserFormQuestionSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (question.header.isNotBlank()) {
-            Text(
+            EtaText(
                 text = question.header,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                 ),
@@ -812,9 +806,9 @@ private fun UserFormQuestionSection(
             )
         }
         Row(verticalAlignment = Alignment.Top) {
-            Text(
+            EtaText(
                 text = question.question,
-                style = MiuixTheme.textStyles.body2.copy(
+                style = EtaTheme.textStyles.body2.copy(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                 ),
@@ -832,18 +826,18 @@ private fun UserFormQuestionSection(
                 } else {
                     stringResource(R.string.user_form_selected_count, draft.selected.size)
                 }
-                Text(
+                EtaText(
                     text = countText,
-                    style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+                    style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
                     color = palette.textSecondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
         if (question.description.isNotBlank()) {
-            Text(
+            EtaText(
                 text = question.description,
-                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                style = EtaTheme.textStyles.footnote2.copy(fontSize = 12.sp, lineHeight = 17.sp),
                 color = palette.textSecondary,
             )
         }
@@ -864,7 +858,7 @@ private fun UserFormQuestionSection(
                 else -> null
             }
             if (hint != null) {
-                Text(
+                EtaText(
                     text = hint,
                     style = hintStyle,
                     color = colors.error,
@@ -997,7 +991,7 @@ private fun UserFormSummaryCard(
     embeddedInWorkProcess: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val palette = rememberFlatChatPalette()
     val isDark = palette.isDark
     val faded = state == UserFormState.CANCELLED || state == UserFormState.UNAVAILABLE
@@ -1075,7 +1069,7 @@ private fun UserFormSummaryCard(
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.Rounded.Checklist,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
@@ -1085,7 +1079,7 @@ private fun UserFormSummaryCard(
                 ShimmerText(
                     text = summaryText,
                     active = false,
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = EtaTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.weight(1f),
                 )
@@ -1257,7 +1251,7 @@ private fun UserFormFallbackSummary(
     embeddedInWorkProcess: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -1283,7 +1277,7 @@ private fun UserFormFallbackSummary(
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = Icons.Rounded.Checklist,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
@@ -1291,15 +1285,15 @@ private fun UserFormFallbackSummary(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.user_form_fallback_title),
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = EtaTheme.textStyles.footnote2,
                         color = colors.onSurfaceVariantSummary,
                         maxLines = 1,
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.user_form_fallback_message),
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 11.5.sp,
                             lineHeight = 15.sp,
                         ),

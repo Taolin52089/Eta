@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -64,28 +65,15 @@ import io.github.qilaiwing.eta.agent.browser.BrowserSessionSnapshot
 import io.github.qilaiwing.eta.agent.browser.BrowserViewportMode
 import io.github.qilaiwing.eta.ui.components.StatusRunning
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import io.github.qilaiwing.eta.ui.components.pane.rememberGlassShadowOutsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.glass.glassPress
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal enum class BrowserDockMode {
     Hidden,
@@ -178,7 +166,6 @@ internal fun ChatBrowserDockStage(
     isKeyboardVisible: Boolean,
     hasInputDeckConflict: Boolean,
     suppressedByCompanionPane: Boolean,
-    glassBackdrop: Backdrop?,
     onOpenFullBrowser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -286,9 +273,6 @@ internal fun ChatBrowserDockStage(
         suppressedByCompanionPane = suppressedByCompanionPane,
     )
 
-    val shadow = GlassShadows.Regular
-    val shadowOutsets = rememberGlassShadowOutsets(shadow)
-
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.BottomCenter,
@@ -321,7 +305,7 @@ internal fun ChatBrowserDockStage(
             val isExpanded = mode == BrowserDockMode.ExpandedStage
             val dragOffsetY = remember { Animatable(0f) }
             val collapseThresholdPx = with(density) { 32.dp.toPx() }
-            val colors = MiuixTheme.colorScheme
+            val colors = EtaTheme.colors
             val isDark = colors.surface.luminance() < 0.5f
             val fallbackBg = if (!isDark && colors.surfaceContainer == colors.surface) {
                 Color(0xFFF5F6F8)
@@ -334,8 +318,6 @@ internal fun ChatBrowserDockStage(
                 colors.outline.copy(alpha = 0.45f)
             }
             // 24dp 连续圆角在 40dp 胶囊态自动贴合为 20dp 正胶囊，展开态与下方输入胶囊同径，变形零着色器重建。
-            val dockShape = remember { GlassShape(24.dp) }
-            val glassActive = glassBackdrop != null && isRuntimeShaderSupported()
 
             Box(
                 modifier = Modifier
@@ -346,37 +328,15 @@ internal fun ChatBrowserDockStage(
                         val stretch = (dy / 420f).coerceIn(-0.025f, 0.035f)
                         scaleX = 1f - stretch * 0.6f
                         scaleY = 1f - stretch * 0.35f
-                        outsets = shadowOutsets
                     }
-                    .glassPanel(
-                        backdrop = glassBackdrop,
-                        shape = dockShape,
-                        style = GlassDefaults.style(isDark),
-                        material = GlassMaterials.puredThinGlass(isDark),
-                        stroke = GlassEdgeStrokes.forTheme(
-                            isDark = isDark,
-                            light = GlassEdgeStrokes.SmallLight,
-                            dark = GlassEdgeStrokes.SmallDark,
-                        ),
-                        shadow = shadow,
-                        shading = false,
-                        fallback = Modifier
-                            .squircleSurface(
-                                color = fallbackBg,
-                                cornerRadius = 24.dp,
-                            )
-                            .squircleBorder(
-                                width = if (snapshot.needsUserAttention) 1.dp else 0.5.dp,
-                                color = fallbackBorder,
-                                cornerRadius = 24.dp,
-                            ),
+                    .etaSurface(
+                        color = fallbackBg,
+                        cornerRadius = 24.dp,
                     )
-                    .then(
-                        if (snapshot.needsUserAttention && glassActive) {
-                            Modifier.border(1.dp, colors.primary.copy(alpha = 0.5f), dockShape)
-                        } else {
-                            Modifier
-                        },
+                    .etaBorder(
+                        width = if (snapshot.needsUserAttention) 1.dp else 0.5.dp,
+                        color = fallbackBorder,
+                        cornerRadius = 24.dp,
                     )
                     .pointerInput(isExpanded, isStreaming, snapshot.isAgentActive) {
                         detectVerticalDragGestures(
@@ -460,7 +420,7 @@ private fun MicroBrowserCapsuleContent(
     snapshot: BrowserSessionSnapshot,
     onExpand: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val statusText = resolveStageStatusLine(snapshot)
 
@@ -468,7 +428,6 @@ private fun MicroBrowserCapsuleContent(
         modifier = Modifier
             .widthIn(min = 168.dp, max = 264.dp)
             .height(40.dp)
-            .glassPress(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -480,7 +439,7 @@ private fun MicroBrowserCapsuleContent(
     ) {
         BrowserMicroLens(session = session, snapshot = snapshot)
         BrowserStatusDot(active = snapshot.isAgentActive || snapshot.isLoading)
-        Text(
+        EtaText(
             text = statusText,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Medium,
@@ -489,8 +448,8 @@ private fun MicroBrowserCapsuleContent(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+        EtaIcon(
+            imageVector = EtaIcons.ChevronForward,
             contentDescription = stringResource(R.string.browser_stage_expand),
             modifier = Modifier
                 .size(13.dp)
@@ -508,7 +467,7 @@ private fun ExpandedBrowserStageContent(
     onOpenFullBrowser: () -> Unit,
     onResolveDialog: (Boolean) -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val statusText = resolveStageStatusLine(snapshot)
     val hostHint = snapshot.host.takeIf { it.isNotBlank() && !statusText.contains(it, ignoreCase = true) }
@@ -544,7 +503,7 @@ private fun ExpandedBrowserStageContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(canvasHeight)
-                    .squircleBorder(
+                    .etaBorder(
                         width = 0.5.dp,
                         color = colors.outline.copy(alpha = if (isDark) 0.22f else 0.16f),
                         cornerRadius = 18.dp,
@@ -576,7 +535,7 @@ private fun ExpandedBrowserStageContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Text(
+                EtaText(
                     text = statusText,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Medium,
@@ -586,7 +545,7 @@ private fun ExpandedBrowserStageContent(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (hostHint != null) {
-                    Text(
+                    EtaText(
                         text = hostHint,
                         fontSize = 11.5.sp,
                         color = colors.onSurfaceVariantSummary,
@@ -600,13 +559,13 @@ private fun ExpandedBrowserStageContent(
                 highlighted = snapshot.needsUserAttention || snapshot.isAgentActive,
                 onClick = onOpenFullBrowser,
             )
-            IconButton(
+            EtaIconButton(
                 onClick = onCollapse,
                 minWidth = 30.dp,
                 minHeight = 30.dp,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                EtaIcon(
+                    imageVector = EtaIcons.ChevronForward,
                     contentDescription = stringResource(R.string.browser_stage_collapse),
                     modifier = Modifier
                         .size(14.dp)

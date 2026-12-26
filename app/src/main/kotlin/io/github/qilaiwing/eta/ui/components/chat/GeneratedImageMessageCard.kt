@@ -1,4 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -64,22 +66,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ai
-import top.yukonga.miuix.kmp.icon.symbol.AiWriting
-import top.yukonga.miuix.kmp.icon.symbol.CollapseList
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.Error2
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Image
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.ChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.StatusError
@@ -178,18 +169,18 @@ private fun GeneratingPlaceholderCard(
     )
 
     val aspectRatio = remember(payload?.aspectRatio) { parsePlaceholderRatio(payload?.aspectRatio) }
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val accent = MiuixTheme.colorScheme.primary
-    val titleColor = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val accent = EtaTheme.colors.primary
+    val titleColor = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
     val maxCardWidth = if (assistantOverlay) 260.dp else 300.dp
 
     Column(
         modifier = Modifier
             .widthIn(max = maxCardWidth)
             .fillMaxWidth()
-            .squircleSurface(color = surfaceBg, cornerRadius = 18.dp)
-            .squircleBorder(0.75.dp, accent.copy(alpha = 0.16f), 18.dp),
+            .etaSurface(color = surfaceBg, cornerRadius = 18.dp)
+            .etaBorder(0.75.dp, accent.copy(alpha = 0.16f), 18.dp),
     ) {
         Box(
             modifier = Modifier
@@ -218,8 +209,8 @@ private fun GeneratingPlaceholderCard(
                         .background(accent.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Ai),
+                    EtaIcon(
+                        imageVector = EtaIcons.Ai,
                         contentDescription = null,
                         tint = accent.copy(alpha = pulse),
                         modifier = Modifier.size(22.dp),
@@ -233,13 +224,13 @@ private fun GeneratingPlaceholderCard(
                     requestedCount > 1 -> stringResource(R.string.imagegen_card_generating_multiple, requestedCount)
                     else -> stringResource(R.string.imagegen_card_generating)
                 }
-                Text(
+                EtaText(
                     text = actionLabel,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = titleColor,
                 )
-                Text(
+                EtaText(
                     text = if (elapsedSeconds > 0) {
                         stringResource(R.string.imagegen_card_elapsed_seconds, elapsedSeconds)
                     } else {
@@ -252,7 +243,7 @@ private fun GeneratingPlaceholderCard(
         }
         val promptPreview = payload?.prompt?.trim().orEmpty()
         if (promptPreview.isNotEmpty()) {
-            Text(
+            EtaText(
                 text = promptPreview,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
@@ -282,10 +273,10 @@ private fun GeneratedImagesGalleryCard(
     var promptExpanded by rememberSaveable(messageId) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
 
-    val surfaceBg = MiuixTheme.colorScheme.surfaceContainerHigh
-    val titleColor = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.14f)
+    val surfaceBg = EtaTheme.colors.surfaceContainerHigh
+    val titleColor = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
+    val borderColor = EtaTheme.colors.outline.copy(alpha = 0.14f)
     val maxWidth = if (assistantOverlay) 276.dp else 324.dp
 
     val openPreviewAt: (Int) -> Unit = { idx ->
@@ -368,7 +359,7 @@ private fun GeneratedImagesGalleryCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ImageCardChipButton(
-                    icon = MiuixIcons.Symbol.Download,
+                    icon = EtaIcons.Download,
                     label = when {
                         saving -> stringResource(R.string.imagegen_card_saving)
                         payload.images.size > 1 -> stringResource(R.string.imagegen_card_save_all)
@@ -406,7 +397,7 @@ private fun GeneratedImagesGalleryCard(
                     },
                 )
                 ImageCardChipButton(
-                    icon = MiuixIcons.Symbol.Share,
+                    icon = EtaIcons.Share,
                     label = stringResource(R.string.imagegen_card_action_share),
                     surfaceBg = surfaceBg,
                     contentColor = titleColor,
@@ -427,7 +418,7 @@ private fun GeneratedImagesGalleryCard(
                 )
                 if (onEditImage != null) {
                     ImageCardChipButton(
-                        icon = MiuixIcons.Symbol.AiWriting,
+                        icon = EtaIcons.AiWriting,
                         label = stringResource(R.string.imagegen_card_action_edit),
                         surfaceBg = surfaceBg,
                         contentColor = titleColor,
@@ -452,15 +443,13 @@ private fun GeneratedImagesGalleryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = stringResource(R.string.imagegen_card_prompt_label),
                             fontSize = 11.sp,
                             color = summaryColor,
                         )
-                        Icon(
-                            painter = rememberSymbolPainter(
-                                if (promptExpanded) MiuixIcons.Symbol.CollapseList else MiuixIcons.Symbol.ExpandList,
-                            ),
+                        EtaIcon(
+                            imageVector = if (promptExpanded) EtaIcons.CollapseList else EtaIcons.ExpandList,
                             contentDescription = null,
                             tint = summaryColor,
                             modifier = Modifier.size(14.dp),
@@ -485,14 +474,14 @@ private fun GeneratedImagesGalleryCard(
                                 append(" · ${it.width}×${it.height}")
                             }
                         }
-                        Text(
+                        EtaText(
                             text = meta,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = summaryColor,
                         )
                     }
-                    Text(
+                    EtaText(
                         text = payload.prompt,
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
@@ -527,8 +516,8 @@ private fun GeneratedImageTile(
             .graphicsLayer {
                 alpha = if (previewer?.isPresenting(groupKey, index) == true) 0f else 1f
             }
-            .squircleSurface(color = surfaceBg, cornerRadius = 16.dp)
-            .squircleBorder(0.75.dp, borderColor, 16.dp)
+            .etaSurface(color = surfaceBg, cornerRadius = 16.dp)
+            .etaBorder(0.75.dp, borderColor, 16.dp)
             .clickable(enabled = bitmap != null && previewer != null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -547,16 +536,16 @@ private fun GeneratedImageTile(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(12.dp),
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Image),
+                    EtaIcon(
+                        imageVector = EtaIcons.Image,
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        tint = EtaTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier.size(22.dp),
                     )
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.imagegen_card_image_missing),
                         fontSize = 11.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -573,7 +562,7 @@ private fun GeneratedImageTile(
 
 @Composable
 private fun ImageCardChipButton(
-    icon: VariableSymbol,
+    icon: ImageVector,
     label: String,
     surfaceBg: Color,
     contentColor: Color,
@@ -589,13 +578,13 @@ private fun ImageCardChipButton(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
+        EtaIcon(
+            imageVector = icon,
             contentDescription = label,
             tint = contentColor.copy(alpha = if (enabled) 0.85f else 0.4f),
             modifier = Modifier.size(14.dp),
         )
-        Text(
+        EtaText(
             text = label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
@@ -610,15 +599,15 @@ private fun GeneratedImageStatusNotice(
     title: String,
     detail: String?,
 ) {
-    val dark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
+    val dark = EtaTheme.colors.surface.luminance() < 0.5f
     val bg = if (isError) {
         StatusError.copy(alpha = if (dark) 0.16f else 0.09f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainerHigh
+        EtaTheme.colors.surfaceContainerHigh
     }
-    val tint = if (isError) StatusError else MiuixTheme.colorScheme.primary
-    val titleColor = MiuixTheme.colorScheme.onSurface
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val tint = if (isError) StatusError else EtaTheme.colors.primary
+    val titleColor = EtaTheme.colors.onSurface
+    val summaryColor = EtaTheme.colors.onSurfaceVariantSummary
 
     Row(
         modifier = Modifier
@@ -630,8 +619,8 @@ private fun GeneratedImageStatusNotice(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(if (isError) MiuixIcons.Symbol.Error2 else MiuixIcons.Symbol.Ai),
+        EtaIcon(
+            imageVector = (if (isError) EtaIcons.Error2 else EtaIcons.Ai),
             contentDescription = null,
             tint = tint,
             modifier = Modifier
@@ -639,14 +628,14 @@ private fun GeneratedImageStatusNotice(
                 .size(18.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
+            EtaText(
                 text = title,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = titleColor,
             )
             if (!detail.isNullOrBlank()) {
-                Text(
+                EtaText(
                     text = detail,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,

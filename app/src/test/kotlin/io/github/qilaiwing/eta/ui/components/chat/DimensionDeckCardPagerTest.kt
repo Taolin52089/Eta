@@ -51,7 +51,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
-import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 class DeckPageMathTest {
 
@@ -309,7 +308,6 @@ class DimensionDeckCardPagerTest {
         harness.setContent {
             AgentAppTheme(appearance = AppearanceSettings()) {
                 CompositionLocalProvider(
-                    LocalSquircleEnabled provides false,
                     LocalDensity provides Density(
                         density = LocalDensity.current.density,
                         fontScale = 1.6f,
@@ -446,31 +444,29 @@ class DimensionDeckCardPagerTest {
         }
         setContent {
             AgentAppTheme(appearance = AppearanceSettings()) {
-                CompositionLocalProvider(LocalSquircleEnabled provides false) {
-                    DimensionDeckCard(
-                        messageId = messageId,
-                        items = items,
-                        batchIndex = batchIndex,
-                        hasMore = hasMore,
-                        totalCount = totalCount,
-                        batchSize = batchSize,
-                        assistantOverlay = false,
-                        module = DimensionCardModule.MANGA,
-                        batchLoading = batchLoading,
-                        batchError = batchError,
-                        emptyText = "",
-                        onItemClick = {},
-                        onPrevBatch = onPrev,
-                        onNextBatch = onNext,
-                        onRetryBatch = onRetry,
-                        coverContent = { _, modifier ->
-                            Box(
-                                modifier = modifier
-                                    .size(16.dp),
-                            )
-                        },
-                    )
-                }
+                DimensionDeckCard(
+                    messageId = messageId,
+                    items = items,
+                    batchIndex = batchIndex,
+                    hasMore = hasMore,
+                    totalCount = totalCount,
+                    batchSize = batchSize,
+                    assistantOverlay = false,
+                    module = DimensionCardModule.MANGA,
+                    batchLoading = batchLoading,
+                    batchError = batchError,
+                    emptyText = "",
+                    onItemClick = {},
+                    onPrevBatch = onPrev,
+                    onNextBatch = onNext,
+                    onRetryBatch = onRetry,
+                    coverContent = { _, modifier ->
+                        Box(
+                            modifier = modifier
+                                .size(16.dp),
+                        )
+                    },
+                )
             }
         }
         advance(8)

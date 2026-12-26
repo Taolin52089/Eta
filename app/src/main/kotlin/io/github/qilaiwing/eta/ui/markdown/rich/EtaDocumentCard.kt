@@ -38,9 +38,9 @@ import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 写作文档卡片（`eta-doc` 围栏块）。
@@ -109,16 +109,16 @@ internal fun EtaDocumentCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = Icons.Rounded.Description,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = EtaTheme.colors.primary,
             )
             Spacer(modifier = Modifier.width(7.dp))
-            Text(
+            EtaText(
                 text = spec.title,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -134,15 +134,15 @@ internal fun EtaDocumentCard(
                 Badge(
                     text = stringResource(R.string.rich_doc_edited_badge),
                     style = style,
-                    accent = MiuixTheme.colorScheme.primary,
+                    accent = EtaTheme.colors.primary,
                 )
             }
         }
 
         if (!preview.isNullOrBlank()) {
-            Text(
+            EtaText(
                 text = preview,
-                style = MiuixTheme.textStyles.footnote2.copy(
+                style = EtaTheme.textStyles.footnote2.copy(
                     fontSize = 12.5.sp,
                     lineHeight = 19.sp,
                 ),
@@ -157,9 +157,9 @@ internal fun EtaDocumentCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.rich_doc_char_count, charCount),
-                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                 color = style.markerColor,
                 maxLines = 1,
             )
@@ -179,23 +179,23 @@ internal fun EtaDocumentCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
-                    tint = if (copied) MiuixTheme.colorScheme.primary else style.secondaryColor,
+                    tint = if (copied) EtaTheme.colors.primary else style.secondaryColor,
                 )
-                Text(
+                EtaText(
                     text = if (copied) {
                         stringResource(R.string.copy_copied)
                     } else {
                         stringResource(R.string.rich_doc_copy)
                     },
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                     ),
-                    color = if (copied) MiuixTheme.colorScheme.primary else style.secondaryColor,
+                    color = if (copied) EtaTheme.colors.primary else style.secondaryColor,
                     maxLines = 1,
                 )
             }
@@ -212,17 +212,17 @@ internal fun EtaDocumentCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(
+                EtaIcon(
                     imageVector = if (spec.editable) Icons.Rounded.Edit else Icons.Rounded.Visibility,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = style.codeBackground,
                 )
-                Text(
+                EtaText(
                     text = stringResource(
                         if (spec.editable) R.string.rich_doc_open_edit else R.string.rich_doc_open_read,
                     ),
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
@@ -253,9 +253,9 @@ private fun Badge(
     style: MarkdownStyle,
     accent: androidx.compose.ui.graphics.Color,
 ) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote2.copy(
+        style = EtaTheme.textStyles.footnote2.copy(
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
         ),

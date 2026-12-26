@@ -53,8 +53,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 分组柱状图（100% Compose `Canvas` 绘制，绝无 WebView / 图表库）。
@@ -567,9 +567,9 @@ internal fun ChartCardShell(
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     if (!title.isNullOrBlank()) {
-                        Text(
+                        EtaText(
                             text = title,
-                            style = MiuixTheme.textStyles.footnote1.copy(
+                            style = EtaTheme.textStyles.footnote1.copy(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
@@ -579,9 +579,9 @@ internal fun ChartCardShell(
                         )
                     }
                     if (!subtitle.isNullOrBlank()) {
-                        Text(
+                        EtaText(
                             text = subtitle,
-                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+                            style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
                             color = style.secondaryColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -590,9 +590,9 @@ internal fun ChartCardShell(
                 }
                 if (!unit.isNullOrBlank()) {
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    EtaText(
                         text = unit,
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -654,17 +654,17 @@ internal fun ChartLegend(
                                 .clip(CircleShape)
                                 .background(entry.color.copy(alpha = if (dimmed) 0.4f else 1f)),
                         )
-                        Text(
+                        EtaText(
                             text = entry.label,
-                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 10.5.sp),
+                            style = EtaTheme.textStyles.footnote2.copy(fontSize = 10.5.sp),
                             color = if (dimmed) style.secondaryColor else style.textColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (!entry.trailing.isNullOrBlank()) {
-                            Text(
+                            EtaText(
                                 text = entry.trailing,
-                                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 10.5.sp),
+                                style = EtaTheme.textStyles.footnote2.copy(fontSize = 10.5.sp),
                                 color = if (dimmed) style.markerColor else style.secondaryColor,
                                 maxLines = 1,
                             )
@@ -681,9 +681,9 @@ internal fun ChartLegend(
 
 @Composable
 internal fun ChartEmptyHint(style: MarkdownStyle) {
-    Text(
+    EtaText(
         text = "No data",
-        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
+        style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.5.sp),
         color = style.secondaryColor,
         modifier = Modifier.padding(vertical = 20.dp),
     )

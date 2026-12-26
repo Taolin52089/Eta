@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.providers
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -47,28 +48,28 @@ import io.github.qilaiwing.eta.data.provider.supportsModelProtocolOverride
 import io.github.qilaiwing.eta.data.repository.ModelRepository
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.ui.components.ChoiceChip
 import io.github.qilaiwing.eta.ui.components.DecimalDigits
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.formatCompactTokenCount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val editableReasoningEfforts = listOf(
     ReasoningEffort.OFF,
@@ -124,16 +125,18 @@ internal fun ProviderModelEditScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
+                    EtaText(
                         text = missingText,
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.body1,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    TextButton(
-                        text = stringResource(R.string.ui_return_11d024),
+                    Button(
                         onClick = onBack,
-                    )
+                        style = CouiButtonStyle.Secondary,
+                    ) {
+                        Text(text = stringResource(R.string.ui_return_11d024), kind = CouiTextKind.Button)
+                    }
                 }
             }
         }
@@ -433,7 +436,7 @@ private fun ProviderModelEditContent(
         modifier = Modifier.imePadding(),
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Ok,
+                icon = EtaIcons.Ok,
                 contentDescription = stringResource(R.string.action_save),
                 enabled = canSave,
                 onClick = onSave,
@@ -441,33 +444,23 @@ private fun ProviderModelEditContent(
         },
         overlay = {
             if (!isNew) {
-                GlassDialog(
-                    show = showDeleteDialog,
-                    backdrop = currentGlassOverlayBackdrop(),
+                EtaConfirmDialog(
+                    visible = showDeleteDialog,
                     title = stringResource(R.string.ui_delete_model_cf24da),
-                    summary = stringResource(R.string.provider_model_delete_summary, initialModel.displayName),
+                    message = stringResource(R.string.provider_model_delete_summary, initialModel.displayName),
+                    confirmText = deleteConfirmText,
+                    cancelText = stringResource(R.string.action_cancel),
+                    cancelEnabled = !isSaving,
+                    confirmEnabled = !isSaving,
+                    destructive = true,
+                    onConfirm = onConfirmDelete,
                     onDismissRequest = { if (!isSaving) showDeleteDialog = false },
-                ) {
-                    DialogActions(
-                        confirmText = deleteConfirmText,
-                        cancelEnabled = !isSaving,
-                        confirmEnabled = !isSaving,
-                        destructive = true,
-                        onCancel = { showDeleteDialog = false },
-                        onConfirm = onConfirmDelete,
-                    )
-                }
+                )
             }
         },
     ) {
         item(key = "basic") {
-            SmallTitle(text = stringResource(R.string.provider_i18n_model_section_basic))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 8.dp),
-            ) {
+            EtaSettingsGroup(title = stringResource(R.string.provider_i18n_model_section_basic)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -477,26 +470,28 @@ private fun ProviderModelEditContent(
                     TextField(
                         state = displayNameState,
                         enabled = !isSaving,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        label = stringResource(R.string.ui_display_name_ed16be),
+                        title = stringResource(R.string.ui_display_name_ed16be),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                     )
                     TextField(
                         state = modelIdState,
                         enabled = !isSaving,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        label = "Model ID",
+                        title = "Model ID",
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Ascii,
                             imeAction = ImeAction.Next,
                         ),
                         modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                     )
                     modelIdError?.let { errorText ->
-                        Text(
+                        EtaText(
                             text = errorText,
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = EtaTheme.textStyles.footnote2,
                             color = StatusError,
                             modifier = Modifier.padding(start = 4.dp),
                         )
@@ -504,14 +499,15 @@ private fun ProviderModelEditContent(
                     TextField(
                         state = contextWindowState,
                         enabled = !isSaving,
-                        lineLimits = TextFieldLineLimits.SingleLine,
                         inputTransformation = DecimalDigits,
-                        label = stringResource(R.string.ui_context_length_tokens_227860),
+                        title = stringResource(R.string.ui_context_length_tokens_227860),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Next,
                         ),
                         modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -529,14 +525,15 @@ private fun ProviderModelEditContent(
                     TextField(
                         state = maxOutputTokensState,
                         enabled = !isSaving,
-                        lineLimits = TextFieldLineLimits.SingleLine,
                         inputTransformation = DecimalDigits,
-                        label = stringResource(R.string.provider_i18n_max_output_tokens_label),
+                        title = stringResource(R.string.provider_i18n_max_output_tokens_label),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = ImeAction.Done,
                         ),
                         modifier = Modifier.fillMaxWidth(),
+                        minLines = 1,
+                        maxLines = 1,
                     )
                 }
             }
@@ -562,20 +559,14 @@ private fun ProviderModelEditContent(
                 color = if (basicFootnoteError != null) {
                     StatusError
                 } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    EtaTheme.colors.onSurfaceVariantSummary
                 },
             )
         }
 
         item(key = "thinking") {
-            SmallTitle(text = stringResource(R.string.provider_i18n_model_section_thinking))
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 8.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.provider_i18n_model_section_thinking)) {
+                EtaSwitchItem(
                     title = thinkingTitle,
                     summary = thinkingSummary,
                     checked = reasoningEnabled,
@@ -613,9 +604,9 @@ private fun ProviderModelEditContent(
                     }
                 }
                 if (reasoningOverrideActive) {
-                    BasicComponent(
+                    EtaNavItem(
                         title = stringResource(R.string.ui_restore_automatic_8d4e1e),
-                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.primary),
+                        highlighted = true,
                         enabled = !isSaving,
                         onClick = ::resetAutomaticReasoning,
                     )
@@ -626,13 +617,7 @@ private fun ProviderModelEditContent(
 
         if (allowProtocolOverride) {
             item(key = "protocol") {
-                SmallTitle(text = stringResource(R.string.provider_i18n_model_protocol_title))
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = if (showBaseUrlOverride) 12.dp else 8.dp),
-                ) {
+                EtaSettingsGroup(title = stringResource(R.string.provider_i18n_model_protocol_title)) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -665,28 +650,28 @@ private fun ProviderModelEditContent(
                             TextField(
                                 state = baseUrlOverrideState,
                                 enabled = !isSaving,
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                label = stringResource(R.string.provider_i18n_model_base_url_override_label),
-                                useLabelAsPlaceholder = true,
+                                title = stringResource(R.string.provider_i18n_model_base_url_override_label),
                                 keyboardOptions = KeyboardOptions(
                                     keyboardType = KeyboardType.Uri,
                                     imeAction = ImeAction.Done,
                                 ),
                                 modifier = Modifier.fillMaxWidth(),
+                                minLines = 1,
+                                maxLines = 1,
                             )
                             if (baseUrlOverrideError != null) {
-                                Text(
+                                EtaText(
                                     text = baseUrlOverrideError,
-                                    style = MiuixTheme.textStyles.footnote2,
+                                    style = EtaTheme.textStyles.footnote2,
                                     color = StatusError,
                                     modifier = Modifier.padding(start = 4.dp),
                                 )
                             } else {
                                 overrideEndpointPreview?.let { preview ->
-                                    Text(
+                                    EtaText(
                                         text = "POST $preview",
-                                        style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        style = EtaTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+                                        color = EtaTheme.colors.onSurfaceVariantSummary,
                                         softWrap = true,
                                         modifier = Modifier.padding(start = 4.dp),
                                     )
@@ -718,17 +703,19 @@ private fun ProviderModelEditContent(
 
         if (!isNew) {
             item(key = "delete") {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(top = 4.dp, bottom = 12.dp),
-                ) {
-                    BasicComponent(
-                        title = stringResource(R.string.ui_delete_model_cf24da),
-                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                EtaSettingsGroup(modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                    Item(
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = !isSaving,
+                        title = {
+                            EtaItemTitle(
+                                text = stringResource(R.string.ui_delete_model_cf24da),
+                                enabled = !isSaving,
+                                color = EtaTheme.colors.error,
+                            )
+                        },
                         onClick = { showDeleteDialog = true },
+                        dark = CouiTheme.isDark,
                     )
                 }
             }
@@ -739,12 +726,13 @@ private fun ProviderModelEditContent(
 @Composable
 private fun SectionFootnote(
     text: String,
-    color: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    color: Color = Color.Unspecified,
 ) {
-    Text(
+    val resolvedColor = if (color == Color.Unspecified) EtaTheme.colors.onSurfaceVariantSummary else color
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = color,
+        style = EtaTheme.textStyles.footnote1,
+        color = resolvedColor,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 28.dp, end = 28.dp, bottom = 14.dp),

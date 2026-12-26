@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -27,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -38,44 +41,41 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.PageScaffold
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
 import io.github.qilaiwing.eta.ui.markdown.LazyStaticMarkdown
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
 import io.github.qilaiwing.eta.ui.model.AgentMemoryAction
 import io.github.qilaiwing.eta.ui.model.AgentMemoryUiState
 import java.text.NumberFormat
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class MemoryViewMode { Preview, Edit }
 
@@ -109,53 +109,41 @@ internal fun AgentMemoryScreen(
         onBack = { onAction(AgentMemoryAction.NavigateBack) },
         actions = {
             TopBarActionButton(
-                icon = MiuixIcons.Symbol.Delete,
+                icon = EtaIcons.Delete,
                 contentDescription = stringResource(R.string.ui_clear_all_memory_a43bd3),
                 enabled = canClear,
                 onClick = { showClearDialog = true },
             )
         },
         overlay = {
-            val overlayBackdrop = currentGlassOverlayBackdrop()
-            GlassDialog(
-                show = showClearDialog,
-                backdrop = overlayBackdrop,
+            EtaConfirmDialog(
+                visible = showClearDialog,
                 title = stringResource(R.string.ui_clear_all_memory_a43bd3),
-                summary = stringResource(R.string.ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac),
+                message = stringResource(R.string.ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac),
+                confirmText = stringResource(R.string.memory_clear),
+                destructive = true,
+                confirmEnabled = !state.isSaving,
+                onConfirm = {
+                    showClearDialog = false
+                    onAction(AgentMemoryAction.Clear)
+                },
                 onDismissRequest = { showClearDialog = false },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.memory_clear),
-                    destructive = true,
-                    confirmEnabled = !state.isSaving,
-                    onCancel = { showClearDialog = false },
-                    onConfirm = {
-                        showClearDialog = false
-                        onAction(AgentMemoryAction.Clear)
-                    },
-                )
-            }
+                cancelText = stringResource(R.string.action_cancel),
+            )
 
             val activeNotice = state.notice ?: retainedNotice
-            GlassDialog(
-                show = state.notice != null,
-                backdrop = overlayBackdrop,
+            val dismissNotice = { onAction(AgentMemoryAction.DismissNotice) }
+            EtaDialog(
+                visible = state.notice != null,
                 title = stringResource(R.string.ui_memory_b55ff5),
-                summary = activeNotice,
-                onDismissRequest = { onAction(AgentMemoryAction.DismissNotice) },
-                onDismissFinished = { if (state.notice == null) retainedNotice = null },
-            ) {
-                GlassDialogButton(
-                    onClick = { onAction(AgentMemoryAction.DismissNotice) },
-                    role = GlassDialogButtonRole.Normal,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_knew_cb63c6),
-                        style = MiuixTheme.textStyles.button,
-                    )
-                }
-            }
+                message = activeNotice,
+                onDismissRequest = dismissNotice,
+                confirmAction = CouiDialogAction(
+                    text = stringResource(R.string.ui_knew_cb63c6),
+                    onClick = dismissNotice,
+                    style = CouiButtonStyle.Secondary,
+                ),
+            )
         },
     ) { paddingValues, scrollBehavior, sidePadding ->
         Column(
@@ -199,19 +187,16 @@ private fun MemorySettingsGroup(
     state: AgentMemoryUiState,
     onAction: (AgentMemoryAction) -> Unit,
 ) {
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
-    ) {
-        SwitchPreference(
+    EtaSettingsGroup {
+        EtaSwitchItem(
             title = stringResource(R.string.ui_enable_memory_4b69b7),
             summary = stringResource(R.string.ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23),
             checked = state.enabled,
             enabled = !state.isLoading,
             onCheckedChange = { onAction(AgentMemoryAction.ToggleEnabled(it)) },
         )
-        BasicComponent(
+        EtaDivider()
+        EtaInfoItem(
             title = stringResource(R.string.ui_core_memory_injection_budget_48b5d5),
             summary = stringResource(R.string.memory_budget_summary, formatNumber(state.coreBudgetChars)),
         )
@@ -226,64 +211,70 @@ private fun MemoryDocumentCard(
     onDraftChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val overLimit = state.draftBytes > state.maxBytes
-    Card(modifier = modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 16.dp,
-                    end = 10.dp,
-                    top = 12.dp,
-                    bottom = 12.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Notes),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = colors.primary,
-            )
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "MEMORY.md",
-                    style = MiuixTheme.textStyles.body2,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.onSurface,
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.surfaceContainer),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = 10.dp,
+                        top = 12.dp,
+                        bottom = 12.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EtaIcon(
+                    imageVector = EtaIcons.Notes,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.primary,
                 )
-                Text(
-                    text = "${formatBytes(state.draftBytes)} / ${formatBytes(state.maxBytes)}",
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = if (overLimit) colors.error else colors.onSurfaceVariantSummary,
-                )
-            }
-            MemoryModeSwitch(mode = mode, enabled = !state.isLoading, onModeChange = onModeChange)
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(0.5.dp)
-                .background(colors.dividerLine),
-        )
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            when {
-                state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    InfiniteProgressIndicator(size = 24.dp)
+                Spacer(Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "MEMORY.md",
+                        kind = CouiTextKind.ItemTitle,
+                        color = colors.onSurface,
+                    )
+                    BasicText(
+                        text = "${formatBytes(state.draftBytes)} / ${formatBytes(state.maxBytes)}",
+                        style = EtaTheme.textStyles.footnote2,
+                        color = { if (overLimit) colors.error else colors.onSurfaceVariantSummary },
+                    )
                 }
-                else -> Crossfade(targetState = mode, label = "memory_mode") { current ->
-                    when (current) {
-                        MemoryViewMode.Preview -> MemoryPreview(
-                            content = state.draft,
-                            onStartEditing = { onModeChange(MemoryViewMode.Edit) },
-                        )
-                        MemoryViewMode.Edit -> MemoryEditor(
-                            value = state.draft,
-                            enabled = !state.isSaving,
-                            onValueChange = onDraftChange,
-                        )
+                MemoryModeSwitch(mode = mode, enabled = !state.isLoading, onModeChange = onModeChange)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(colors.dividerLine),
+            )
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                when {
+                    state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        EtaLoadingIndicator(size = 24.dp)
+                    }
+                    else -> Crossfade(targetState = mode, label = "memory_mode") { current ->
+                        when (current) {
+                            MemoryViewMode.Preview -> MemoryPreview(
+                                content = state.draft,
+                                onStartEditing = { onModeChange(MemoryViewMode.Edit) },
+                            )
+                            MemoryViewMode.Edit -> MemoryEditor(
+                                value = state.draft,
+                                enabled = !state.isSaving,
+                                onValueChange = onDraftChange,
+                            )
+                        }
                     }
                 }
             }
@@ -294,6 +285,7 @@ private fun MemoryDocumentCard(
 @Composable
 private fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
     if (content.isBlank()) {
+        val colors = EtaTheme.colors
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -304,15 +296,16 @@ private fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
         ) {
             Text(
                 text = stringResource(R.string.memory_empty_title),
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
+                kind = CouiTextKind.ItemTitle,
+                color = colors.onSurface,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                kind = CouiTextKind.ItemSummary,
+                color = colors.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
             )
         }
         return
@@ -332,7 +325,7 @@ private fun MemoryEditor(
     enabled: Boolean,
     onValueChange: (String) -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val focusRequester = remember { FocusRequester() }
     Box(
         modifier = Modifier
@@ -342,10 +335,10 @@ private fun MemoryEditor(
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         if (value.isEmpty()) {
-            Text(
+            BasicText(
                 text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
                 style = MemoryTextStyle(),
-                color = colors.onSurfaceVariantSummary,
+                color = { colors.onSurfaceVariantSummary },
             )
         }
         BasicTextField(
@@ -361,7 +354,7 @@ private fun MemoryEditor(
 }
 
 @Composable
-private fun MemoryTextStyle() = MiuixTheme.textStyles.body2.copy(lineHeight = 22.sp)
+private fun MemoryTextStyle() = EtaTheme.textStyles.body2.copy(lineHeight = 22.sp)
 
 @Composable
 private fun MemoryModeSwitch(
@@ -369,28 +362,20 @@ private fun MemoryModeSwitch(
     enabled: Boolean,
     onModeChange: (MemoryViewMode) -> Unit,
 ) {
-    val backdrop = rememberLayerBackdrop()
-    val colors = MiuixTheme.colorScheme
     val previewLabel = stringResource(R.string.memory_mode_preview)
     val editLabel = stringResource(R.string.memory_mode_edit)
     val tabs = remember(previewLabel, editLabel) { listOf(previewLabel, editLabel) }
-    GlassSegmentedTabRow(
-        tabs = tabs,
+    EtaSegmentedControl(
+        labels = tabs,
         selectedIndex = mode.ordinal,
-        onSelect = { index ->
+        onSelected = { index ->
             if (enabled) {
                 onModeChange(MemoryViewMode.entries[index])
             }
         },
-        backdrop = backdrop,
+        enabled = enabled,
+        small = true,
         modifier = Modifier.width(156.dp),
-        surfaceAlpha = 0f,
-        shadow = null,
-        height = 34.dp,
-        trackColor = colors.surfaceContainerHigh,
-        indicatorColor = colors.surface,
-        selectedContentColor = colors.onSurface,
-        contentColor = colors.onSurfaceVariantSummary,
     )
 }
 
@@ -400,6 +385,7 @@ private fun MemorySaveBar(
     onDiscard: () -> Unit,
     onSave: () -> Unit,
 ) {
+    val colors = EtaTheme.colors
     val overLimit = state.draftBytes > state.maxBytes
     AnimatedVisibility(
         visible = !state.isLoading && (state.hasUnsavedChanges || state.isSaving),
@@ -419,32 +405,31 @@ private fun MemorySaveBar(
                     modifier = Modifier
                         .size(6.dp)
                         .background(
-                            if (overLimit) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
+                            if (overLimit) colors.error else colors.primary,
                             CircleShape,
                         ),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(if (overLimit) R.string.memory_over_limit else R.string.memory_unsaved_changes),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = if (overLimit) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    kind = CouiTextKind.ItemSummary,
+                    color = if (overLimit) colors.error else colors.onSurfaceVariantSummary,
                     maxLines = 2,
                 )
             }
-            TextButton(
+            Button(
+                modifier = Modifier.heightIn(min = 40.dp),
                 text = stringResource(R.string.memory_discard),
                 enabled = !state.isSaving,
                 onClick = onDiscard,
-                minHeight = 36.dp,
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                style = CouiButtonStyle.Secondary,
             )
-            TextButton(
+            Button(
+                modifier = Modifier.heightIn(min = 40.dp),
                 text = stringResource(if (state.isSaving) R.string.memory_saving else R.string.memory_save),
                 enabled = state.canSave,
                 onClick = onSave,
-                minHeight = 36.dp,
-                insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                style = CouiButtonStyle.Primary,
             )
         }
     }

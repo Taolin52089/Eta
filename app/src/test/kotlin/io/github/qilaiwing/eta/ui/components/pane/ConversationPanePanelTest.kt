@@ -380,7 +380,7 @@ class ConversationPanePanelTest {
             for (selection in listOf("conv-other", "conv-role")) {
                 selectedId = selection
                 pumpFrames(activity, frameClock)
-                val avatarNode = collectSemanticsNodes(activity.window.decorView, unmerged = true)
+                val avatarNode = collectActivitySemanticsNodes(activity, unmerged = true)
                     .firstOrNull { node ->
                         node.config.getOrNull(SemanticsProperties.Text)
                             .orEmpty()
@@ -471,7 +471,7 @@ class ConversationPanePanelTest {
             assertFalse("Cancel button should stay hidden when collapsed", collapsedTexts.any { it == cancelLabel })
 
             // 点击搜索输入框展开搜索：取消按钮出现，权限/设置按钮退出语义与交互范围
-            val searchInput = collectSemanticsNodes(activity.window.decorView).first { node ->
+            val searchInput = collectActivitySemanticsNodes(activity).first { node ->
                 node.config.contains(SemanticsActions.SetText)
             }
             searchInput.config[SemanticsActions.OnClick].action?.invoke()
@@ -494,7 +494,7 @@ class ConversationPanePanelTest {
             assertTrue("Settings button should return after cancel", restoredTexts.any { it == settingsLabel })
 
             // 再次展开并用系统返回收起：返回优先关闭搜索，不关闭侧栏
-            val searchInputAgain = collectSemanticsNodes(activity.window.decorView).first { node ->
+            val searchInputAgain = collectActivitySemanticsNodes(activity).first { node ->
                 node.config.contains(SemanticsActions.SetText)
             }
             searchInputAgain.config[SemanticsActions.OnClick].action?.invoke()
@@ -586,7 +586,7 @@ class ConversationPanePanelTest {
             repeat(6) { pumpFrames(activity, frameClock) }
 
             fun rowTopY(title: String): Float =
-                collectSemanticsNodes(activity.window.decorView)
+                collectActivitySemanticsNodes(activity)
                     .first { node ->
                         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title }
                     }
@@ -1196,7 +1196,7 @@ class ConversationPanePanelTest {
     )
 
     private fun nodeTopY(activity: ComponentActivity, text: String): Float =
-        collectSemanticsNodes(activity.window.decorView)
+        collectActivitySemanticsNodes(activity)
             .first { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
             }
@@ -1228,13 +1228,13 @@ class ConversationPanePanelTest {
     }
 
     private fun collectAllTexts(activity: ComponentActivity): List<String> =
-        collectSemanticsNodes(activity.window.decorView).flatMap { node ->
+        collectActivitySemanticsNodes(activity).flatMap { node ->
             (node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }) +
                 node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         }
 
     private fun clickByLabel(activity: ComponentActivity, label: String) {
-        val nodes = collectSemanticsNodes(activity.window.decorView)
+        val nodes = collectActivitySemanticsNodes(activity)
         val target = nodes.firstOrNull { node ->
             node.config.contains(SemanticsActions.OnClick) && (
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
@@ -1273,6 +1273,19 @@ class ConversationPanePanelTest {
                 forceLayoutTree(view.getChildAt(i))
             }
         }
+    }
+
+    private fun collectActivitySemanticsNodes(
+        activity: ComponentActivity,
+        unmerged: Boolean = false,
+    ): List<SemanticsNode> {
+        val result = mutableListOf<SemanticsNode>()
+        val wmg = Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null)
+        @Suppress("UNCHECKED_CAST")
+        val views = wmg.javaClass.getDeclaredField("mViews").apply { isAccessible = true }.get(wmg) as List<*>
+        val roots = views.filterIsInstance<View>() + activity.window.decorView
+        roots.distinct().forEach { root -> result += collectSemanticsNodes(root, unmerged) }
+        return result
     }
 
     private fun collectSemanticsNodes(root: View, unmerged: Boolean = false): List<SemanticsNode> {

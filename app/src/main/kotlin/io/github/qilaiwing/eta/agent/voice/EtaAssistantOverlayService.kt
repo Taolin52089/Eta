@@ -80,7 +80,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 import io.github.qilaiwing.eta.agent.voice.ui.EtaSpeechPhase
 import io.github.qilaiwing.eta.agent.voice.ui.EtaSpeechState
 import io.github.qilaiwing.eta.agent.voice.ui.EtaVoicePanel
@@ -361,11 +360,12 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 appearance = appearance,
                 applyDensityScale = false,
             ) {
-                // ColorOS 在 Overlay 窗口切换期间可能短暂使用软件画布；RuntimeShader
-                // 无法在该画布绘制，因此浮窗统一使用 Miuix 的圆角回退路径。
-                CompositionLocalProvider(LocalSquircleEnabled provides false,
+                // 透明悬浮窗无正文窗口源：根部 CouiTheme + Eta locals，浮层统一走纯色表面/阴影降级；
+                // applyDensityScale = false 保持系统密度，避免 Overlay 窗口与主屏比例漂移。
+                CompositionLocalProvider(
                     LocalSpeechPlayback provides playback,
-                    LocalSpeechPlaybackEnabled provides (speechSettings?.let { it.tts != TtsProvider.NONE } == true)) {
+                    LocalSpeechPlaybackEnabled provides (speechSettings?.let { it.tts != TtsProvider.NONE } == true),
+                ) {
                     SpeechPlaybackErrors(playback)
                     EtaVoicePanel(
                         state = uiState,

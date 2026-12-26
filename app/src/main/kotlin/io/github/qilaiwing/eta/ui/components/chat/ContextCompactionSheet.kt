@@ -1,5 +1,8 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,28 +50,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.model.provider.AgentModelClient
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.StatusError
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
 import io.github.qilaiwing.eta.ui.markdown.StaticMarkdown
 import io.github.qilaiwing.eta.ui.model.CompactionStatus
 import io.github.qilaiwing.eta.ui.model.SystemNoticeMessageUi
 import io.github.qilaiwing.eta.ui.model.compactionStatus
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Compress
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Immutable
 internal data class CompactionHistoryEntry(
@@ -164,7 +158,7 @@ internal fun ContextCompactionMarker(
     var showSheet by rememberSaveable(message.id) { mutableStateOf(false) }
 
     val pulseAlpha = rememberActivePulse(active = running, label = "compaction_pulse")
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val pillShape = if (failed) RoundedCornerShape(16.dp) else RoundedCornerShape(percent = 50)
     val containerColor = if (failed) StatusError.copy(alpha = 0.08f) else colors.surfaceContainer
     val borderColor = if (failed) StatusError.copy(alpha = 0.28f) else colors.outline.copy(alpha = 0.45f)
@@ -216,8 +210,8 @@ internal fun ContextCompactionMarker(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Compress),
+            EtaIcon(
+                imageVector = EtaIcons.Compress,
                 contentDescription = null,
                 modifier = Modifier
                     .size(12.5.dp)
@@ -225,17 +219,17 @@ internal fun ContextCompactionMarker(
                 tint = iconTint,
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(
+            EtaText(
                 text = pillLabel,
-                style = MiuixTheme.textStyles.footnote1.copy(fontFeatureSettings = "tnum"),
+                style = EtaTheme.textStyles.footnote1.copy(fontFeatureSettings = "tnum"),
                 color = textColor,
                 maxLines = if (failed) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (canInspect) {
                 Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                EtaIcon(
+                    imageVector = EtaIcons.ChevronForward,
                     contentDescription = stringResource(R.string.compaction_view_summary_desc),
                     modifier = Modifier.size(13.dp),
                     tint = colors.onSurfaceVariantActions,
@@ -265,23 +259,19 @@ private fun ContextCompactionSheet(
     onDismiss: () -> Unit,
 ) {
     val copyContent = summaryText?.trim().orEmpty()
-    GlassBottomSheet(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
+    EtaBottomSheet(
+        visible = show,
         title = stringResource(R.string.compaction_sheet_title),
-        headerBottomContent = {
-            ContextCompactionSheetHeader(
-                message = message,
-                copyContent = copyContent,
-                coveredUserTurns = coveredUserTurns,
-            )
-        },
         onDismissRequest = onDismiss,
-    ) { innerPadding ->
+    ) {
+        ContextCompactionSheetHeader(
+            message = message,
+            copyContent = copyContent,
+            coveredUserTurns = coveredUserTurns,
+        )
         ContextCompactionSheetBody(
             copyContent = copyContent,
-            contentPadding = innerPadding,
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
@@ -293,7 +283,7 @@ private fun ContextCompactionSheetHeader(
     copyContent: String,
     coveredUserTurns: Int?,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var copied by remember(copyContent) { mutableStateOf(false) }
@@ -341,16 +331,16 @@ private fun ContextCompactionSheetHeader(
             if (message.archiveId.isNotBlank()) {
                 Box(
                     modifier = Modifier
-                        .squircleSurface(
+                        .etaSurface(
                             color = colors.surfaceContainer,
                             cornerRadius = 6.dp,
                         )
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    EtaText(
                         text = message.archiveId,
-                        style = MiuixTheme.textStyles.footnote2.copy(
+                        style = EtaTheme.textStyles.footnote2.copy(
                             fontFamily = EtaMonospace,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -360,9 +350,9 @@ private fun ContextCompactionSheetHeader(
                 }
             }
             if (metaParts.isNotEmpty()) {
-                Text(
+                EtaText(
                     text = metaParts.joinToString(" · "),
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontFeatureSettings = "tnum",
                         lineHeight = 18.sp,
                     ),
@@ -373,7 +363,7 @@ private fun ContextCompactionSheetHeader(
         if (copyContent.isNotEmpty()) {
             Row(
                 modifier = Modifier
-                    .squircleSurface(
+                    .etaSurface(
                         color = colors.onSurface.copy(
                             alpha = if (colors.surface.luminance() < 0.5f) 0.09f else 0.059f,
                         ),
@@ -388,15 +378,15 @@ private fun ContextCompactionSheetHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(if (copied) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy),
+                EtaIcon(
+                    imageVector = (if (copied) EtaIcons.Ok else EtaIcons.Copy),
                     contentDescription = null,
                     modifier = Modifier.size(13.dp),
                     tint = if (copied) colors.primary else colors.onSurfaceSecondary,
                 )
-                Text(
+                EtaText(
                     text = stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d),
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = if (copied) colors.primary else colors.onSurfaceSecondary,
                     maxLines = 1,
                 )
@@ -412,7 +402,7 @@ private fun ContextCompactionSheetBody(
 ) {
     val density = LocalDensity.current
     val maxSheetHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.78f
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
 
     // verticalScroll 置于 contentPadding 之前，使摘要正文滚动时平滑进入顶栏渐进模糊带背后。
     Column(
@@ -428,11 +418,11 @@ private fun ContextCompactionSheetBody(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleSurface(
+                .etaSurface(
                     color = colors.surfaceContainer,
                     cornerRadius = 14.dp,
                 )
-                .squircleBorder(
+                .etaBorder(
                     width = 0.5.dp,
                     color = colors.outline.copy(alpha = 0.45f),
                     cornerRadius = 14.dp,
@@ -448,16 +438,16 @@ private fun ContextCompactionSheetBody(
                     )
                 }
             } else {
-                Text(
+                EtaText(
                     text = stringResource(R.string.compaction_sheet_empty_legacy),
-                    style = MiuixTheme.textStyles.body2,
+                    style = EtaTheme.textStyles.body2,
                     color = colors.onSurfaceVariantSummary,
                 )
             }
         }
-        Text(
+        EtaText(
             text = stringResource(R.string.compaction_sheet_footer_note),
-            style = MiuixTheme.textStyles.footnote2,
+            style = EtaTheme.textStyles.footnote2,
             color = colors.onSurfaceVariantSummary.copy(alpha = 0.78f),
             modifier = Modifier.padding(horizontal = 4.dp),
         )

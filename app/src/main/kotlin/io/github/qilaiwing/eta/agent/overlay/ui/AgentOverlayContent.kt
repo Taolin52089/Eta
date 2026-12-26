@@ -39,10 +39,18 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Path
-import top.yukonga.miuix.kmp.squircle.addSquircleRect
-import top.yukonga.miuix.kmp.basic.IconButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
@@ -84,31 +92,21 @@ import io.github.qilaiwing.eta.ui.markdown.StaticMarkdown
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.qilaiwing.eta.agent.overlay.AgentOverlayPhase
 import io.github.qilaiwing.eta.agent.overlay.AgentOverlayState
 import io.github.qilaiwing.eta.agent.overlay.localizedText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-// Miuix 未提供语义 success 色，沿用项目既有值；失败色走主题 error
+// 语义 success 色沿用项目既有值；失败色走主题 error
 private val SuccessColor = Color(0xFF34C759)
 
 @Composable
 internal fun overlayPhaseAccent(phase: AgentOverlayPhase): Color = when (phase) {
-    AgentOverlayPhase.RUNNING -> MiuixTheme.colorScheme.primary
+    AgentOverlayPhase.RUNNING -> EtaTheme.colors.primary
     AgentOverlayPhase.PAUSED -> Color(0xFFFF9F0A)
     AgentOverlayPhase.FINISHED -> SuccessColor
-    AgentOverlayPhase.FAILED -> MiuixTheme.colorScheme.error
+    AgentOverlayPhase.FAILED -> EtaTheme.colors.error
 }
 
 // 边缘流光取主题强调色与相邻冷暖色，避免高饱和彩虹在浅色页面上喧宾夺主。
@@ -237,12 +235,18 @@ private class EdgeGlowDrawCache {
         val inset = 1.5f * density
         // 光带沿屏幕轮廓的连续曲线走：路径向内收 inset，转角同步减小，保证与屏幕边缘等距。
         edgePath = Path().apply {
-            addSquircleRect(
-                width = (width - inset * 2f).coerceAtLeast(1f),
-                height = (height - inset * 2f).coerceAtLeast(1f),
-                cornerRadius = (cornerRadius - inset).coerceAtLeast(0f),
+            val radius = (cornerRadius - inset).coerceAtLeast(0f)
+            addRoundRect(
+                RoundRect(
+                    rect = Rect(
+                        left = inset,
+                        top = inset,
+                        right = (width - inset).coerceAtLeast(inset + 1f),
+                        bottom = (height - inset).coerceAtLeast(inset + 1f),
+                    ),
+                    cornerRadius = CornerRadius(radius, radius),
+                ),
             )
-            translate(Offset(inset, inset))
         }.asAndroidPath()
 
         val sweep = android.graphics.SweepGradient(
@@ -280,10 +284,10 @@ internal fun OverlaySupplementInput(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val palette = OverlayStagePalette.resolve(darkStage)
-    val textColor = palette?.inputText ?: MiuixTheme.colorScheme.onSurface
-    val fieldBg = palette?.inputBackground ?: MiuixTheme.colorScheme.surfaceContainer
+    val textColor = palette?.inputText ?: EtaTheme.colors.onSurface
+    val fieldBg = palette?.inputBackground ?: EtaTheme.colors.surfaceContainer
     val hintColor = palette?.inputHint ?: textColor.copy(alpha = 0.45f)
-    val cursorColor = palette?.inputCursor ?: MiuixTheme.colorScheme.primary
+    val cursorColor = palette?.inputCursor ?: EtaTheme.colors.primary
 
     LaunchedEffect(Unit) {
         delay(180)
@@ -305,7 +309,7 @@ internal fun OverlaySupplementInput(
             contentAlignment = Alignment.TopStart,
         ) {
             if (state.text.isBlank()) {
-                Text(
+                EtaText(
                     text = stringResource(R.string.overlay_supplement_hint),
                     color = hintColor,
                     fontSize = 14.sp,
@@ -333,22 +337,22 @@ internal fun OverlaySupplementInput(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(
+            EtaTextButton(
                 text = stringResource(R.string.action_cancel),
                 onClick = onCancel,
-                minWidth = 44.dp,
                 minHeight = 32.dp,
-                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                horizontalPadding = 10.dp,
+                verticalPadding = 4.dp,
             )
             Spacer(modifier = Modifier.width(8.dp))
-            TextButton(
+            EtaTextButton(
                 text = stringResource(R.string.overlay_send),
                 onClick = onSend,
                 enabled = state.text.isNotBlank(),
-                minWidth = 44.dp,
+                primary = true,
                 minHeight = 32.dp,
-                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                horizontalPadding = 10.dp,
+                verticalPadding = 4.dp,
             )
         }
     }
@@ -418,7 +422,7 @@ internal fun AgentResultCard(
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             val cardShape = RoundedCornerShape(ResultCardCorner)
-            val cardBg = MiuixTheme.colorScheme.surface
+            val cardBg = EtaTheme.colors.surface
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -459,7 +463,7 @@ internal fun AgentResultCard(
                         .align(Alignment.CenterHorizontally)
                         .size(width = 36.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.3f)),
+                        .background(EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.3f)),
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp),
@@ -472,17 +476,17 @@ internal fun AgentResultCard(
                             .background(accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            painter = rememberSymbolPainter(if (isFailed) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Ok),
+                        EtaIcon(
+                            imageVector = if (isFailed) EtaIcons.Close1 else EtaIcons.Ok,
                             contentDescription = null,
                             modifier = Modifier.size(13.dp),
                             tint = accent,
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(
+                    EtaText(
                         text = statusLabel,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = EtaTheme.colors.onSurface,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -546,21 +550,21 @@ private fun ResultCardActions(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // 复制是图标按钮，主次两个文字按钮分别是"完成"（留在当前应用）与"回到 Eta"或"打开画面"。
-        IconButton(
+        EtaIconButton(
             onClick = {
                 clipboard.setText(AnnotatedString(content))
                 copied = true
             },
-            backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+            backgroundColor = EtaTheme.colors.secondaryContainer,
             minWidth = 44.dp,
             minHeight = 44.dp,
             cornerRadius = 22.dp,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(if (copied) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy),
+            EtaIcon(
+                imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                 contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d),
                 modifier = Modifier.size(18.dp),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                tint = EtaTheme.colors.onSurfaceVariantActions,
             )
         }
         val doneText = stringResource(R.string.overlay_result_done)
@@ -570,18 +574,18 @@ private fun ResultCardActions(
             stringResource(R.string.overlay_result_open_eta)
         }
         val onPrimary = if (hasVirtualDisplayApp && onOpenVirtualApp != null) onOpenVirtualApp else onOpenEta
-        TextButton(
+        EtaTextButton(
             text = doneText,
             onClick = onDone,
             modifier = Modifier.weight(1f),
             minHeight = 44.dp,
         )
-        TextButton(
+        EtaTextButton(
             text = primaryText,
             onClick = onPrimary,
             modifier = Modifier.weight(1f),
+            primary = true,
             minHeight = 44.dp,
-            colors = ButtonDefaults.textButtonColorsPrimary(),
         )
     }
 }

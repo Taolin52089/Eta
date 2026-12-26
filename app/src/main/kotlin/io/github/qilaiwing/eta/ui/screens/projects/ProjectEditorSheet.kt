@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,23 +21,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.linux.SharedFolderMounts
 import io.github.qilaiwing.eta.data.model.Project
 import io.github.qilaiwing.eta.data.model.ProjectWorkingDirKind
 import io.github.qilaiwing.eta.data.repository.ProjectRepository
-import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal data class ProjectEditorDraft(
     val name: String,
@@ -59,14 +53,12 @@ internal fun ProjectEditorSheet(
         if (editingProject == null) R.string.project_create else R.string.project_edit,
     )
     val saveFailedMessage = stringResource(R.string.project_save_failed)
-    GlassBottomSheet(
-        show = show,
-        backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
+    EtaBottomSheet(
+        visible = show,
         title = sheetTitle,
         onDismissRequest = onDismiss,
-    ) { innerPadding ->
-        if (!show) return@GlassBottomSheet
+        scrollableContent = false,
+    ) {
         val nameState = remember(editingProject?.id) { TextFieldState(editingProject?.name.orEmpty()) }
         val initialChoice = remember(editingProject?.id) {
             when (editingProject?.workingDirKind) {
@@ -93,16 +85,14 @@ internal fun ProjectEditorSheet(
         }
         var validationError by remember { mutableStateOf<String?>(null) }
 
-        val colors = MiuixTheme.colorScheme
+        val colors = EtaTheme.colors
         val nameText = nameState.text.toString().trim()
         val canSave = nameText.isNotEmpty()
 
-        // GlassBottomSheet 默认已处理 IME 窗口避让，内容区不再叠加 imePadding 防止顶破状态栏。
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(innerPadding)
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 16.dp),
@@ -111,22 +101,12 @@ internal fun ProjectEditorSheet(
             // 1. 项目名称
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldSectionLabel(text = stringResource(R.string.project_name_label))
-                GlassTextField(
+                TextField(
                     state = nameState,
-                    label = stringResource(R.string.project_name_placeholder),
-                    useLabelAsPlaceholder = true,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    leadingIcon = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(start = 14.dp, end = 6.dp)
-                                .size(20.dp),
-                            tint = colors.onSurfaceVariantSummary,
-                        )
-                    },
+                    title = stringResource(R.string.project_name_placeholder),
                     modifier = Modifier.fillMaxWidth(),
+                    minLines = 1,
+                    maxLines = 1,
                 )
             }
 
@@ -146,9 +126,9 @@ internal fun ProjectEditorSheet(
             }
 
             if (validationError != null) {
-                Text(
+                EtaText(
                     text = validationError.orEmpty(),
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = colors.error,
                 )
             }
@@ -160,15 +140,14 @@ internal fun ProjectEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
-                    text = stringResource(R.string.action_cancel),
+                Button(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(
-                        if (editingProject == null) R.string.project_create_confirm else R.string.action_save,
-                    ),
+                    style = CouiButtonStyle.Secondary,
+                ) {
+                    Text(text = stringResource(R.string.action_cancel), kind = CouiTextKind.Button)
+                }
+                Button(
                     onClick = {
                         val draft = buildValidatedDraft(
                             name = nameText,
@@ -179,14 +158,21 @@ internal fun ProjectEditorSheet(
                         )
                         if (draft == null) {
                             validationError = saveFailedMessage
-                            return@TextButton
+                            return@Button
                         }
                         onSave(draft)
                     },
-                    enabled = canSave,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     modifier = Modifier.weight(1f),
-                )
+                    enabled = canSave,
+                    style = CouiButtonStyle.Primary,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (editingProject == null) R.string.project_create_confirm else R.string.action_save,
+                        ),
+                        kind = CouiTextKind.Button,
+                    )
+                }
             }
         }
     }
@@ -234,13 +220,13 @@ private fun buildValidatedDraft(
 
 @Composable
 private fun FieldSectionLabel(text: String) {
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote1.copy(
+        style = EtaTheme.textStyles.footnote1.copy(
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
         ),
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         modifier = Modifier.padding(horizontal = 2.dp),
     )
 }

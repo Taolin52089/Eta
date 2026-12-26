@@ -1,32 +1,29 @@
 package io.github.qilaiwing.eta.ui.components.chat.shell
 
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.shadow
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
-/** 输入框与贴近输入框的悬浮胶囊共用的玻璃圆角半径。 */
+/** 聊天输入胶囊、任务条与候选表单共用的容器圆角半径。 */
 internal val ChatGlassCornerRadius: Dp = 24.dp
 
 /**
- * 输入框的玻璃兜底底色：浅色主题下 Miuix 的 surfaceContainer 与 surface 重合时，
- * 用略深一档的中性底把输入胶囊从页面背景里分出来；其余情况直接复用主题 token。
+ * 聊天浮层表面兜底底色：浅色下当 `surfaceContainer` 与 `surface` 重合时，
+ * 选用略深一点的浅灰，保证半透明胶囊、任务条与候选卡片能从背景中分离。
  */
 @Composable
 internal fun rememberChatGlassSurfaceColor(): Color {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     return chatGlassSurfaceFallbackColor(
         surface = colors.surface,
         surfaceContainer = colors.surfaceContainer,
@@ -46,39 +43,34 @@ internal fun chatGlassSurfaceFallbackColor(
 }
 
 /**
- * 与底部输入框一致的玻璃容器材质：支持实时背景采样时使用薄玻璃，
- * 不可用或未提供 backdrop 时退回同色 squircle 表面与描边。
+ * COUI 原生视觉的聊天浮层表面：半透明主题容器 + 细描边 + 柔和投影。
+ *
+ * 旧实现依赖 Miuix `glassPanel` / `LayerBackdrop` 离屏模糊；迁移后统一改用
+ * COUI/ColorOS 17 原生圆角表面与层级阴影，任意设备与 Robolectric 环境均可渲染，
+ * 在浅色 / 深色 / 纯黑 / Monet 下均保持可读对比度。
  */
 @Composable
 internal fun Modifier.chatGlassSurface(
-    backdrop: Backdrop?,
     isDark: Boolean,
-    shape: GlassShape,
-    borderColor: Color,
+    shape: Shape = RoundedCornerShape(ChatGlassCornerRadius),
+    borderColor: Color = EtaTheme.colors.outline.copy(alpha = 0.35f),
     borderWidth: Dp = 0.5.dp,
 ): Modifier {
     val fallbackColor = rememberChatGlassSurfaceColor()
-    return glassPanel(
-        backdrop = backdrop,
-        shape = shape,
-        style = GlassDefaults.style(isDark),
-        material = GlassMaterials.puredThinGlass(isDark),
-        stroke = GlassEdgeStrokes.forTheme(
-            isDark = isDark,
-            light = GlassEdgeStrokes.SmallLight,
-            dark = GlassEdgeStrokes.SmallDark,
-        ),
-        shadow = GlassShadows.Regular,
-        shading = false,
-        fallback = Modifier
-            .squircleSurface(
-                color = fallbackColor,
-                cornerRadius = ChatGlassCornerRadius,
-            )
-            .squircleBorder(
-                width = borderWidth,
-                color = borderColor,
-                cornerRadius = ChatGlassCornerRadius,
-            ),
-    )
+    val fill = if (isDark) {
+        fallbackColor.copy(alpha = 0.94f)
+    } else {
+        Color.White.copy(alpha = 0.94f)
+    }
+    return this
+        .shadow(
+            elevation = 10.dp,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.16f),
+            spotColor = Color.Black.copy(alpha = 0.20f),
+        )
+        .clip(shape)
+        .background(fill, shape)
+        .border(borderWidth, borderColor, shape)
 }

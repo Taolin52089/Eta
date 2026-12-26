@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.screens.scheduled
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.button.Button
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.layout.Item
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskRunner
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskScheduleCalculator
@@ -37,25 +46,19 @@ import io.github.qilaiwing.eta.data.model.ScheduledTaskRunStatus
 import io.github.qilaiwing.eta.data.model.enabledModel
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.ScheduledTaskRepository
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTextButton
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ScheduledTaskDetailScreen(
@@ -169,7 +172,7 @@ internal fun ScheduledTaskDetailScreen(
         actions = {
             if (currentTask != null) {
                 TopBarActionButton(
-                    icon = MiuixIcons.Symbol.Edit,
+                    icon = EtaIcons.Edit,
                     contentDescription = stringResource(R.string.route_scheduled_task_edit),
                     onClick = { onNavigate(AppRoute.ScheduledTaskEditor(taskId = taskId)) },
                 )
@@ -178,10 +181,10 @@ internal fun ScheduledTaskDetailScreen(
     ) {
         if (currentTask == null) {
             item(key = "missing") {
-                Text(
+                EtaText(
                     text = stringResource(R.string.scheduled_detail_missing),
                     fontSize = 14.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(24.dp),
                 )
             }
@@ -196,28 +199,20 @@ internal fun ScheduledTaskDetailScreen(
                 )
             }
             item(key = "prompt_section") {
-                SmallTitle(text = stringResource(R.string.scheduled_detail_section_config))
-            }
-            item(key = "prompt_card") {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
+                EtaSettingsGroup(title = stringResource(R.string.scheduled_detail_section_config)) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
+                        EtaText(
                             text = currentTask.prompt,
                             fontSize = 14.sp,
                             lineHeight = 20.sp,
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = EtaTheme.colors.onSurface,
                         )
-                        Text(
+                        EtaText(
                             text = stringResource(
                                 R.string.scheduled_detail_model_meta,
                                 modelDisplay,
@@ -231,45 +226,37 @@ internal fun ScheduledTaskDetailScreen(
                                 ),
                             ),
                             fontSize = 12.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
-                        Text(
+                        EtaText(
                             text = stringResource(
                                 R.string.scheduled_detail_capabilities_meta,
                                 buildCapabilitiesSummary(currentTask),
                             ),
                             fontSize = 12.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = EtaTheme.colors.onSurfaceVariantSummary,
                         )
                     }
                 }
             }
             if (currentTask.memo.isNotBlank()) {
                 item(key = "memo_section") {
-                    SmallTitle(text = stringResource(R.string.scheduled_detail_memo_title))
-                }
-                item(key = "memo_card") {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
-                            .padding(bottom = 12.dp),
-                    ) {
+                    EtaSettingsGroup(title = stringResource(R.string.scheduled_detail_memo_title)) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
+                            EtaText(
                                 text = currentTask.memo,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                color = EtaTheme.colors.onSurfaceVariantSummary,
                                 maxLines = 8,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            TextButton(
+                            EtaTextButton(
                                 text = stringResource(R.string.scheduled_action_clear_memo),
                                 onClick = { showClearMemoConfirm = true },
                             )
@@ -278,14 +265,19 @@ internal fun ScheduledTaskDetailScreen(
                 }
             }
             item(key = "history_section") {
-                SmallTitle(text = stringResource(R.string.scheduled_detail_section_timeline))
+                EtaText(
+                    text = stringResource(R.string.scheduled_detail_section_timeline),
+                    style = EtaTheme.textStyles.subtitle,
+                    color = EtaTheme.colors.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
             if (runs.isEmpty()) {
                 item(key = "history_empty") {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.scheduled_detail_timeline_empty),
                         fontSize = 13.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                     )
                 }
@@ -308,54 +300,47 @@ internal fun ScheduledTaskDetailScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 16.dp),
                 ) {
-                    TextButton(
-                        text = stringResource(R.string.scheduled_action_delete_task),
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.textButtonColors(
-                            textColor = MiuixTheme.colorScheme.error,
-                        ),
+                    val destructiveColors = CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
+                    Button(
                         onClick = { showDeleteConfirm = true },
-                    )
+                        modifier = Modifier.fillMaxWidth(),
+                        style = CouiButtonStyle.Primary,
+                        colors = destructiveColors,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.scheduled_action_delete_task),
+                            kind = CouiTextKind.Button,
+                            color = destructiveColors.content,
+                        )
+                    }
                 }
             }
         }
     }
 
-    if (showDeleteConfirm) {
-        GlassDialog(
-            show = true,
-            title = stringResource(R.string.scheduled_action_delete_task),
-            summary = stringResource(
-                R.string.scheduled_delete_dialog_message,
-                currentTask?.name.orEmpty(),
-            ),
-            backdrop = currentGlassOverlayBackdrop(),
-            onDismissRequest = { showDeleteConfirm = false },
-        ) {
-            DialogActions(
-                confirmText = stringResource(R.string.action_delete),
-                destructive = true,
-                onCancel = { showDeleteConfirm = false },
-                onConfirm = onConfirmDelete,
-            )
-        }
-    }
-    if (showClearMemoConfirm) {
-        GlassDialog(
-            show = true,
-            title = stringResource(R.string.scheduled_clear_memo_dialog_title),
-            summary = stringResource(R.string.scheduled_clear_memo_dialog_message),
-            backdrop = currentGlassOverlayBackdrop(),
-            onDismissRequest = { showClearMemoConfirm = false },
-        ) {
-            DialogActions(
-                confirmText = stringResource(R.string.scheduled_action_clear),
-                destructive = true,
-                onCancel = { showClearMemoConfirm = false },
-                onConfirm = onConfirmClearMemo,
-            )
-        }
-    }
+    EtaConfirmDialog(
+        visible = showDeleteConfirm,
+        title = stringResource(R.string.scheduled_action_delete_task),
+        message = stringResource(
+            R.string.scheduled_delete_dialog_message,
+            currentTask?.name.orEmpty(),
+        ),
+        confirmText = stringResource(R.string.action_delete),
+        cancelText = stringResource(R.string.action_cancel),
+        destructive = true,
+        onConfirm = onConfirmDelete,
+        onDismissRequest = { showDeleteConfirm = false },
+    )
+    EtaConfirmDialog(
+        visible = showClearMemoConfirm,
+        title = stringResource(R.string.scheduled_clear_memo_dialog_title),
+        message = stringResource(R.string.scheduled_clear_memo_dialog_message),
+        confirmText = stringResource(R.string.scheduled_action_clear),
+        cancelText = stringResource(R.string.action_cancel),
+        destructive = true,
+        onConfirm = onConfirmClearMemo,
+        onDismissRequest = { showClearMemoConfirm = false },
+    )
 }
 
 @Composable
@@ -378,11 +363,8 @@ private fun TaskControlCard(
         stringResource(R.string.scheduled_status_currently_paused)
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
+    EtaSettingsGroup(
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
     ) {
         Column(
             modifier = Modifier
@@ -390,31 +372,38 @@ private fun TaskControlCard(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
+            EtaText(
                 text = scheduleText,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = EtaTheme.colors.onSurface,
             )
-            Text(
+            EtaText(
                 text = nextText,
                 fontSize = 13.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            TextButton(
-                text = if (isRunning) stringResource(R.string.scheduled_action_stop)
-                else stringResource(R.string.scheduled_action_run_now),
-                modifier = Modifier.fillMaxWidth(),
-                colors = if (isRunning) {
-                    ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error)
-                } else {
-                    ButtonDefaults.textButtonColorsPrimary()
-                },
+            val actionColors = if (isRunning) {
+                CouiButtonDefaults.primaryColors(EtaTheme.colors.error)
+            } else {
+                CouiButtonDefaults.primaryColors()
+            }
+            Button(
                 onClick = onRunOrStop,
-            )
+                modifier = Modifier.fillMaxWidth(),
+                style = CouiButtonStyle.Primary,
+                colors = actionColors,
+            ) {
+                Text(
+                    text = if (isRunning) stringResource(R.string.scheduled_action_stop)
+                    else stringResource(R.string.scheduled_action_run_now),
+                    kind = CouiTextKind.Button,
+                    color = actionColors.content,
+                )
+            }
         }
-        SwitchPreference(
+        EtaSwitchItem(
             title = stringResource(R.string.scheduled_detail_enable_schedule_title),
             summary = stringResource(
                 if (task.enabled) {
@@ -452,22 +441,12 @@ private fun RunTimelineItem(
     }
     val timeText = ScheduledTaskUiFormatting.formatTimestamp(run.startedAt, nowMs)
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+    EtaSettingsGroup(
+        modifier = Modifier.padding(vertical = 4.dp),
     ) {
-        BasicComponent(
-            onClick = if (canOpen) onOpenConversation else null,
-            title = headline,
-            summary = run.summary.ifBlank {
-                when {
-                    isLive -> stringResource(R.string.scheduled_timeline_tap_live)
-                    canOpen -> stringResource(R.string.scheduled_timeline_tap_conversation)
-                    else -> ""
-                }
-            },
-            startAction = {
+        Item(
+            modifier = Modifier.fillMaxWidth(),
+            icon = {
                 Box(
                     modifier = Modifier
                         .padding(end = 10.dp)
@@ -476,13 +455,31 @@ private fun RunTimelineItem(
                         .background(dotColor),
                 )
             },
-            endActions = {
-                Text(
+            title = { EtaItemTitle(text = headline) },
+            summary = run.summary.ifBlank {
+                when {
+                    isLive -> stringResource(R.string.scheduled_timeline_tap_live)
+                    canOpen -> stringResource(R.string.scheduled_timeline_tap_conversation)
+                    else -> ""
+                }
+            }.takeIf { it.isNotBlank() }?.let { text ->
+                {
+                    Text(
+                        text = text,
+                        kind = CouiTextKind.ItemSummary,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
+                    )
+                }
+            },
+            trailing = {
+                EtaText(
                     text = timeText,
                     fontSize = 12.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             },
+            onClick = if (canOpen) onOpenConversation else null,
+            dark = CouiTheme.isDark,
         )
     }
 }

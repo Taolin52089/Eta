@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,10 +28,9 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun PixivRemoveBookmarkConfirmBody(
@@ -64,12 +65,12 @@ internal fun PixivRemoveBookmarkConfirmBody(
             title = stringResource(R.string.pixiv_card_confirm_remove_title),
             subtitle = "#${bookmark.illustId}",
         )
-        Text(
+        EtaText(
             text = bookmark.message.ifBlank {
                 stringResource(R.string.pixiv_card_confirm_remove_prompt, bookmark.illustId)
             },
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurface,
         )
 
         when (execState) {
@@ -99,11 +100,11 @@ internal fun PixivRemoveBookmarkConfirmBody(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CircularProgressIndicator(size = 16.dp)
-                    Text(
+                    EtaLoadingIndicator(size = 16.dp)
+                    EtaText(
                         text = stringResource(R.string.pixiv_card_confirm_executing),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.footnote1,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -113,32 +114,32 @@ internal fun PixivRemoveBookmarkConfirmBody(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(
+                    EtaIcon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = null,
                         tint = StatusSuccess,
                         modifier = Modifier.size(18.dp),
                     )
-                    Text(
+                    EtaText(
                         text = execState.message,
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = StatusSuccess,
                     )
                 }
             }
 
             PixivConfirmExecutionState.Cancelled -> {
-                Text(
+                EtaText(
                     text = stringResource(R.string.pixiv_card_confirm_cancelled),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote1,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                 )
             }
 
             is PixivConfirmExecutionState.Failed -> {
-                Text(
+                EtaText(
                     text = execState.message,
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = EtaTheme.textStyles.footnote1,
                     color = StatusError,
                 )
                 if (execState.message != PixivCardBookmark.ACCOUNT_MISMATCH_MESSAGE) {

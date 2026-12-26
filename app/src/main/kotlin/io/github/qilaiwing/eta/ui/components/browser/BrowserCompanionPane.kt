@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.browser
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,23 +35,12 @@ import io.github.qilaiwing.eta.ui.components.StatusRunning
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Computer
-import top.yukonga.miuix.kmp.icon.symbol.FullScreen
-import top.yukonga.miuix.kmp.icon.symbol.GlobalVpn
-import top.yukonga.miuix.kmp.icon.symbol.Lock
-import top.yukonga.miuix.kmp.icon.symbol.MyDevice
-import top.yukonga.miuix.kmp.icon.symbol.NextForward
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIconButton
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 平板与折叠屏展开态（>= 840dp）右侧伴随浏览器工作台。
@@ -69,7 +59,7 @@ internal fun BrowserCompanionPane(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDesktop = snapshot.viewportMode == BrowserViewportMode.DESKTOP
 
     Row(modifier = modifier.fillMaxHeight()) {
@@ -93,27 +83,27 @@ internal fun BrowserCompanionPane(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                IconButton(
+                EtaIconButton(
                     onClick = { scope.launch(Dispatchers.IO) { session.goBackFromUser() } },
                     enabled = snapshot.canGoBack,
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                    EtaIcon(
+                        imageVector = EtaIcons.Back,
                         contentDescription = stringResource(R.string.browser_back),
                         modifier = Modifier.size(16.dp),
                         tint = if (snapshot.canGoBack) colors.onSurface else colors.disabledOnSecondaryVariant,
                     )
                 }
-                IconButton(
+                EtaIconButton(
                     onClick = { scope.launch(Dispatchers.IO) { session.goForwardFromUser() } },
                     enabled = snapshot.canGoForward,
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.NextForward),
+                    EtaIcon(
+                        imageVector = EtaIcons.NextForward,
                         contentDescription = stringResource(R.string.browser_forward),
                         modifier = Modifier.size(16.dp),
                         tint = if (snapshot.canGoForward) colors.onSurface else colors.disabledOnSecondaryVariant,
@@ -123,28 +113,26 @@ internal fun BrowserCompanionPane(
                     modifier = Modifier
                         .weight(1f)
                         .height(34.dp)
-                        .squircleSurface(color = colors.surfaceContainerHigh, cornerRadius = 17.dp)
+                        .etaSurface(color = colors.surfaceContainerHigh, cornerRadius = 17.dp)
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(
-                            if (snapshot.url.startsWith("https://")) MiuixIcons.Symbol.Lock else MiuixIcons.Symbol.GlobalVpn,
-                        ),
+                    EtaIcon(
+                        imageVector = if (snapshot.url.startsWith("https://")) EtaIcons.Lock else EtaIcons.GlobalVpn,
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
                         tint = colors.onSurfaceVariantSummary,
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(
+                    EtaText(
                         text = snapshot.host.ifBlank { snapshot.title.ifBlank { stringResource(R.string.browser_stage_companion_title) } },
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = EtaTheme.textStyles.footnote1,
                         color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(
+                EtaIconButton(
                     onClick = {
                         scope.launch(Dispatchers.IO) {
                             if (snapshot.isLoading) session.stopFromUser() else session.reloadFromUser()
@@ -153,14 +141,14 @@ internal fun BrowserCompanionPane(
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(if (snapshot.isLoading) MiuixIcons.Symbol.Close1 else MiuixIcons.Symbol.Refresh),
+                    EtaIcon(
+                        imageVector = (if (snapshot.isLoading) EtaIcons.Close1 else EtaIcons.Refresh),
                         contentDescription = stringResource(if (snapshot.isLoading) R.string.browser_stop_loading else R.string.browser_refresh),
                         modifier = Modifier.size(16.dp),
                         tint = colors.onSurface,
                     )
                 }
-                IconButton(
+                EtaIconButton(
                     onClick = {
                         val next = if (isDesktop) BrowserViewportMode.MOBILE else BrowserViewportMode.DESKTOP
                         scope.launch(Dispatchers.IO) {
@@ -170,8 +158,8 @@ internal fun BrowserCompanionPane(
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(if (isDesktop) MiuixIcons.Symbol.Computer else MiuixIcons.Symbol.MyDevice),
+                    EtaIcon(
+                        imageVector = (if (isDesktop) EtaIcons.Computer else EtaIcons.MyDevice),
                         contentDescription = stringResource(
                             if (isDesktop) R.string.browser_stage_mobile_mode else R.string.browser_stage_desktop_mode,
                         ),
@@ -179,25 +167,25 @@ internal fun BrowserCompanionPane(
                         tint = if (isDesktop) colors.primary else colors.onSurfaceVariantActions,
                     )
                 }
-                IconButton(
+                EtaIconButton(
                     onClick = onOpenFullBrowser,
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.FullScreen),
+                    EtaIcon(
+                        imageVector = EtaIcons.FullScreen,
                         contentDescription = stringResource(R.string.browser_stage_fullscreen),
                         modifier = Modifier.size(16.dp),
                         tint = colors.onSurfaceVariantActions,
                     )
                 }
-                IconButton(
+                EtaIconButton(
                     onClick = onDismiss,
                     minWidth = 32.dp,
                     minHeight = 32.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                    EtaIcon(
+                        imageVector = EtaIcons.Close1,
                         contentDescription = stringResource(R.string.browser_stage_dismiss),
                         modifier = Modifier.size(15.dp),
                         tint = colors.onSurfaceVariantActions,
@@ -210,7 +198,7 @@ internal fun BrowserCompanionPane(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .squircleBorder(
+                    .etaBorder(
                         width = 0.75.dp,
                         color = if (snapshot.isUserControlling || snapshot.needsUserAttention) {
                             colors.primary.copy(alpha = 0.45f)
@@ -244,7 +232,7 @@ internal fun BrowserCompanionPane(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .squircleSurface(color = colors.surfaceContainerHigh, cornerRadius = 14.dp)
+                    .etaSurface(color = colors.surfaceContainerHigh, cornerRadius = 14.dp)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -255,7 +243,7 @@ internal fun BrowserCompanionPane(
                         .clip(CircleShape)
                         .background(if (snapshot.isAgentActive || snapshot.isLoading) StatusRunning else StatusSuccess),
                 )
-                Text(
+                EtaText(
                     text = resolveStageStatusLine(snapshot),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,

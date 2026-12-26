@@ -54,7 +54,6 @@ import io.github.qilaiwing.eta.ui.app.AgentAppTheme
 import kotlin.concurrent.thread
 import kotlin.math.hypot
 import kotlin.math.max
-import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
 
 /**
  * 托管 Agent Runtime 运行期的系统浮窗：
@@ -904,13 +903,9 @@ internal class AgentRuntimeOverlayHost(
                     appearance = appearance,
                     applyDensityScale = false,
                 ) {
-                    // 部分 ROM 会给 TYPE_ACCESSIBILITY_OVERLAY 分配软件 Canvas；Miuix 的
-                    // RuntimeShader 只检查系统版本，因此系统浮层统一使用无 RuntimeShader 的圆角回退。
-                    CompositionLocalProvider(
-                        LocalSquircleEnabled provides false,
-                    ) {
-                        content()
-                    }
+                    // 透明悬浮窗无正文窗口源：根部 CouiTheme + Eta locals，浮层使用纯色表面/阴影降级；
+                    // applyDensityScale = false 保持系统密度，避免 Overlay 窗口与主屏比例漂移。
+                    content()
                 }
             }
         }

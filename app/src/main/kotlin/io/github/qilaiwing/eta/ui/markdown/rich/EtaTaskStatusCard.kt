@@ -37,9 +37,9 @@ import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 任务状态与进度卡片（极简扁平风格）。
@@ -66,16 +66,16 @@ internal fun EtaTaskStatusCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            EtaIcon(
                 imageVector = spec.status.icon,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = accent,
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
+            EtaText(
                 text = spec.title,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -89,9 +89,9 @@ internal fun EtaTaskStatusCard(
         }
 
         if (!spec.summary.isNullOrBlank()) {
-            Text(
+            EtaText(
                 text = spec.summary,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 12.5.sp,
                     lineHeight = 18.sp,
                 ),
@@ -123,9 +123,9 @@ internal fun EtaTaskStatusCard(
                         )
                     }
                 }
-                Text(
+                EtaText(
                     text = "${(progress * 100f).roundToInt()}%",
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                     ),
@@ -166,9 +166,9 @@ private fun TaskStateBadge(
             .border(0.5.dp, accent.copy(alpha = 0.25f), CircleShape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Medium,
             ),
@@ -188,7 +188,7 @@ private fun TaskStepRow(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
     ) {
-        Icon(
+        EtaIcon(
             imageVector = step.state.icon,
             contentDescription = null,
             modifier = Modifier
@@ -201,18 +201,18 @@ private fun TaskStepRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
+            EtaText(
                 text = step.title,
-                style = MiuixTheme.textStyles.footnote1.copy(
+                style = EtaTheme.textStyles.footnote1.copy(
                     fontSize = 12.5.sp,
                     fontWeight = if (step.state == TaskStepState.Running) FontWeight.SemiBold else FontWeight.Medium,
                 ),
                 color = if (step.state == TaskStepState.Pending) style.secondaryColor else style.textColor,
             )
             if (!step.detail.isNullOrBlank()) {
-                Text(
+                EtaText(
                     text = step.detail,
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.5.sp,
                         lineHeight = 16.sp,
                     ),
@@ -242,7 +242,7 @@ private val TaskStepState.labelRes: Int
 @Composable
 private fun TaskStepState.accentColor(style: MarkdownStyle): Color = when (this) {
     TaskStepState.Pending -> style.secondaryColor
-    TaskStepState.Running -> MiuixTheme.colorScheme.primary
+    TaskStepState.Running -> EtaTheme.colors.primary
     TaskStepState.Completed -> StatusSuccess
     TaskStepState.Failed -> StatusError
 }

@@ -2,6 +2,7 @@ package io.github.qilaiwing.eta.ui.screens.providers
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,15 +23,11 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.data.model.ProviderSetting
 import io.github.qilaiwing.eta.data.provider.ProviderSourceRegistry
 import io.github.qilaiwing.eta.ui.components.providerBrandLogoRes as sharedProviderBrandLogoRes
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Router
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun ProviderSection(
@@ -37,18 +35,8 @@ internal fun ProviderSection(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier) {
-        if (title != null) {
-            SmallTitle(title)
-        }
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .padding(bottom = 12.dp),
-        ) {
-            content()
-        }
+    EtaSettingsGroup(title = title, modifier = modifier) {
+        content()
     }
 }
 
@@ -109,11 +97,11 @@ internal fun ProviderIcon(
             .size(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Router),
+        EtaIcon(
+            imageVector = EtaIcons.Router,
             contentDescription = null,
             modifier = Modifier.size(22.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
 }
@@ -131,23 +119,23 @@ internal fun TagChip(
     val weight: FontWeight
     when (tone) {
         TagChipTone.Normal -> {
-            background = MiuixTheme.colorScheme.secondaryContainer
-            foreground = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            background = EtaTheme.colors.secondaryContainer
+            foreground = EtaTheme.colors.onSurfaceVariantSummary
             weight = FontWeight.Normal
         }
         TagChipTone.Emphasized -> {
-            background = MiuixTheme.colorScheme.tertiaryContainer
-            foreground = MiuixTheme.colorScheme.onTertiaryContainer
+            background = EtaTheme.colors.tertiaryContainer
+            foreground = EtaTheme.colors.onTertiaryContainer
             weight = FontWeight.Medium
         }
     }
-    Text(
+    EtaText(
         text = text,
-        style = MiuixTheme.textStyles.footnote2,
+        style = EtaTheme.textStyles.footnote2,
         fontWeight = weight,
         color = foreground,
         modifier = Modifier
-            .squircleSurface(color = background, cornerRadius = 6.dp)
+            .background(background, RoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

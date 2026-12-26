@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import android.content.ContentUris
 import android.content.Context
@@ -125,27 +126,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.RichTooltip
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TooltipAnchorPosition
-import top.yukonga.miuix.kmp.basic.TooltipBox
-import top.yukonga.miuix.kmp.basic.TooltipDefaults
-import top.yukonga.miuix.kmp.basic.rememberTooltipState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ai
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.MemoryFunction
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaRichTooltip
+import io.github.qilaiwing.eta.ui.coui.EtaTooltip
+import io.github.qilaiwing.eta.ui.coui.EtaTooltipPosition
+import io.github.qilaiwing.eta.ui.coui.EtaTooltipSurfaceContainer
+import io.github.qilaiwing.eta.ui.coui.rememberEtaTooltipState
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.ChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.color
@@ -390,7 +380,7 @@ fun AITypingIndicator(
     modifier: Modifier = Modifier,
     color: Color? = null,
 ) {
-    val dotColor = color ?: MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val dotColor = color ?: EtaTheme.colors.onSurfaceVariantSummary
     val infiniteTransition = rememberInfiniteTransition(label = "typing_dots")
     Row(
         modifier = modifier.testTag(AITypingIndicatorTestTag),
@@ -594,7 +584,7 @@ private fun UserMessageBubble(
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
-    val tooltipState = rememberTooltipState(isPersistent = true)
+    val tooltipState = rememberEtaTooltipState()
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(actionsEnabled) {
         if (!actionsEnabled) {
@@ -609,7 +599,7 @@ private fun UserMessageBubble(
     val visiblePrompt = remember(message.content) {
         AgentFileReferencePromptCodec.parse(message.content)
     }
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val bubblePalette = userBubblePalette(colors)
     val imagePreviewer = LocalChatImagePreviewer.current
     val hasTextBubble = visiblePrompt.references.isNotEmpty() || visiblePrompt.request.isNotBlank()
@@ -626,9 +616,9 @@ private fun UserMessageBubble(
         }
         if (visiblePrompt.request.isNotBlank()) {
             SelectionContainer {
-                Text(
+                EtaText(
                     text = visiblePrompt.request,
-                    style = MiuixTheme.textStyles.body1.copy(
+                    style = EtaTheme.textStyles.body1.copy(
                         lineHeight = 23.sp,
                         lineHeightStyle = EditorialLineHeightStyle,
                     ),
@@ -637,9 +627,9 @@ private fun UserMessageBubble(
             }
         }
         if (message.isEdited) {
-            Text(
+            EtaText(
                 text = stringResource(R.string.ui_edited_c36776),
-                style = MiuixTheme.textStyles.body2,
+                style = EtaTheme.textStyles.body2,
                 color = bubblePalette.content.copy(alpha = 0.78f),
                 modifier = Modifier.padding(top = 4.dp),
             )
@@ -657,16 +647,17 @@ private fun UserMessageBubble(
             ),
         horizontalArrangement = Arrangement.End,
     ) {
-        TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                positioning = TooltipAnchorPosition.Below,
-            ),
+        EtaRichTooltip(
+            state = tooltipState,
+            position = EtaTooltipPosition.Below,
+            triggerOnLongPress = true,
+            longPressEnabled = actionsEnabled,
             tooltip = {
-                RichTooltip(insideMargin = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                EtaTooltipSurfaceContainer(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (canCopy) {
                             MessageTooltipAction(
-                                icon = MiuixIcons.Symbol.Copy,
+                                icon = EtaIcons.Copy,
                                 label = stringResource(R.string.ui_copy_4edd1d),
                                 onClick = {
                                     @Suppress("DEPRECATION")
@@ -677,7 +668,7 @@ private fun UserMessageBubble(
                             )
                         }
                         MessageTooltipAction(
-                            icon = MiuixIcons.Symbol.Edit,
+                            icon = EtaIcons.Edit,
                             label = stringResource(R.string.ui_edit_a7f814),
                             onClick = {
                                 tooltipState.dismiss()
@@ -685,7 +676,7 @@ private fun UserMessageBubble(
                             },
                         )
                         MessageTooltipAction(
-                            icon = MiuixIcons.Symbol.Delete,
+                            icon = EtaIcons.Delete,
                             label = stringResource(R.string.ui_delete_3755f5),
                             onClick = {
                                 tooltipState.dismiss()
@@ -695,9 +686,6 @@ private fun UserMessageBubble(
                     }
                 }
             },
-            state = tooltipState,
-            focusable = true,
-            enableUserInput = actionsEnabled,
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
@@ -709,7 +697,7 @@ private fun UserMessageBubble(
                         images = message.images,
                         assistantOverlay = assistantOverlay,
                         highlightBorder = isEditing && !hasTextBubble,
-                        highlightColor = MiuixTheme.colorScheme.primary,
+                        highlightColor = EtaTheme.colors.primary,
                         previewer = imagePreviewer.takeUnless { assistantOverlay },
                     )
                 }
@@ -747,10 +735,10 @@ private fun UserMessageBubble(
                         bubbleContent()
                     }
                 } else if (message.isEdited) {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.ui_edited_c36776),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.footnote2,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -771,7 +759,7 @@ private fun UserMessageImages(
     highlightColor: Color,
     previewer: ChatImagePreviewer?,
 ) {
-    val outlineColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.55f)
+    val outlineColor = EtaTheme.colors.outline.copy(alpha = 0.55f)
     val borderWidth = if (highlightBorder) 1.dp else 0.5.dp
     val borderColor = if (highlightBorder) highlightColor else outlineColor
     val single = images.size == 1
@@ -904,11 +892,11 @@ private fun UserMessageImageCard(
                     val shape = RoundedCornerShape(cornerRadius)
                     Modifier
                         .clip(shape)
-                        .background(MiuixTheme.colorScheme.surfaceContainer, shape)
+                        .background(EtaTheme.colors.surfaceContainer, shape)
                         .border(borderWidth, borderColor, shape)
                 } else {
-                    Modifier.squircleSurface(
-                        color = MiuixTheme.colorScheme.surfaceContainer,
+                    Modifier.etaSurface(
+                        color = EtaTheme.colors.surfaceContainer,
                         cornerRadius = cornerRadius,
                     )
                 },
@@ -928,7 +916,7 @@ private fun UserMessageImageCard(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .squircleBorder(width = borderWidth, color = borderColor, cornerRadius = cornerRadius),
+                    .etaBorder(width = borderWidth, color = borderColor, cornerRadius = cornerRadius),
             )
         }
     }
@@ -936,7 +924,7 @@ private fun UserMessageImageCard(
 
 @Composable
 private fun MessageTooltipAction(
-    icon: VariableSymbol,
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
 ) {
@@ -947,17 +935,17 @@ private fun MessageTooltipAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
+        EtaIcon(
+            imageVector = icon,
             // 下方文字已经命名该操作，图标不再重复朗读。
             contentDescription = null,
             modifier = Modifier.size(16.dp),
-            tint = MiuixTheme.colorScheme.onSurface,
+            tint = EtaTheme.colors.onSurface,
         )
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurface,
         )
     }
 }
@@ -988,7 +976,7 @@ private fun AgentMessageBlock(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val showBubble = LocalAppearanceSettings.current.showAssistantBubble
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val bubblePalette = assistantBubblePalette(isSystemNotice)
     val contentColor = when {
         showBubble -> bubblePalette.content
@@ -1059,7 +1047,7 @@ private fun AgentMessageBlock(
             }
             message.content.isNotBlank() -> {
                 SelectionContainer {
-                    Text(
+                    EtaText(
                         text = message.content,
                         style = assistantBubbleBodyStyle(),
                         color = contentColor,
@@ -1149,12 +1137,12 @@ private fun AgentMessageBlock(
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 copied = true
                             },
-                            tint = if (copied) MiuixTheme.colorScheme.primary else null,
+                            tint = if (copied) EtaTheme.colors.primary else null,
                         )
                         if (allowSpeech) SpeechReadAloudButton(message.id, message.content)
                         if (showMessageActions) {
                             if (message.characterEditable) {
-                                TooltipBox(
+                                EtaTooltip(
                                     text = stringResource(R.string.chat_edit_character_reply),
                                     enabled = messageActionsEnabled,
                                 ) {
@@ -1166,7 +1154,7 @@ private fun AgentMessageBlock(
                                     )
                                 }
                             }
-                            TooltipBox(text = regenerateTooltip, enabled = messageActionsEnabled) {
+                            EtaTooltip(text = regenerateTooltip, enabled = messageActionsEnabled) {
                                 AnswerActionButton(
                                     icon = ChatActionIcons.Refresh,
                                     contentDescription = regenerateContentDescription,
@@ -1174,7 +1162,7 @@ private fun AgentMessageBlock(
                                     enabled = messageActionsEnabled,
                                 )
                             }
-                            TooltipBox(text = stringResource(R.string.ui_delete_3755f5), enabled = messageActionsEnabled) {
+                            EtaTooltip(text = stringResource(R.string.ui_delete_3755f5), enabled = messageActionsEnabled) {
                                 AnswerActionButton(
                                     icon = ChatActionIcons.Trash,
                                     contentDescription = stringResource(R.string.ui_delete_this_conversation_3f351b),
@@ -1183,7 +1171,7 @@ private fun AgentMessageBlock(
                                 )
                             }
                             if (showBranchAction) {
-                                TooltipBox(text = stringResource(R.string.conversation_branch)) {
+                                EtaTooltip(text = stringResource(R.string.conversation_branch)) {
                                     AnswerActionButton(
                                         icon = ChatActionIcons.Branch,
                                         contentDescription = stringResource(R.string.conversation_branch),
@@ -1285,30 +1273,8 @@ internal fun AnswerActionButton(
         enabled = enabled,
         tint = tint,
     ) { resolvedTint ->
-        Icon(
+        EtaIcon(
             imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(16.dp),
-            tint = resolvedTint,
-        )
-    }
-}
-
-@Composable
-internal fun AnswerActionButton(
-    icon: VariableSymbol,
-    contentDescription: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    tint: Color? = null,
-) {
-    AnswerActionButtonSlot(
-        onClick = onClick,
-        enabled = enabled,
-        tint = tint,
-    ) { resolvedTint ->
-        Icon(
-            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             modifier = Modifier.size(16.dp),
             tint = resolvedTint,
@@ -1325,9 +1291,9 @@ private fun AnswerActionButtonSlot(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val resolvedTint = when {
-        !enabled -> MiuixTheme.colorScheme.disabledOnSurface
+        !enabled -> EtaTheme.colors.disabledOnSurface
         tint != null -> tint
-        else -> MiuixTheme.colorScheme.onSurfaceVariantActions
+        else -> EtaTheme.colors.onSurfaceVariantActions
     }
     Box(
         modifier = Modifier
@@ -1356,29 +1322,29 @@ private fun CandidateSwitcher(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(EtaTheme.colors.surfaceContainerHigh)
             .padding(horizontal = 2.dp),
     ) {
         AnswerActionButton(
-            icon = MiuixIcons.Symbol.ChevronBackward,
+            icon = EtaIcons.ChevronBackward,
             contentDescription = stringResource(R.string.chat_previous_candidate),
             onClick = { onSelect(selected - 1) },
             enabled = enabled && selected > 0,
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            tint = EtaTheme.colors.onSurfaceVariantSummary,
         )
-        Text(
+        EtaText(
             text = "${selected + 1}/$count",
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = EtaTheme.textStyles.footnote1,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 28.dp),
         )
         AnswerActionButton(
-            icon = MiuixIcons.Symbol.ChevronForward,
+            icon = EtaIcons.ChevronForward,
             contentDescription = stringResource(R.string.chat_next_candidate),
             onClick = { onSelect(selected + 1) },
             enabled = enabled && selected < count - 1,
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            tint = EtaTheme.colors.onSurfaceVariantSummary,
         )
     }
 }
@@ -1423,13 +1389,13 @@ internal fun ThinkingRow(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp)
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.surfaceVariant,
+            .etaSurface(
+                color = EtaTheme.colors.surfaceVariant,
                 cornerRadius = ChatCardCorner,
             )
-            .squircleBorder(
+            .etaBorder(
                 width = 0.5.dp,
-                color = MiuixTheme.colorScheme.outline.copy(alpha = ChatCardOutlineAlpha),
+                color = EtaTheme.colors.outline.copy(alpha = ChatCardOutlineAlpha),
                 cornerRadius = ChatCardCorner,
             )
     }
@@ -1455,16 +1421,16 @@ internal fun ThinkingRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!compact) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.MemoryFunction),
+                EtaIcon(
+                    imageVector = EtaIcons.MemoryFunction,
                     contentDescription = null,
                     modifier = Modifier
                         .size(15.dp)
                         .graphicsLayer(alpha = if (message.isStreaming) pulseAlpha else 1f),
                     tint = if (message.isStreaming) {
-                        MiuixTheme.colorScheme.primary
+                        EtaTheme.colors.primary
                     } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        EtaTheme.colors.onSurfaceVariantSummary
                     },
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1482,11 +1448,11 @@ internal fun ThinkingRow(
                         )
                     } ?: stringResource(R.string.reasoning_completed)
                 },
-                style = MiuixTheme.textStyles.body2.copy(fontSize = 13.5.sp),
+                style = EtaTheme.textStyles.body2.copy(fontSize = 13.5.sp),
                 color = if (message.isStreaming) {
-                    MiuixTheme.colorScheme.onSurface
+                    EtaTheme.colors.onSurface
                 } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    EtaTheme.colors.onSurfaceVariantSummary
                 },
                 modifier = Modifier.weight(1f, fill = !compact),
             )
@@ -1511,7 +1477,7 @@ internal fun ThinkingRow(
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
                             .height(0.5.dp)
-                            .background(MiuixTheme.colorScheme.outline.copy(alpha = 0.45f)),
+                            .background(EtaTheme.colors.outline.copy(alpha = 0.45f)),
                     )
                 }
                 val contentModifier = Modifier
@@ -1611,34 +1577,34 @@ private fun RunTraceRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp)
-            .squircleSurface(color = MiuixTheme.colorScheme.surfaceVariant, cornerRadius = ChatCardCorner)
-            .squircleBorder(
+            .etaSurface(color = EtaTheme.colors.surfaceVariant, cornerRadius = ChatCardCorner)
+            .etaBorder(
                 width = 0.5.dp,
-                color = MiuixTheme.colorScheme.outline.copy(alpha = ChatCardOutlineAlpha),
+                color = EtaTheme.colors.outline.copy(alpha = ChatCardOutlineAlpha),
                 cornerRadius = ChatCardCorner,
             )
             .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+        EtaIcon(
+            imageVector = EtaIcons.Ok,
             contentDescription = null,
             modifier = Modifier.size(15.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = EtaTheme.colors.primary,
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
+        EtaText(
             text = stringResource(R.string.ui_available_capacity_743337),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurface,
             modifier = Modifier.weight(1f),
         )
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+        EtaIcon(
+            imageVector = EtaIcons.ChevronForward,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            tint = EtaTheme.colors.onSurfaceVariantActions,
         )
     }
 }
@@ -1663,26 +1629,26 @@ private fun ToolSummaryInline(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MiuixTheme.colorScheme.surfaceVariant)
+                    .background(EtaTheme.colors.surfaceVariant)
                     .border(
                         0.5.dp,
-                        MiuixTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        EtaTheme.colors.outline.copy(alpha = 0.5f),
                         RoundedCornerShape(10.dp),
                     )
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(iconForTool(tool)),
+                EtaIcon(
+                    imageVector = (iconForTool(tool)),
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
-                    tint = MiuixTheme.colorScheme.primary
+                    tint = EtaTheme.colors.primary
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                EtaText(
                     text = toolDisplayName(tool),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = EtaTheme.textStyles.footnote2,
+                    color = EtaTheme.colors.onSurfaceVariantSummary
                 )
             }
         }
@@ -1709,27 +1675,27 @@ private fun SuggestionChipsRow(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MiuixTheme.colorScheme.surfaceVariant)
+                    .background(EtaTheme.colors.surfaceVariant)
                     .border(
                         0.5.dp,
-                        MiuixTheme.colorScheme.outline.copy(alpha = 0.55f),
+                        EtaTheme.colors.outline.copy(alpha = 0.55f),
                         RoundedCornerShape(10.dp),
                     )
                     .clickable { onSuggestionClick(prompt) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ai),
+                EtaIcon(
+                    imageVector = EtaIcons.Ai,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
-                    tint = MiuixTheme.colorScheme.primary
+                    tint = EtaTheme.colors.primary
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                EtaText(
                     text = prompt,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    style = EtaTheme.textStyles.footnote1,
+                    color = EtaTheme.colors.onSurface,
                 )
             }
         }

@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.ui.screens.voice
+﻿package io.github.qilaiwing.eta.ui.screens.voice
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
@@ -11,9 +11,9 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.AsrProvider
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
-import io.github.qilaiwing.eta.ui.components.GlassSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
-import top.yukonga.miuix.kmp.basic.DropdownItem
 
 @Composable
 internal fun SpeechAsrModelRow(store: SpeechSettingsStore) {
@@ -36,16 +36,16 @@ internal fun SpeechAsrModelRow(store: SpeechSettingsStore) {
         AsrProvider.DEEPSEEK -> ""
     }
     val items = presets.map { preset ->
-        DropdownItem(
+        EtaDropdownItem(
             text = stringResource(preset.nameRes),
             summary = preset.summaryRes?.let { stringResource(it) } ?: preset.id,
         )
-    } + DropdownItem(
+    } + EtaDropdownItem(
         text = stringResource(R.string.speech_model_custom),
         summary = stringResource(R.string.speech_model_custom_summary),
     )
 
-    GlassSpinnerPreference(
+    EtaSpinnerPreference(
         title = stringResource(R.string.speech_asr_model),
         items = items,
         selectedIndex = if (custom) presets.size else presetIndex,
@@ -112,16 +112,16 @@ internal fun SpeechTtsModelRow(store: SpeechSettingsStore) {
         TtsProvider.NONE, TtsProvider.DEEPSEEK -> ""
     }
     val items = presets.map { preset ->
-        DropdownItem(
+        EtaDropdownItem(
             text = stringResource(preset.nameRes),
             summary = preset.summaryRes?.let { stringResource(it) } ?: preset.id,
         )
-    } + DropdownItem(
+    } + EtaDropdownItem(
         text = stringResource(R.string.speech_model_custom),
         summary = stringResource(R.string.speech_model_custom_summary),
     )
 
-    GlassSpinnerPreference(
+    EtaSpinnerPreference(
         title = stringResource(R.string.speech_tts_model),
         items = items,
         selectedIndex = if (custom) presets.size else presetIndex,
@@ -191,3 +191,4 @@ internal fun SpeechTtsModelRow(store: SpeechSettingsStore) {
         }
     }
 }
+

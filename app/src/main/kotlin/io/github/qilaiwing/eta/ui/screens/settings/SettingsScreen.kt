@@ -7,7 +7,6 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,9 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -44,37 +41,24 @@ import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
 import io.github.qilaiwing.eta.data.update.AppLatestRelease
 import io.github.qilaiwing.eta.data.update.AppUpdateChecker
 import io.github.qilaiwing.eta.ui.state.EnhancementSettingsHistory
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.LanguagePreference
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaInfoItem
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerProjector
 import io.github.qilaiwing.eta.ui.navigation.AppRoute
 import io.github.qilaiwing.eta.ui.screens.extensions.ExtensionHubActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.setValue
-
-@Composable
-private fun SettingsGroupCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 12.dp),
-    ) {
-        content()
-    }
-}
 
 private data class SettingsSystemStatus(
     val accessibilityGranted: Boolean = false,
@@ -454,51 +438,44 @@ private fun SettingsPageContent(
         onBack = onBack,
         overlay = {
             val activeUpdate = availableUpdate ?: retainedUpdate
-            GlassDialog(
-                show = availableUpdate != null,
-                backdrop = currentGlassOverlayBackdrop(),
+            EtaConfirmDialog(
+                visible = availableUpdate != null,
                 title = stringResource(R.string.ui_update_available_title),
-                summary = activeUpdate?.let { update ->
+                message = activeUpdate?.let { update ->
                     stringResource(R.string.ui_update_available_message, update.version, appVersionName)
                 },
+                confirmText = stringResource(R.string.ui_update_go_download),
+                confirmEnabled = activeUpdate != null,
+                onConfirm = {
+                    val target = activeUpdate
+                    availableUpdate = null
+                    if (target != null) openUrl(target.url)
+                },
                 onDismissRequest = { availableUpdate = null },
-                onDismissFinished = { if (availableUpdate == null) retainedUpdate = null },
-            ) {
-                DialogActions(
-                    confirmText = stringResource(R.string.ui_update_go_download),
-                    confirmEnabled = activeUpdate != null,
-                    onCancel = { availableUpdate = null },
-                    onConfirm = {
-                        val target = activeUpdate
-                        availableUpdate = null
-                        if (target != null) openUrl(target.url)
-                    },
-                )
-            }
+                cancelText = stringResource(R.string.action_cancel),
+            )
         },
     ) {
-        item(key = "section_agent_title") {
-            SmallTitle(stringResource(R.string.settings_llm_providers))
-        }
         item(key = "section_agent") {
-            SettingsGroupCard {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.settings_llm_providers)) {
+                EtaNavItem(
                     title = stringResource(R.string.ui_model_provider_e8c7f5),
                     summary = providerSummary,
                     onClick = { onNavigate(AppRoute.ModelProviders) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.ModelProviders),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.ModelProviders),
                 )
                 if (effortOptions.size > 1) {
-                    GlassDropdownPreference(
+                    EtaDivider()
+                    EtaDropdownPreference(
                         title = defaultEffortTitle,
-                        items = effortLabels,
+                        items = effortLabels.map { label -> EtaDropdownItem(text = label) },
                         selectedIndex = selectedEffortIndex,
-                        backdrop = currentGlassOverlayBackdrop(),
                         enabled = defaultEffortEnabled,
                         onSelectedIndexChange = onDefaultEffortSelect,
                     )
                 } else {
-                    BasicComponent(
+                    EtaDivider()
+                    EtaInfoItem(
                         title = defaultEffortTitle,
                         summary = defaultEffortUnsupported,
                         enabled = false,
@@ -507,18 +484,15 @@ private fun SettingsPageContent(
             }
         }
 
-        item(key = "section_conversation_memory_title") {
-            SmallTitle(stringResource(R.string.settings_conversation_memory))
-        }
         item(key = "section_conversation_memory") {
-            SettingsGroupCard {
-                GlassDropdownPreference(
+            EtaSettingsGroup(title = stringResource(R.string.settings_conversation_memory)) {
+                EtaDropdownPreference(
                     title = stringResource(R.string.settings_startup_conversation),
-                    items = startupConversationItems,
+                    items = startupConversationItems.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = startupConversationModes.indexOf(startupConversationMode).coerceAtLeast(0),
-                    backdrop = currentGlassOverlayBackdrop(),
                     onSelectedIndexChange = onStartupConversationModeSelect,
                 )
+                EtaDivider()
                 SwitchPref(
                     context = context,
                     prefs = agentPrefs,
@@ -527,54 +501,58 @@ private fun SettingsPageContent(
                     key = Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED,
                     history = enhancementHistory,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.conversation_title_settings_title),
                     onClick = { onNavigate(AppRoute.ConversationTitleSettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.ConversationTitleSettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.ConversationTitleSettings),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.ui_memory_b55ff5),
                     onClick = { onNavigate(AppRoute.Memory) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.Memory),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.Memory),
                 )
             }
         }
 
-        item(key = "section_extensions_title") {
-            SmallTitle(stringResource(R.string.settings_extensions))
-        }
         item(key = "section_extensions") {
-            SettingsGroupCard {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.settings_extensions)) {
+                EtaNavItem(
                     title = stringResource(R.string.route_skills),
                     summary = stringResource(R.string.settings_skills_summary),
                     onClick = { onNavigate(AppRoute.Skills) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.Skills),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.Skills),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.route_mcp_servers),
                     summary = stringResource(R.string.settings_mcp_servers_summary),
                     onClick = { onNavigate(AppRoute.McpServers) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.McpServers),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.McpServers),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.ui_misc_route_subagents),
                     summary = stringResource(R.string.settings_subagents_summary),
                     onClick = { onNavigate(AppRoute.Subagents) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.Subagents),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.Subagents),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.conversation_dock_characters),
                     summary = stringResource(R.string.settings_characters_summary),
                     onClick = { onNavigate(AppRoute.Characters) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.Characters),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.Characters),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.route_scheduled_tasks),
                     onClick = { onNavigate(AppRoute.ScheduledTasks) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.ScheduledTasks),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.ScheduledTasks),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.extension_hub_title),
                     summary = stringResource(R.string.extension_hub_hero_subtitle),
                     onClick = { ExtensionHubActivity.launch(context) },
@@ -582,32 +560,33 @@ private fun SettingsPageContent(
             }
         }
 
-        item(key = "section_tools_title") {
-            SmallTitle(stringResource(R.string.ui_tool_a72ef1))
-        }
         item(key = "section_tools") {
-            SettingsGroupCard {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.ui_tool_a72ef1)) {
+                EtaNavItem(
                     title = stringResource(R.string.settings_tools_list),
                     onClick = { onNavigate(AppRoute.Tools) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.Tools),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.Tools),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.web_tools_settings_title),
                     onClick = { onNavigate(AppRoute.WebToolsSettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.WebToolsSettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.WebToolsSettings),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.app_inspect_settings_title),
                     summary = appInspectSummary,
                     onClick = { onNavigate(AppRoute.AppInspectSettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.AppInspectSettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.AppInspectSettings),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.image_gen_settings_title),
                     onClick = { onNavigate(AppRoute.ImageGenSettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.ImageGenSettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.ImageGenSettings),
                 )
+                EtaDivider()
                 SwitchPref(
                     context = context,
                     prefs = agentPrefs,
@@ -616,41 +595,42 @@ private fun SettingsPageContent(
                     key = Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED,
                     history = enhancementHistory,
                 )
-                GlassDropdownPreference(
+                EtaDivider()
+                EtaDropdownPreference(
                     title = stringResource(R.string.settings_virtual_display_mode_title),
-                    items = virtualDisplayPresentationItems,
+                    items = virtualDisplayPresentationItems.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = virtualDisplayPresentationModes
                         .indexOf(virtualDisplayPresentationMode)
                         .coerceAtLeast(0),
-                    backdrop = currentGlassOverlayBackdrop(),
                     enabled = agentPrefs != null,
                     onSelectedIndexChange = onVirtualDisplayPresentationSelect,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.ui_linux_tool_environment_314d22),
                     onClick = { onNavigate(AppRoute.LinuxEnvironment) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.LinuxEnvironment),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.LinuxEnvironment),
                 )
             }
         }
 
-        item(key = "section_general_title") {
-            SmallTitle(stringResource(R.string.settings_general))
-        }
         item(key = "section_general") {
-            SettingsGroupCard {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.settings_general)) {
+                EtaNavItem(
                     title = stringResource(R.string.appearance_title),
                     summary = stringResource(R.string.appearance_summary),
                     onClick = { onNavigate(AppRoute.AppearanceSettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.AppearanceSettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.AppearanceSettings),
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.speech_settings_title),
                     onClick = { onNavigate(AppRoute.SpeechSettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.SpeechSettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.SpeechSettings),
                 )
+                EtaDivider()
                 LanguagePreference()
+                EtaDivider()
                 SwitchPref(
                     context = context,
                     prefs = agentPrefs,
@@ -658,37 +638,37 @@ private fun SettingsPageContent(
                     key = Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED,
                     history = enhancementHistory,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.data_backup_title),
                     onClick = { onNavigate(AppRoute.DataBackup) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.DataBackup),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.DataBackup),
                 )
             }
         }
 
-        item(key = "section_assistant_takeover_title") {
-            SmallTitle(stringResource(R.string.ui_system_assistant_takes_over_f46043))
-        }
         item(key = "section_assistant_takeover") {
-            SettingsGroupCard {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.ui_system_assistant_takes_over_f46043)) {
+                EtaNavItem(
                     title = stringResource(R.string.ui_eta_system_assistant_003e9b),
                     onClick = openAssistantSettings,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.assistant_overlay_settings_title),
                     onClick = { onNavigate(AppRoute.AssistantOverlaySettings) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.AssistantOverlaySettings),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.AssistantOverlaySettings),
                 )
                 if (prefs != null || hasConnectedFramework) {
-                    GlassDropdownPreference(
+                    EtaDivider()
+                    EtaDropdownPreference(
                         title = stringResource(R.string.ui_long_press_the_power_button_1958d0),
-                        items = powerAssistantItems,
+                        items = powerAssistantItems.map { label -> EtaDropdownItem(text = label) },
                         selectedIndex = powerAssistantTargets.indexOf(powerAssistantTarget),
-                        backdrop = currentGlassOverlayBackdrop(),
                         onSelectedIndexChange = onPowerTargetSelect,
                         enabled = prefs != null,
                     )
+                    EtaDivider()
                     SwitchPref(
                         context = context,
                         prefs = prefs,
@@ -701,17 +681,15 @@ private fun SettingsPageContent(
         }
 
         if (prefs != null || hasConnectedFramework) {
-            item(key = "section_circle_to_search_title") {
-                SmallTitle(stringResource(R.string.ui_search_in_one_turn_179584))
-            }
             item(key = "section_circle_to_search") {
-                SettingsGroupCard {
+                EtaSettingsGroup(title = stringResource(R.string.ui_search_in_one_turn_179584)) {
                     SwitchPref(
                         context = context,
                         prefs = prefs,
                         title = stringResource(R.string.ui_long_press_on_the_gesture_bar_triggers_a_circle_to_s_b80117),
                         key = Prefs.Keys.GESTURE_BAR_CIRCLE_TO_SEARCH,
                     )
+                    EtaDivider()
                     SwitchPref(
                         context = context,
                         prefs = prefs,
@@ -722,31 +700,24 @@ private fun SettingsPageContent(
             }
         }
 
-        item(key = "section_permissions_title") {
-            SmallTitle(stringResource(R.string.settings_permissions_enhancements))
-        }
         item(key = "section_permissions") {
-            SettingsGroupCard {
-                ArrowPreference(
+            EtaSettingsGroup(title = stringResource(R.string.settings_permissions_enhancements)) {
+                EtaNavItem(
                     title = stringResource(R.string.ui_permission_health_3048bb),
                     onClick = { onNavigate(AppRoute.Permissions) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.Permissions),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.Permissions),
                 )
-                ArrowPreference(
+                EtaDivider()
+                val accessibilityEnabled = accessibilityGranted || AgentAccessibilityService.isAvailable()
+                EtaNavItem(
                     title = stringResource(R.string.ui_accessibility_enhancement_tools_8fd257),
-                    endActions = {
-                        val enabled = accessibilityGranted || AgentAccessibilityService.isAvailable()
-                        Text(
-                            text = stringResource(
-                                if (enabled) R.string.status_enabled else R.string.status_disabled,
-                            ),
-                            fontSize = MiuixTheme.textStyles.body2.fontSize,
-                            color = if (enabled) {
-                                MiuixTheme.colorScheme.onSurfaceVariantActions
-                            } else {
-                                MiuixTheme.colorScheme.primary
-                            },
-                        )
+                    value = stringResource(
+                        if (accessibilityEnabled) R.string.status_enabled else R.string.status_disabled,
+                    ),
+                    valueColor = if (accessibilityEnabled) {
+                        EtaTheme.colors.onSurfaceVariantActions
+                    } else {
+                        EtaTheme.colors.primary
                     },
                     onClick = {
                         runCatching {
@@ -757,7 +728,8 @@ private fun SettingsPageContent(
                     },
                 )
                 if (prefs != null || hasConnectedFramework) {
-                    SwitchPreference(
+                    EtaDivider()
+                    EtaSwitchItem(
                         title = stringResource(R.string.ui_enforce_accessibility_55e838),
                         summary = stringResource(R.string.settings_enforce_accessibility_summary),
                         checked = accessibilityProtectionEnabled,
@@ -765,24 +737,23 @@ private fun SettingsPageContent(
                         enabled = prefs != null && !accessibilityProtectionPending,
                     )
                 }
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.capability_enhancements),
                     onClick = { onNavigate(AppRoute.SystemEnhance) },
-                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.SystemEnhance),
+                    highlighted = selectedRoute.matchesSettingsEntry(AppRoute.SystemEnhance),
                 )
             }
         }
 
-        item(key = "section_about_title") {
-            SmallTitle(stringResource(R.string.ui_about_bed172))
-        }
         item(key = "section_about") {
-            SettingsGroupCard {
-                BasicComponent(
+            EtaSettingsGroup(title = stringResource(R.string.ui_about_bed172)) {
+                EtaInfoItem(
                     title = stringResource(R.string.ui_about_version_title),
                     summary = appVersionSummary,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.ui_about_update_title),
                     summary = if (checkingUpdate) {
                         stringResource(R.string.ui_about_update_checking)
@@ -792,11 +763,13 @@ private fun SettingsPageContent(
                     enabled = !checkingUpdate,
                     onClick = checkForUpdate,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.ui_about_feedback_title),
                     onClick = { openUrl("https://github.com/Mangi-11/Eta/issues") },
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.ui_about_github_star_title),
                     summary = stringResource(R.string.ui_about_github_star_hint),
                     onClick = { openUrl("https://github.com/Mangi-11/Eta") },
@@ -851,7 +824,7 @@ private fun SwitchPref(
         }
     }
 
-    SwitchPreference(
+    EtaSwitchItem(
         title = title,
         summary = summary,
         checked = checked,

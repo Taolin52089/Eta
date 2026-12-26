@@ -35,8 +35,8 @@ import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 折线图（100% Compose `Canvas` 绘制）。
@@ -127,9 +127,9 @@ internal fun EtaLineChart(
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
+                EtaText(
                     text = label,
-                    style = MiuixTheme.textStyles.footnote2.copy(
+                    style = EtaTheme.textStyles.footnote2.copy(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
@@ -139,7 +139,7 @@ internal fun EtaLineChart(
                 )
                 series.forEachIndexed { index, entry ->
                     val value = entry.values.getOrNull(selected)
-                    Text(
+                    EtaText(
                         text = if (value != null && value.isFinite()) {
                             if (series.size > 1) {
                                 "${entry.name} ${formatChartValue(value, spec.unit)}"
@@ -149,7 +149,7 @@ internal fun EtaLineChart(
                         } else {
                             "${entry.name} --"
                         },
-                        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp),
+                        style = EtaTheme.textStyles.footnote2.copy(fontSize = 11.sp),
                         color = if (series.size > 1) seriesColors[index] else style.textColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

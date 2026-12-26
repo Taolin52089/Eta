@@ -1,5 +1,8 @@
 package io.github.qilaiwing.eta.ui.components
 
+import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -62,11 +65,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.R
-import io.github.qilaiwing.eta.ui.app.LocalGlassPageBackdrop
 import io.github.qilaiwing.eta.ui.model.AgentModelOptionUi
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerUiState
 import io.github.qilaiwing.eta.ui.model.filterGroups
@@ -74,31 +80,12 @@ import io.github.qilaiwing.eta.ui.model.modelCount
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.glass.glassPopupAnchor
-import top.yukonga.miuix.kmp.glass.glassPress
-import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandList
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Router
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShadows
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 聊天首页顶栏的复合标题与模型切换入口：
@@ -115,7 +102,6 @@ internal fun AgentTopBarChatHeader(
     onModelSelected: (String) -> Unit,
     onOpenCharacter: () -> Unit,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = LocalGlassPageBackdrop.current,
 ) {
     var showPopup by remember { mutableStateOf(false) }
     var showSheet by remember { mutableStateOf(false) }
@@ -132,13 +118,11 @@ internal fun AgentTopBarChatHeader(
 
     val currentModel = selected?.displayName ?: stringResource(R.string.model_not_selected)
     val switchModelDescription = stringResource(R.string.model_switch_current, currentModel)
-    val popupAnchor = rememberGlassPopupAnchor()
-    val isDark = MiuixTheme.colorScheme.surface.luminance() < 0.5f
-    val ink = MiuixTheme.colorScheme.onSurface.copy(alpha = 1f)
+    val isDark = EtaTheme.colors.surface.luminance() < 0.5f
+    val ink = EtaTheme.colors.onSurface.copy(alpha = 1f)
     val subtitleColor = ink.copy(alpha = if (isDark) 0.56f else 0.52f)
     val chevronColor = ink.copy(alpha = if (isDark) 0.46f else 0.42f)
     val interactionSource = remember { MutableInteractionSource() }
-    val resolvedBackdrop = backdrop ?: LocalGlassPageBackdrop.current
 
     val triggerModelPicker: () -> Unit = {
         if (canTriggerPicker) {
@@ -164,7 +148,6 @@ internal fun AgentTopBarChatHeader(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .glassPress(avatarInteractionSource, enabled = true)
                             .clickable(
                                 interactionSource = avatarInteractionSource,
                                 indication = null,
@@ -187,12 +170,7 @@ internal fun AgentTopBarChatHeader(
                     Column(
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .glassPopupAnchor(
-                                anchor = popupAnchor,
-                                cornerRadius = 10.dp,
-                            )
                             .clip(RoundedCornerShape(10.dp))
-                            .glassPress(interactionSource, enabled = enabled)
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = null,
@@ -204,14 +182,14 @@ internal fun AgentTopBarChatHeader(
                             .padding(horizontal = 6.dp, vertical = 3.dp),
                     ) {
                         val headerTitle = conversationTitle?.takeIf(String::isNotBlank) ?: character.characterName
-                        Text(
+                        EtaText(
                             text = headerTitle,
-                            style = MiuixTheme.textStyles.body1.copy(
+                            style = EtaTheme.textStyles.body1.copy(
                                 fontSize = 15.5.sp,
                                 lineHeight = 19.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = EtaTheme.colors.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -230,12 +208,7 @@ internal fun AgentTopBarChatHeader(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .glassPopupAnchor(
-                            anchor = popupAnchor,
-                            cornerRadius = 12.dp,
-                        )
                         .clip(RoundedCornerShape(12.dp))
-                        .glassPress(interactionSource, enabled = enabled)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
@@ -246,14 +219,14 @@ internal fun AgentTopBarChatHeader(
                         .semantics { contentDescription = switchModelDescription }
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                 ) {
-                    Text(
+                    EtaText(
                         text = conversationTitle,
-                        style = MiuixTheme.textStyles.body1.copy(
+                        style = EtaTheme.textStyles.body1.copy(
                             fontSize = 15.5.sp,
                             lineHeight = 19.sp,
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = EtaTheme.colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -268,17 +241,8 @@ internal fun AgentTopBarChatHeader(
             }
 
             else -> {
-                // 新会话胶囊是自定义可变宽 glassPanel（未经过内部 GlassButtonSurface 注册 anchor.surface），
-                // 必须保持 floating = false 并把完整胶囊放进 anchorContent，让菜单材质与胶囊材质互补交叉淡变，
-                // 避免收起动画末帧从菜单厚玻璃硬切回胶囊薄玻璃产生原地闪烁。
                 Box(
                     modifier = Modifier
-                        .glassPopupAnchor(
-                            anchor = popupAnchor,
-                            cornerRadius = 20.dp,
-                            floating = false,
-                        )
-                        .glassPress(interactionSource, enabled = enabled)
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
@@ -289,7 +253,6 @@ internal fun AgentTopBarChatHeader(
                         .semantics { contentDescription = switchModelDescription },
                 ) {
                     NewConversationModelPill(
-                        backdrop = resolvedBackdrop,
                         selected = selected,
                         modelName = currentModel,
                         chevronColor = chevronColor,
@@ -299,103 +262,27 @@ internal fun AgentTopBarChatHeader(
             }
         }
 
-        val overlayBackdrop = currentGlassOverlayBackdrop() ?: resolvedBackdrop
         val select = rememberConfirmedSelection { modelId ->
             showPopup = false
             if (modelId != null) onModelSelected(modelId)
         }
         val selectedId = select.pending?.let { it.modelId } ?: state.selectedModel?.id
 
-        TopLayer {
-            GlassTransformPopup(
-                show = showPopup,
+        if (showPopup) {
+            ModelPickerPopup(
+                state = state,
+                selectedId = selectedId,
+                onSelect = { modelId -> select(modelId) },
                 onDismissRequest = { showPopup = false },
-                anchor = popupAnchor,
-                backdrop = overlayBackdrop,
-                sizing = GlassPopupSizing(
-                    minWidth = ModelPopupWidth,
-                    maxWidth = 300.dp,
-                    maxHeight = ModelPopupMaxHeight,
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                anchorContent = {
-                    when {
-                        character != null -> {
-                            val headerTitle = conversationTitle?.takeIf(String::isNotBlank) ?: character.characterName
-                            Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) {
-                                Text(
-                                    text = headerTitle,
-                                    style = MiuixTheme.textStyles.body1.copy(
-                                        fontSize = 15.5.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                ModelSubtitleRow(
-                                    selected = selected,
-                                    modelName = currentModel,
-                                    textColor = subtitleColor,
-                                    chevronColor = chevronColor,
-                                    showChevron = enabled,
-                                )
-                            }
-                        }
-                        !conversationTitle.isNullOrBlank() -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                            ) {
-                                Text(
-                                    text = conversationTitle,
-                                    style = MiuixTheme.textStyles.body1.copy(
-                                        fontSize = 15.5.sp,
-                                        lineHeight = 19.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                ModelSubtitleRow(
-                                    selected = selected,
-                                    modelName = currentModel,
-                                    textColor = subtitleColor,
-                                    chevronColor = chevronColor,
-                                    showChevron = enabled,
-                                )
-                            }
-                        }
-                        else -> {
-                            NewConversationModelPill(
-                                backdrop = resolvedBackdrop,
-                                selected = selected,
-                                modelName = currentModel,
-                                chevronColor = chevronColor,
-                                showChevron = enabled,
-                            )
-                        }
-                    }
-                },
-            ) {
-                GlassModelPickerContent(
-                    state = state,
-                    selectedId = selectedId,
-                    onSelect = { modelId -> select(modelId) },
-                )
-            }
+            )
         }
 
-        GlassBottomSheet(
-            show = showSheet,
-            backdrop = overlayBackdrop,
-            progressiveBlur = false,
-            title = stringResource(R.string.model_picker_title),
+        EtaBottomSheet(
+            visible = showSheet,
             onDismissRequest = { showSheet = false },
-            insideMargin = DpSize(0.dp, 0.dp),
-        ) { _ ->
+            title = stringResource(R.string.model_picker_title),
+            scrollableContent = false,
+        ) {
             key(sheetSession) {
                 ModelSheetContent(
                     state = state,
@@ -409,8 +296,69 @@ internal fun AgentTopBarChatHeader(
     }
 }
 
+/** COUI 原生圆角表面的模型选择浮层：锚定触发入口，超出窗口时自动翻转到上方。 */
 @Composable
-private fun GlassModelPopupItem(
+private fun ModelPickerPopup(
+    state: AgentModelPickerUiState,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val marginPx = with(density) { 8.dp.roundToPx() }
+    val gapPx = with(density) { 6.dp.roundToPx() }
+    val provider = remember(marginPx, gapPx) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: androidx.compose.ui.unit.IntRect,
+                windowSize: androidx.compose.ui.unit.IntSize,
+                layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                popupContentSize: androidx.compose.ui.unit.IntSize,
+            ): IntOffset {
+                val minX = marginPx
+                val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(minX)
+                val centeredX = anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2
+                val x = centeredX.coerceIn(minX, maxX)
+                val maxY = (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)
+                val below = anchorBounds.bottom + gapPx
+                val above = anchorBounds.top - gapPx - popupContentSize.height
+                val y = if (below <= maxY) below.coerceAtLeast(marginPx) else above.coerceIn(marginPx, maxY)
+                return IntOffset(x, y)
+            }
+        }
+    }
+    Popup(
+        popupPositionProvider = provider,
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(
+            focusable = true,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(min = ModelPopupWidth, max = 300.dp)
+                .heightIn(max = ModelPopupMaxHeight)
+                .etaSurface(color = EtaTheme.colors.surfaceContainer, cornerRadius = 18.dp)
+                .etaBorder(
+                    width = 0.5.dp,
+                    color = EtaTheme.colors.outline.copy(alpha = 0.5f),
+                    cornerRadius = 18.dp,
+                )
+                .padding(vertical = 6.dp),
+        ) {
+            ModelPickerPopupContent(
+                state = state,
+                selectedId = selectedId,
+                onSelect = onSelect,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModelPopupItem(
     model: AgentModelOptionUi,
     summary: String?,
     selected: Boolean,
@@ -418,25 +366,25 @@ private fun GlassModelPopupItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressedColor = GlassPopupDefaults.itemPressedColor()
+    val pressedColor = EtaTheme.colors.onSurface.copy(alpha = 0.06f)
     val pressFill by animateColorAsState(
         targetValue = if (pressed) pressedColor else Color.Transparent,
         animationSpec = if (pressed) snap() else tween(durationMillis = 150),
         label = "glassModelPopupItemPress",
     )
-    val selectedColor = MiuixTheme.colorScheme.primary
-    val textColor = if (selected) selectedColor else MiuixTheme.colorScheme.onSurfaceContainer
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
+    val selectedColor = EtaTheme.colors.primary
+    val textColor = if (selected) selectedColor else EtaTheme.colors.onSurfaceContainer
+    val summaryColor = EtaTheme.colors.onSurfaceContainerVariant
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = GlassPopupDefaults.ItemMinHeight)
-            .padding(horizontal = GlassPopupDefaults.ItemPressInset)
+            .heightIn(min = ModelPopupItemMinHeight)
+            .padding(horizontal = ModelPopupItemPressInset)
             .drawBehind {
                 drawRoundRect(
                     color = pressFill,
-                    cornerRadius = CornerRadius(GlassPopupDefaults.ItemPressRadius.toPx()),
+                    cornerRadius = CornerRadius(ModelPopupItemPressRadius.toPx()),
                 )
             }
             .selectable(
@@ -446,8 +394,8 @@ private fun GlassModelPopupItem(
                 onClick = onClick,
             )
             .padding(
-                horizontal = GlassPopupDefaults.ItemPaddingHorizontal - GlassPopupDefaults.ItemPressInset,
-                vertical = GlassPopupDefaults.ItemPaddingVertical,
+                horizontal = ModelPopupItemPaddingHorizontal - ModelPopupItemPressInset,
+                vertical = ModelPopupItemPaddingVertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -458,30 +406,30 @@ private fun GlassModelPopupItem(
         )
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = model.displayName,
-                fontSize = MiuixTheme.textStyles.body1.fontSize,
+                fontSize = EtaTheme.textStyles.body1.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (summary != null) {
-                Text(
+                EtaText(
                     text = summary,
-                    style = MiuixTheme.textStyles.body2,
+                    style = EtaTheme.textStyles.body2,
                     color = summaryColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
+        EtaIcon(
+            imageVector = EtaIcons.Ok,
             contentDescription = null,
             modifier = Modifier
-                .padding(start = GlassPopupDefaults.ItemIconGap)
-                .size(GlassPopupDefaults.ItemTickSize),
+                .padding(start = ModelPopupItemIconGap)
+                .size(ModelPopupItemTickSize),
             tint = if (selected) selectedColor else Color.Transparent,
         )
     }
@@ -489,30 +437,25 @@ private fun GlassModelPopupItem(
 
 @Composable
 private fun NewConversationModelPill(
-    backdrop: Backdrop?,
     selected: AgentModelOptionUi?,
     modelName: String,
     chevronColor: Color,
     showChevron: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val pillShape = remember { GlassShape(20.dp) }
     Row(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .heightIn(min = 40.dp)
-            .glassPanel(
-                backdrop = backdrop,
-                shape = pillShape,
-                style = GlassDefaults.Style,
-                material = GlassTopAppBarDefaults.buttonMaterial(),
-                stroke = GlassTopAppBarDefaults.buttonStroke(),
-                shadow = GlassShadows.Float,
-                shading = false,
-                fallback = Modifier
-                    .clip(CircleShape)
-                    .background(GlassTopAppBarDefaults.buttonFill()),
+            .etaSurface(
+                color = EtaTheme.colors.surfaceContainerHigh,
+                cornerRadius = 20.dp,
+            )
+            .etaBorder(
+                width = 0.5.dp,
+                color = EtaTheme.colors.outline.copy(alpha = 0.5f),
+                cornerRadius = 20.dp,
             )
             .padding(start = 13.dp, end = if (showChevron) 10.dp else 14.dp, top = 8.dp, bottom = 8.dp),
     ) {
@@ -522,22 +465,22 @@ private fun NewConversationModelPill(
             size = 15.dp,
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(
+        EtaText(
             text = modelName,
-            style = MiuixTheme.textStyles.body2.copy(
+            style = EtaTheme.textStyles.body2.copy(
                 fontSize = 14.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium,
             ),
-            color = MiuixTheme.colorScheme.onSurface,
+            color = EtaTheme.colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 180.dp),
         )
         if (showChevron) {
             Spacer(modifier = Modifier.width(2.dp))
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+            EtaIcon(
+                imageVector = EtaIcons.ExpandList,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = chevronColor,
@@ -564,9 +507,9 @@ private fun ModelSubtitleRow(
             size = 11.dp,
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(
+        EtaText(
             text = modelName,
-            style = MiuixTheme.textStyles.footnote2.copy(
+            style = EtaTheme.textStyles.footnote2.copy(
                 fontSize = 11.5.sp,
                 lineHeight = 14.sp,
             ),
@@ -576,8 +519,8 @@ private fun ModelSubtitleRow(
             modifier = Modifier.widthIn(max = 168.dp),
         )
         if (showChevron) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandList),
+            EtaIcon(
+                imageVector = EtaIcons.ExpandList,
                 contentDescription = null,
                 modifier = Modifier.size(13.dp),
                 tint = chevronColor,
@@ -679,14 +622,12 @@ internal fun ModelPickerSheetContent(
             .height(sheetHeight)
             .navigationBarsPadding(),
     ) {
-        InputField(
-            query = query,
-            onQueryChange = { query = it },
-            onSearch = {},
-            expanded = false,
-            onExpandedChange = {},
-            label = stringResource(R.string.ui_search_model_df5586),
-            color = glassOverlayFieldBackgroundColor(),
+        val searchState = rememberDraftTextFieldState(query) { query = it }
+        TextField(
+            state = searchState,
+            minLines = 1,
+            maxLines = 1,
+            title = stringResource(R.string.ui_search_model_df5586),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -725,10 +666,10 @@ internal fun ModelPickerSheetContent(
         ) {
             if (entries.isEmpty()) {
                 item(key = "empty") {
-                    Text(
+                    EtaText(
                         text = stringResource(R.string.page_no_matching_model_found_ae7e96),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = EtaTheme.textStyles.body2,
+                        color = EtaTheme.colors.onSurfaceVariantSummary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -801,10 +742,10 @@ private fun rememberConfirmedSelection(onConfirm: (String?) -> Unit): ConfirmedS
 
 @Composable
 private fun ModelProviderLabel(name: String, horizontalPadding: Dp = 24.dp) {
-    Text(
+    EtaText(
         text = name,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = EtaTheme.textStyles.footnote1,
+        color = EtaTheme.colors.onSurfaceVariantSummary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
@@ -824,21 +765,20 @@ private fun ModelPickerOptionRow(
     onClick: () -> Unit,
     horizontalPadding: Dp = 12.dp,
 ) {
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = EtaTheme.colors.background.luminance() < 0.5f
     val containerColor = if (selected) {
-        MiuixTheme.colorScheme.primary.copy(alpha = if (isDark) 0.16f else 0.08f)
+        EtaTheme.colors.primary.copy(alpha = if (isDark) 0.16f else 0.08f)
     } else {
         Color.Transparent
     }
-    val contentColor = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
-    val checkPainter = rememberSymbolPainter(MiuixIcons.Symbol.Ok)
+    val contentColor = if (selected) EtaTheme.colors.primary else EtaTheme.colors.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding, vertical = 2.dp)
             .then(
                 if (selected) {
-                    Modifier.squircleSurface(color = containerColor, cornerRadius = 14.dp)
+                    Modifier.etaSurface(color = containerColor, cornerRadius = 14.dp)
                 } else {
                     Modifier.clip(RoundedCornerShape(14.dp))
                 },
@@ -854,9 +794,9 @@ private fun ModelPickerOptionRow(
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            EtaText(
                 text = title,
-                style = MiuixTheme.textStyles.body1,
+                style = EtaTheme.textStyles.body1,
                 fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                 color = contentColor,
                 maxLines = 1,
@@ -864,10 +804,10 @@ private fun ModelPickerOptionRow(
             )
             if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(1.dp))
-                Text(
+                EtaText(
                     text = subtitle,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = EtaTheme.textStyles.footnote2,
+                    color = EtaTheme.colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -875,8 +815,8 @@ private fun ModelPickerOptionRow(
         }
         if (selected) {
             Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                painter = checkPainter,
+            EtaIcon(
+                imageVector = EtaIcons.Ok,
                 contentDescription = stringResource(R.string.ui_current_model_a0af8f),
                 modifier = Modifier.size(18.dp),
                 tint = contentColor,
@@ -905,14 +845,14 @@ internal fun ModelBrandMark(
         Box(
             modifier = Modifier
                 .size(size)
-                .background(MiuixTheme.colorScheme.secondaryContainer, CircleShape),
+                .background(EtaTheme.colors.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Router),
+            EtaIcon(
+                imageVector = EtaIcons.Router,
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.56f),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                tint = EtaTheme.colors.onSurfaceVariantSummary,
             )
         }
     }
@@ -921,13 +861,13 @@ internal fun ModelBrandMark(
 /**
  * Grouped model list shared by the model picker transform popups.
  *
- * Wrapped in a single scrollable [Column] so GlassPopupColumn measures the whole list as one
+ * Wrapped in a single scrollable [Column] so the popup measures the whole list as one
  * direct child instead of probing each item, and so provider headers + up to
  * [ModelPopupLimit] models never clip when they exceed [ModelPopupMaxHeight]. Every provider
  * group gets a visible title, including when only one provider is configured.
  */
 @Composable
-private fun GlassModelPickerContent(
+private fun ModelPickerPopupContent(
     state: AgentModelPickerUiState,
     selectedId: String?,
     onSelect: (String) -> Unit,
@@ -940,12 +880,12 @@ private fun GlassModelPickerContent(
     ) {
         state.providerGroups.forEachIndexed { groupIndex, group ->
             if (groupIndex > 0) {
-                HorizontalDivider(
+                EtaHorizontalDivider(
                     modifier = Modifier.padding(
-                        horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                        vertical = GlassPopupDefaults.DividerPaddingVertical,
+                        horizontal = ModelPopupDividerPaddingHorizontal,
+                        vertical = ModelPopupDividerPaddingVertical,
                     ),
-                    thickness = GlassPopupDefaults.DividerThickness,
+                    thickness = ModelPopupDividerThickness,
                 )
             }
             ModelProviderLabel(
@@ -953,7 +893,7 @@ private fun GlassModelPickerContent(
                 horizontalPadding = 20.dp,
             )
             group.models.forEach { model ->
-                GlassModelPopupItem(
+                ModelPopupItem(
                     model = model,
                     summary = null,
                     selected = model.id == selectedId,
@@ -966,6 +906,16 @@ private fun GlassModelPickerContent(
 
 private val ModelPopupWidth = 248.dp
 private val ModelPopupMaxHeight = 420.dp
+private val ModelPopupItemMinHeight = 40.dp
+private val ModelPopupItemPressInset = 4.dp
+private val ModelPopupItemPressRadius = 12.dp
+private val ModelPopupItemPaddingHorizontal = 12.dp
+private val ModelPopupItemPaddingVertical = 8.dp
+private val ModelPopupItemIconGap = 8.dp
+private val ModelPopupItemTickSize = 16.dp
+private val ModelPopupDividerPaddingHorizontal = 12.dp
+private val ModelPopupDividerPaddingVertical = 4.dp
+private val ModelPopupDividerThickness = 0.5.dp
 
 /** 不超过这个数量时弹窗一眼就能看完，不需要搜索。 */
 private const val ModelPopupLimit = 8

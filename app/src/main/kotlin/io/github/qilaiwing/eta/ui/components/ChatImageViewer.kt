@@ -1,4 +1,6 @@
 package io.github.qilaiwing.eta.ui.components
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -78,15 +80,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import io.github.qilaiwing.eta.agent.imagegen.GeneratedImageStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AiWriting
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageBitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -336,9 +332,9 @@ private fun ChatImageViewerOverlay(
                     .background(Color.White.copy(alpha = 0.16f))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
-                Text(
+                EtaText(
                     text = "${previewer.activePage + 1} / ${request.images.size}",
-                    style = MiuixTheme.textStyles.footnote1.copy(
+                    style = EtaTheme.textStyles.footnote1.copy(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                     ),
@@ -372,7 +368,7 @@ private fun ChatImageViewerOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ViewerActionPill(
-                    icon = MiuixIcons.Symbol.Download,
+                    icon = EtaIcons.Download,
                     label = stringResource(if (saving) R.string.ui_misc_saving else R.string.action_save),
                     enabled = !saving,
                     onClick = {
@@ -411,7 +407,7 @@ private fun ChatImageViewerOverlay(
                     },
                 )
                 ViewerActionPill(
-                    icon = MiuixIcons.Symbol.Share,
+                    icon = EtaIcons.Share,
                     label = stringResource(R.string.ui_misc_share),
                     onClick = {
                         viewerScope.launch {
@@ -440,7 +436,7 @@ private fun ChatImageViewerOverlay(
                 )
                 request.onEditImage?.let { onEdit ->
                     ViewerActionPill(
-                        icon = MiuixIcons.Symbol.AiWriting,
+                        icon = EtaIcons.AiWriting,
                         label = stringResource(R.string.ui_misc_continue_editing),
                         onClick = {
                             viewerHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -456,7 +452,7 @@ private fun ChatImageViewerOverlay(
 
 @Composable
 private fun ViewerActionPill(
-    icon: VariableSymbol,
+    icon: ImageVector,
     label: String,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -469,15 +465,15 @@ private fun ViewerActionPill(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
+        EtaIcon(
+            imageVector = icon,
             contentDescription = label,
             tint = Color.White.copy(alpha = if (enabled) 0.94f else 0.45f),
             modifier = Modifier.size(16.dp),
         )
-        Text(
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.footnote1.copy(
+            style = EtaTheme.textStyles.footnote1.copy(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
             ),

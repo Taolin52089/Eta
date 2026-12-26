@@ -1,4 +1,4 @@
-package io.github.qilaiwing.eta.agent.overlay.ui
+﻿package io.github.qilaiwing.eta.agent.overlay.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -44,7 +44,7 @@ import io.github.qilaiwing.eta.agent.overlay.AgentOverlayPhase
 import io.github.qilaiwing.eta.agent.overlay.OverlayDockEdge
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import io.github.qilaiwing.eta.agent.virtualdisplay.VirtualTouchEffect
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /** 运行中是旋转的弧形光点，暂停为静止空心环，结束为实心点；只在运行时持有帧动画。 */
 @Composable
@@ -127,7 +127,7 @@ internal fun VirtualDisplayMiniPip(
     }
 
     val innerShape = RoundedCornerShape(10.5.dp)
-    val idleBorderColor = MiuixTheme.colorScheme.onSurface.copy(alpha = if (phase == AgentOverlayPhase.PAUSED) 0.28f else 0.12f)
+    val idleBorderColor = EtaTheme.colors.onSurface.copy(alpha = if (phase == AgentOverlayPhase.PAUSED) 0.28f else 0.12f)
     val activeBorderColor = accent.copy(alpha = 0.88f)
     val isPaused = phase == AgentOverlayPhase.PAUSED
 
@@ -136,7 +136,7 @@ internal fun VirtualDisplayMiniPip(
             .fillMaxSize()
             .padding(3.dp)
             .clip(innerShape)
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(EtaTheme.colors.surfaceContainerHigh)
             .drawWithContent {
                 drawContent()
                 val borderColor = lerp(

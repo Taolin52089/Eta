@@ -1,6 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.subagent
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,10 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
@@ -22,18 +18,17 @@ import io.github.qilaiwing.eta.data.model.enabledModel
 import io.github.qilaiwing.eta.data.provider.BuiltinProviders
 import io.github.qilaiwing.eta.data.repository.ProviderRepository
 import io.github.qilaiwing.eta.data.repository.RuntimeConfigRepository
-import io.github.qilaiwing.eta.ui.components.FooterHint
 import io.github.qilaiwing.eta.ui.components.OptionalModelPickerContent
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
-import io.github.qilaiwing.eta.ui.components.currentGlassOverlayBackdrop
+import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
+import io.github.qilaiwing.eta.ui.coui.EtaDivider
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
+import io.github.qilaiwing.eta.ui.coui.EtaNavItem
+import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
+import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.model.AgentModelPickerProjector
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
 internal fun SubagentSettingsScreen(
@@ -169,14 +164,12 @@ internal fun SubagentSettingsScreen(
         title = stringResource(R.string.ui_misc_route_subagents),
         onBack = onBack,
         overlay = {
-            GlassBottomSheet(
-                show = showModelSheet,
-                backdrop = currentGlassOverlayBackdrop(),
-                progressiveBlur = false,
-                title = stringResource(R.string.subagent_settings_model),
+            EtaBottomSheet(
+                visible = showModelSheet,
                 onDismissRequest = { showModelSheet = false },
-                insideMargin = DpSize(0.dp, 0.dp),
-            ) { _ ->
+                title = stringResource(R.string.subagent_settings_model),
+                scrollableContent = false,
+            ) {
                 OptionalModelPickerContent(
                     pickerState = pickerState,
                     selectedSecondaryModelId = resolvedSecondary?.model?.id,
@@ -188,30 +181,26 @@ internal fun SubagentSettingsScreen(
         },
     ) {
         item(key = "general_group") {
-            SmallTitle(stringResource(R.string.subagent_settings_group_general))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
-            ) {
-                SwitchPreference(
+            EtaSettingsGroup(title = stringResource(R.string.subagent_settings_group_general)) {
+                EtaSwitchItem(
                     title = stringResource(R.string.subagent_settings_enable),
                     checked = subagentEnabled,
-                    enabled = agentPrefs != null,
                     onCheckedChange = onToggleSubagent,
+                    enabled = agentPrefs != null,
                 )
-                ArrowPreference(
+                EtaDivider()
+                EtaNavItem(
                     title = stringResource(R.string.subagent_settings_model),
                     summary = modelSummary,
                     enabled = subagentEnabled,
                     onClick = { showModelSheet = true },
                 )
                 if (effortOptions.size > 1) {
-                    GlassDropdownPreference(
+                    EtaDivider()
+                    EtaDropdownPreference(
                         title = stringResource(R.string.subagent_settings_reasoning),
-                        items = effortLabels,
+                        items = effortLabels.map { label -> EtaDropdownItem(text = label) },
                         selectedIndex = selectedEffortIndex,
-                        backdrop = currentGlassOverlayBackdrop(),
                         enabled = subagentEnabled,
                         onSelectedIndexChange = { index ->
                             val chosen = effortOptions.getOrNull(index)
@@ -227,18 +216,14 @@ internal fun SubagentSettingsScreen(
         }
 
         item(key = "limits_group") {
-            val dropdownBackdrop = currentGlassOverlayBackdrop()
-            SmallTitle(stringResource(R.string.subagent_settings_group_limits))
-            Card(
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+            EtaSettingsGroup(
+                title = stringResource(R.string.subagent_settings_group_limits),
+                footer = stringResource(R.string.subagent_settings_footer_hint),
             ) {
-                GlassDropdownPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.subagent_settings_max_concurrent),
-                    items = concurrentLabels,
+                    items = concurrentLabels.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = selectedConcurrentIndex,
-                    backdrop = dropdownBackdrop,
                     enabled = subagentEnabled,
                     onSelectedIndexChange = { index ->
                         val chosen = concurrentOptions.getOrNull(index) ?: SubagentSettings.DEFAULT_MAX_CONCURRENT
@@ -249,11 +234,11 @@ internal fun SubagentSettingsScreen(
                         }
                     },
                 )
-                GlassDropdownPreference(
+                EtaDivider()
+                EtaDropdownPreference(
                     title = stringResource(R.string.subagent_settings_max_steps),
-                    items = maxStepsLabels,
+                    items = maxStepsLabels.map { label -> EtaDropdownItem(text = label) },
                     selectedIndex = selectedMaxStepsIndex,
-                    backdrop = dropdownBackdrop,
                     enabled = subagentEnabled,
                     onSelectedIndexChange = { index ->
                         val chosen = maxStepsOptions.getOrNull(index) ?: SubagentSettings.DEFAULT_MAX_STEPS
@@ -265,7 +250,6 @@ internal fun SubagentSettingsScreen(
                     },
                 )
             }
-            FooterHint(text = stringResource(R.string.subagent_settings_footer_hint))
         }
     }
 }

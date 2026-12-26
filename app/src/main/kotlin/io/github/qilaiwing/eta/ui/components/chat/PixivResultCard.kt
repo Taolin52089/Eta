@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -30,11 +32,10 @@ import io.github.qilaiwing.eta.ui.model.ToolActivityMessageUi
 import io.github.qilaiwing.eta.ui.model.ToolActivityStatusUi
 import io.github.qilaiwing.eta.ui.screens.pixiv.PixivSettingsActivity
 import io.github.qilaiwing.eta.ui.screens.pixiv.PixivViewerActivity
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
  * 聊天流中的原生 Pixiv 结果卡片（脱离工作过程折叠条，直接呈现在对话正文）。
@@ -60,8 +61,8 @@ internal fun PixivResultCard(
     val horizontalPad = if (assistantOverlay) 14.dp else 20.dp
     val maxWidth = if (assistantOverlay) 300.dp else 380.dp
     val cardRadius = 18.dp
-    val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
-    val borderColor = MiuixTheme.colorScheme.outline.copy(alpha = 0.24f)
+    val surfaceColor = EtaTheme.colors.surfaceContainer
+    val borderColor = EtaTheme.colors.outline.copy(alpha = 0.24f)
 
     Box(
         modifier = modifier
@@ -72,11 +73,11 @@ internal fun PixivResultCard(
             modifier = Modifier
                 .widthIn(max = maxWidth)
                 .fillMaxWidth()
-                .squircleSurface(
+                .etaSurface(
                     color = surfaceColor,
                     cornerRadius = cardRadius,
                 )
-                .squircleBorder(
+                .etaBorder(
                     width = 0.5.dp,
                     color = borderColor,
                     cornerRadius = cardRadius,
@@ -184,11 +185,11 @@ private fun PixivRunningPlaceholder(label: String) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
-        CircularProgressIndicator(size = 18.dp)
-        Text(
+        EtaLoadingIndicator(size = 18.dp)
+        EtaText(
             text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = alpha),
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = alpha),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )

@@ -17,8 +17,8 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardBookmark
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardDownload
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 @Composable
 internal fun PixivDownloadCardBody(
@@ -35,29 +35,29 @@ internal fun PixivDownloadCardBody(
             title = stringResource(R.string.pixiv_card_title_download),
             subtitle = "#${download.illustId}",
         )
-        Text(
+        EtaText(
             text = download.title.ifBlank { "Pixiv #${download.illustId}" },
-            style = MiuixTheme.textStyles.subtitle,
+            style = EtaTheme.textStyles.subtitle,
             fontWeight = FontWeight.SemiBold,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = EtaTheme.colors.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
+        EtaText(
             text = stringResource(
                 R.string.pixiv_card_saved_summary,
                 download.pageCount,
                 formatFileSize(download.totalBytes),
                 download.relativeDir,
             ),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = EtaTheme.textStyles.footnote1,
+            color = EtaTheme.colors.onSurfaceVariantSummary,
         )
         if (download.firstFileName.isNotBlank()) {
-            Text(
+            EtaText(
                 text = download.firstFileName,
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = EtaTheme.textStyles.footnote2,
+                color = EtaTheme.colors.onSurfaceVariantSummary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -86,10 +86,10 @@ internal fun PixivBookmarkDoneBody(bookmark: PixivCardBookmark) {
             title = stringResource(R.string.pixiv_card_title_bookmark),
             subtitle = "#${bookmark.illustId}",
         )
-        Text(
+        EtaText(
             text = bookmark.message.ifBlank { stringResource(R.string.pixiv_card_bookmark_done_default) },
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = EtaTheme.textStyles.body2,
+            color = EtaTheme.colors.onSurface,
         )
     }
 }

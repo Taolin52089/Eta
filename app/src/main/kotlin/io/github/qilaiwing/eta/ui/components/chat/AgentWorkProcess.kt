@@ -1,4 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -68,18 +70,11 @@ import io.github.qilaiwing.eta.ui.model.ThinkingMessageUi
 import io.github.qilaiwing.eta.ui.model.ToolActivityMessageUi
 import io.github.qilaiwing.eta.ui.model.ToolActivityStatusUi
 import io.github.qilaiwing.eta.ui.model.ToolSummaryMessageUi
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Maintenance
-import top.yukonga.miuix.kmp.icon.symbol.MemoryFunction
-import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaText
+import io.github.qilaiwing.eta.ui.coui.etaBorder
+import io.github.qilaiwing.eta.ui.coui.etaSurface
+import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.color
 import io.github.qilaiwing.eta.ui.components.iconForTool
@@ -194,7 +189,7 @@ private fun AgentWorkHeader(
         working -> stringResource(R.string.work_analyzing)
         else -> workSummaryText(summary)
     }
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val mutedInk = colors.onSurfaceVariantSummary
     val iconInk = colors.onSurfaceVariantSummary
     Row(
@@ -208,11 +203,11 @@ private fun AgentWorkHeader(
         Box(modifier = Modifier.width(WorkGutterWidth), contentAlignment = Alignment.Center) {
             val headerIcon = when {
                 runningTool != null -> iconForTool(runningTool.toolName)
-                working -> MiuixIcons.Symbol.MemoryFunction
-                else -> MiuixIcons.Symbol.MultiSelect
+                working -> EtaIcons.MemoryFunction
+                else -> EtaIcons.MultiSelect
             }
-            Icon(
-                painter = rememberSymbolPainter(headerIcon),
+            EtaIcon(
+                imageVector = (headerIcon),
                 contentDescription = null,
                 modifier = Modifier.size(14.5.dp),
                 tint = if (working) colors.primary else iconInk,
@@ -222,7 +217,7 @@ private fun AgentWorkHeader(
         ShimmerText(
             text = text,
             active = working,
-            style = MiuixTheme.textStyles.body2.copy(fontSize = 13.5.sp),
+            style = EtaTheme.textStyles.body2.copy(fontSize = 13.5.sp),
             color = mutedInk,
             modifier = Modifier.weight(1f, fill = false),
         )
@@ -291,7 +286,7 @@ private fun AgentWorkStepNode(
             }
 
             is ThinkingMessageUi -> WorkTimelineNode(
-                icon = MiuixIcons.Symbol.MemoryFunction,
+                icon = EtaIcons.MemoryFunction,
                 tone = if (message.isStreaming) WorkNodeTone.Running else WorkNodeTone.Done,
                 isLast = isLast,
             ) {
@@ -303,7 +298,7 @@ private fun AgentWorkStepNode(
             }
 
             is ToolSummaryMessageUi -> WorkTimelineNode(
-                icon = MiuixIcons.Symbol.Maintenance,
+                icon = EtaIcons.Maintenance,
                 tone = WorkNodeTone.Done,
                 isLast = isLast,
             ) {
@@ -336,13 +331,13 @@ internal fun ToolActivityStatusUi.nodeTone(): WorkNodeTone = when (this) {
  */
 @Composable
 internal fun WorkTimelineNode(
-    icon: VariableSymbol,
+    icon: ImageVector,
     tone: WorkNodeTone,
     isLast: Boolean,
     connectTop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     val isDark = colors.surface.luminance() < 0.5f
     val lineColor = colors.onSurface.copy(alpha = if (isDark) 0.12f else 0.085f)
     val hasHalo = tone != WorkNodeTone.Done
@@ -392,10 +387,9 @@ internal fun WorkTimelineNode(
 }
 
 @Composable
-private fun WorkNodeBadge(icon: VariableSymbol, tone: WorkNodeTone, isDark: Boolean) {
-    val colors = MiuixTheme.colorScheme
+private fun WorkNodeBadge(icon: ImageVector, tone: WorkNodeTone, isDark: Boolean) {
+    val colors = EtaTheme.colors
     val pulse = rememberDrawPhasePulse(active = tone == WorkNodeTone.Running)
-    val iconPainter = rememberSymbolPainter(icon)
     when (tone) {
         WorkNodeTone.Running -> Box(
             modifier = Modifier
@@ -405,8 +399,8 @@ private fun WorkNodeBadge(icon: VariableSymbol, tone: WorkNodeTone, isDark: Bool
                 .background(colors.primary.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = iconPainter,
+            EtaIcon(
+                imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
                 tint = colors.primary,
@@ -419,15 +413,15 @@ private fun WorkNodeBadge(icon: VariableSymbol, tone: WorkNodeTone, isDark: Bool
                 .background(StatusError.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painter = iconPainter,
+            EtaIcon(
+                imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
                 tint = StatusError,
             )
         }
-        WorkNodeTone.Done -> Icon(
-            painter = iconPainter,
+        WorkNodeTone.Done -> EtaIcon(
+            imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(WorkDoneIconSize),
             tint = colors.onSurfaceVariantActions,
@@ -464,7 +458,7 @@ internal fun ShimmerText(
     modifier: Modifier = Modifier,
 ) {
     val shimmerModifier = if (active) {
-        val highlight = MiuixTheme.colorScheme.onSurface
+        val highlight = EtaTheme.colors.onSurface
         val transition = rememberInfiniteTransition(label = "work_shimmer")
         val progress = transition.animateFloat(
             initialValue = 0f,
@@ -492,7 +486,7 @@ internal fun ShimmerText(
     } else {
         Modifier
     }
-    Text(
+    EtaText(
         text = text,
         style = style,
         color = color,
@@ -513,13 +507,13 @@ internal fun ExpandChevron(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "expand_chevron",
     )
-    Icon(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+    EtaIcon(
+        imageVector = EtaIcons.ChevronForward,
         contentDescription = contentDescription,
         modifier = modifier
             .size(13.dp)
             .graphicsLayer { rotationZ = rotation },
-        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        tint = EtaTheme.colors.onSurfaceVariantActions,
     )
 }
 
@@ -551,11 +545,11 @@ internal object WorkProcessCardStyle {
 /** 命令块与归档任务清单共用的浅底描边卡片容器。 */
 @Composable
 internal fun Modifier.workProcessCardSurface(): Modifier {
-    val colors = MiuixTheme.colorScheme
-    return squircleSurface(
+    val colors = EtaTheme.colors
+    return etaSurface(
         color = colors.surfaceVariant,
         cornerRadius = WorkProcessCardStyle.CornerRadius,
-    ).squircleBorder(
+    ).etaBorder(
         width = WorkProcessCardStyle.BorderWidth,
         color = colors.outline.copy(alpha = WorkProcessCardStyle.BorderAlpha),
         cornerRadius = WorkProcessCardStyle.CornerRadius,
@@ -565,8 +559,8 @@ internal fun Modifier.workProcessCardSurface(): Modifier {
 /** 工具结果块共用的纯底色卡片容器（无描边）。 */
 @Composable
 internal fun Modifier.workProcessResultCardSurface(): Modifier {
-    val colors = MiuixTheme.colorScheme
-    return squircleSurface(
+    val colors = EtaTheme.colors
+    return etaSurface(
         color = colors.surfaceContainer,
         cornerRadius = WorkProcessCardStyle.CornerRadius,
     )
@@ -575,7 +569,7 @@ internal fun Modifier.workProcessResultCardSurface(): Modifier {
 /** 工作过程卡片标题栏与正文之间缩进对齐的分隔线。 */
 @Composable
 internal fun WorkProcessCardDivider(modifier: Modifier = Modifier) {
-    val colors = MiuixTheme.colorScheme
+    val colors = EtaTheme.colors
     Box(
         modifier = modifier
             .fillMaxWidth()
