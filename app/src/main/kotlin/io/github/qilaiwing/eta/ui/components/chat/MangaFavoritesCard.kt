@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
 import androidx.compose.foundation.background
@@ -15,9 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -205,7 +203,7 @@ internal fun MangaFavoritesCardHost(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 EtaIcon(
-                    imageVector = Icons.Rounded.Folder,
+                    imageVector = EtaIcons.Folder,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(18.dp),
@@ -281,7 +279,7 @@ internal fun MangaFavoritesCardHost(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = EtaIcons.Error2,
                             contentDescription = null,
                             tint = StatusError,
                             modifier = Modifier.size(16.dp),

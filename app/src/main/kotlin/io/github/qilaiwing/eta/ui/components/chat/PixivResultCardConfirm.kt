@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
 import android.content.Context
@@ -8,11 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -60,7 +56,7 @@ internal fun PixivRemoveBookmarkConfirmBody(
         modifier = Modifier.fillMaxWidth(),
     ) {
         PixivCardHeader(
-            icon = Icons.Rounded.WarningAmber,
+            icon = EtaIcons.Warning,
             iconTint = StatusWarning,
             title = stringResource(R.string.pixiv_card_confirm_remove_title),
             subtitle = "#${bookmark.illustId}",
@@ -87,7 +83,7 @@ internal fun PixivRemoveBookmarkConfirmBody(
                     )
                     CardActionButton(
                         text = stringResource(R.string.pixiv_card_confirm_remove_action),
-                        icon = Icons.Rounded.DeleteOutline,
+                        icon = EtaIcons.DeleteOutline,
                         destructive = true,
                         onClick = submitRemove,
                         modifier = Modifier.weight(1f),
@@ -115,7 +111,7 @@ internal fun PixivRemoveBookmarkConfirmBody(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.CheckCircle,
+                        imageVector = EtaIcons.CheckCircle,
                         contentDescription = null,
                         tint = StatusSuccess,
                         modifier = Modifier.size(18.dp),
@@ -150,7 +146,7 @@ internal fun PixivRemoveBookmarkConfirmBody(
                         if (execState.authRequired) {
                             CardActionButton(
                                 text = stringResource(R.string.pixiv_card_open_settings),
-                                icon = Icons.AutoMirrored.Rounded.Login,
+                                icon = EtaIcons.Login,
                                 primary = true,
                                 onClick = onOpenSettings,
                                 modifier = Modifier.weight(1f),

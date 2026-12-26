@@ -164,19 +164,22 @@ internal fun rememberInputBarPopupLayout(
     }
 }
 
+/**
+ * 附件菜单宿主：不绑定具体触发按钮，供 COUI MessageInputBar 的 leadingAction 在胶囊内触发，
+ * 同时保留图片/文件/文件夹/路径四种入口与路径输入弹窗。
+ */
 @Composable
-internal fun AgentAttachmentPickerButton(
-    inputContainerTopPx: Float,
+internal fun AgentAttachmentPickerMenu(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     onAttachImage: (String) -> Unit,
     onAttachFiles: (List<String>) -> Unit,
     onAttachFolder: (String) -> Unit,
     onAttachFilePath: (String) -> Unit,
     modifier: Modifier = Modifier,
+    anchorContent: @Composable () -> Unit = {},
 ) {
-    @Suppress("UNUSED_VARIABLE")
-    val unusedInputTop = inputContainerTopPx
     val context = LocalContext.current
-    var showPopup by remember { mutableStateOf(false) }
     var showPathDialog by remember { mutableStateOf(false) }
     val pathInputState = remember { TextFieldState() }
     val photoPicker = rememberLauncherForActivityResult(
@@ -230,27 +233,16 @@ internal fun AgentAttachmentPickerButton(
     }
 
     EtaAnchoredMenu(
-        expanded = showPopup,
-        onExpandedChange = { showPopup = it },
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
         items = menuItems,
         onItemClick = { item ->
-            showPopup = false
+            onExpandedChange(false)
             onSelectOption(item.value)
         },
         modifier = modifier,
-    ) { open ->
-        EtaIconButton(
-            onClick = { open() },
-            minWidth = 34.dp,
-            minHeight = 34.dp,
-        ) {
-            EtaIcon(
-                imageVector = EtaIcons.Add,
-                contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
-                modifier = Modifier.size(23.dp),
-                tint = EtaTheme.colors.onSurface.copy(alpha = 0.72f),
-            )
-        }
+    ) { _ ->
+        anchorContent()
     }
 
     EtaDialog(
@@ -282,6 +274,42 @@ internal fun AgentAttachmentPickerButton(
                 .fillMaxWidth()
                 .padding(top = 8.dp),
         )
+    }
+}
+
+@Composable
+internal fun AgentAttachmentPickerButton(
+    inputContainerTopPx: Float,
+    onAttachImage: (String) -> Unit,
+    onAttachFiles: (List<String>) -> Unit,
+    onAttachFolder: (String) -> Unit,
+    onAttachFilePath: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    @Suppress("UNUSED_VARIABLE")
+    val unusedInputTop = inputContainerTopPx
+    var showPopup by remember { mutableStateOf(false) }
+    AgentAttachmentPickerMenu(
+        expanded = showPopup,
+        onExpandedChange = { showPopup = it },
+        onAttachImage = onAttachImage,
+        onAttachFiles = onAttachFiles,
+        onAttachFolder = onAttachFolder,
+        onAttachFilePath = onAttachFilePath,
+        modifier = modifier,
+    ) {
+        EtaIconButton(
+            onClick = { showPopup = true },
+            minWidth = 34.dp,
+            minHeight = 34.dp,
+        ) {
+            EtaIcon(
+                imageVector = EtaIcons.Add,
+                contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
+                modifier = Modifier.size(23.dp),
+                tint = EtaTheme.colors.onSurface.copy(alpha = 0.72f),
+            )
+        }
     }
 }
 

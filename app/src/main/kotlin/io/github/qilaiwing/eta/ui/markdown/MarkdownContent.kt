@@ -21,16 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckBox
-import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Feedback
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Report
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -73,6 +63,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.rich.ChartKind
 import io.github.qilaiwing.eta.ui.markdown.rich.EtaBarChart
 import io.github.qilaiwing.eta.ui.markdown.rich.EtaDocumentCard
@@ -442,7 +433,7 @@ private fun CopyButton(text: String, tint: Color) {
         minHeight = 32.dp,
     ) {
         EtaIcon(
-            imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+            imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
             contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.copy_code),
             modifier = Modifier.size(14.dp),
             tint = if (copied) EtaTheme.colors.primary else tint,
@@ -538,11 +529,11 @@ private fun MarkdownAlertBlock(block: MarkdownAlert, scope: MarkdownRenderScope)
 
 private val MarkdownAlertKind.icon: ImageVector
     get() = when (this) {
-        MarkdownAlertKind.Note -> Icons.Rounded.Info
-        MarkdownAlertKind.Tip -> Icons.Rounded.Lightbulb
-        MarkdownAlertKind.Important -> Icons.Rounded.Feedback
-        MarkdownAlertKind.Warning -> Icons.Rounded.Warning
-        MarkdownAlertKind.Caution -> Icons.Rounded.Report
+        MarkdownAlertKind.Note -> EtaIcons.Info
+        MarkdownAlertKind.Tip -> EtaIcons.Lightbulb
+        MarkdownAlertKind.Important -> EtaIcons.Feedback
+        MarkdownAlertKind.Warning -> EtaIcons.Warning
+        MarkdownAlertKind.Caution -> EtaIcons.Report
     }
 
 private val MarkdownAlertKind.label: Int
@@ -684,7 +675,7 @@ private fun RowScope.ListMarker(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 EtaIcon(
-                    imageVector = if (item.checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
+                    imageVector = if (item.checked) EtaIcons.CheckBox else EtaIcons.CheckBoxOutlineBlank,
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),
                     tint = if (item.checked) EtaTheme.colors.primary else style.markerColor,

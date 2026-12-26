@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -49,6 +47,7 @@ import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
 import io.github.qilaiwing.eta.ui.components.chat.ChatNetworkImageLoader
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -398,7 +397,7 @@ internal fun ImageTileFrame(
                     modifier = Modifier.padding(10.dp),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.BrokenImage,
+                        imageVector = EtaIcons.BrokenImage,
                         contentDescription = null,
                         tint = style.secondaryColor,
                         modifier = Modifier.size(20.dp),

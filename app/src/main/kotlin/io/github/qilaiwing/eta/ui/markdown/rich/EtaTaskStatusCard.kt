@@ -15,11 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -35,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.roundToInt
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -225,10 +221,10 @@ private fun TaskStepRow(
 
 private val TaskStepState.icon: ImageVector
     get() = when (this) {
-        TaskStepState.Pending -> Icons.Rounded.Schedule
-        TaskStepState.Running -> Icons.Rounded.Autorenew
-        TaskStepState.Completed -> Icons.Rounded.CheckCircle
-        TaskStepState.Failed -> Icons.Rounded.Error
+        TaskStepState.Pending -> EtaIcons.Schedule
+        TaskStepState.Running -> EtaIcons.Autorenew
+        TaskStepState.Completed -> EtaIcons.CheckCircle
+        TaskStepState.Failed -> EtaIcons.Error2
     }
 
 private val TaskStepState.labelRes: Int

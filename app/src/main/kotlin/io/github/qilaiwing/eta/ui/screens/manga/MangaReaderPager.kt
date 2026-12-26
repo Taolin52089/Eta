@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.manga
+package io.github.qilaiwing.eta.ui.screens.manga
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +48,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -216,7 +215,7 @@ internal fun VerticalMangaPageItem(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.BrokenImage,
+                        imageVector = EtaIcons.BrokenImage,
                         contentDescription = null,
                         tint = ReaderTextSecondary,
                         modifier = Modifier.size(32.dp),
@@ -462,7 +461,7 @@ internal fun ZoomablePagerPage(
                         .padding(horizontal = 24.dp, vertical = 20.dp),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.BrokenImage,
+                        imageVector = EtaIcons.BrokenImage,
                         contentDescription = null,
                         tint = ReaderTextSecondary,
                         modifier = Modifier.size(32.dp),

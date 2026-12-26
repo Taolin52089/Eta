@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 internal sealed interface MangaCoverUiState {
@@ -104,7 +102,7 @@ internal fun MangaCoverThumbnailContent(
                     )
                 } else {
                     EtaIcon(
-                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        imageVector = EtaIcons.BookCourseSchedule,
                         contentDescription = null,
                         tint = iconTint,
                         modifier = Modifier.size(20.dp),
@@ -113,7 +111,7 @@ internal fun MangaCoverThumbnailContent(
             }
             MangaCoverUiState.Loading -> {
                 EtaIcon(
-                    imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                    imageVector = EtaIcons.BookCourseSchedule,
                     contentDescription = null,
                     tint = iconTint,
                     modifier = Modifier.size(20.dp),
@@ -128,7 +126,7 @@ internal fun MangaCoverThumbnailContent(
                         .clickable(onClick = onRetry),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.Refresh,
+                        imageVector = EtaIcons.Refresh,
                         contentDescription = stringResource(R.string.manga_card_retry),
                         tint = EtaTheme.colors.primary.copy(alpha = 0.85f),
                         modifier = Modifier.size(20.dp),

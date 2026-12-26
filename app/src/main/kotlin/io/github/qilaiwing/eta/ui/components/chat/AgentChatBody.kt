@@ -30,14 +30,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -107,7 +103,10 @@ import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
 import io.github.qilaiwing.eta.ui.state.AgentConversationRevisionReducer
 import io.github.qilaiwing.eta.ui.layout.MaxChatContentWidth
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
-import io.github.qilaiwing.eta.ui.layout.rememberFloatingBottomBarInsets
+import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.layout.rememberCouiImeInsets
 import io.github.qilaiwing.eta.ui.markdown.StreamingMarkdownStateCache
 import io.github.qilaiwing.eta.ui.markdown.rich.DocumentRevisionStore
 import io.github.qilaiwing.eta.ui.markdown.rich.InteractiveFormStateStore
@@ -586,8 +585,22 @@ private fun AgentChatScaffold(
 ) {
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val bottomPadding = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
+    // 聊天正文作为 COUI 输入栏的独立背景源：正文与输入栏是兄弟节点，输入栏采样它但不在源子树内。
+    val chatBackdrop = rememberCouiBackdrop()
+    // 与 COUI Demo 宿主一致：页面视口消费 IME 占位，底栏与正文随键盘动画整体抬升，避免 imePadding 双重避让。
+    val couiImeInsets = rememberCouiImeInsets()
+    val appliedImeInsets = if (isDrawerOpen) WindowInsets(0, 0, 0, 0) else couiImeInsets
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(appliedImeInsets),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .couiBackdrop(chatBackdrop)
+                .background(EtaTheme.colors.surface),
+        ) {
             val hasStreamingPlaceholder = shouldShowStreamingPlaceholder(
                 visibleMessages = visibleMessages,
                 isStreaming = isStreaming,
@@ -693,6 +706,7 @@ private fun AgentChatScaffold(
                 suppressedByCompanionPane = suppressedByCompanionPane,
                 onOpenBrowser = onOpenBrowser,
                 placeholderOverride = inputPlaceholderOverride,
+                backdrop = chatBackdrop,
             )
         }
     }
@@ -1383,13 +1397,10 @@ internal fun AgentChatBottomBar(
     suppressedByCompanionPane: Boolean = false,
     onOpenBrowser: () -> Unit = {},
     placeholderOverride: String? = null,
+    backdrop: CouiBackdrop? = null,
 ) {
-    val surface = EtaTheme.colors.surface
-    // 横向安全区统一由内层 horizontalCutoutPadding 按当前窗格归属侧消费，底部 Insets 仅取底边以避免三键横屏重复留白。
-    val bottomBarInsets = rememberFloatingBottomBarInsets(
-        baseInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
-        fixedBottomPadding = 10.dp,
-    )
+    // IME 避让已提升到 AgentChatScaffold 的页面容器（与 COUI Demo 的 rememberCouiImeInsets 一致），
+    // 底部导航栏与圆角安全区由 COUI MessageInputBar 自身消费，这里不再重复叠加 imePadding/导航栏占位。
     val density = LocalDensity.current
     val containerHeightPx = LocalWindowInfo.current.containerSize.height.takeIf { it > 0 }
         ?: with(density) { LocalConfiguration.current.screenHeightDp.dp.roundToPx() }
@@ -1411,8 +1422,7 @@ internal fun AgentChatBottomBar(
     )
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .then(if (imeAvoidanceEnabled) Modifier.imePadding() else Modifier),
+            .fillMaxWidth(),
     ) {
         if (browserSession != null) {
             Box(
@@ -1440,32 +1450,21 @@ internal fun AgentChatBottomBar(
                 )
             }
         }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            // 底部以连续垂直渐隐承接悬浮输入胶囊，上方灵动浏览器舞台保持玻璃通透悬浮。
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Transparent,
-                            0.26f to surface.copy(alpha = 0.86f),
-                            0.55f to surface.copy(alpha = 0.98f),
-                            1.0f to surface,
-                        ),
-                    ),
-            )
-            Box(
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalCutoutPadding(),
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalCutoutPadding(),
+                    .align(Alignment.BottomCenter),
             ) {
                 Column(
                     modifier = Modifier
                         .widthIn(max = MaxChatContentWidth)
                         .fillMaxWidth()
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(bottomBarInsets)
-                        .padding(bottom = 10.dp),
+                        .align(Alignment.CenterHorizontally),
                 ) {
                     AnimatedVisibility(
                         visible = activeTaskSnapshot != null,
@@ -1522,53 +1521,48 @@ internal fun AgentChatBottomBar(
                             )
                         }
                     }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { bottomChromeHeightPx = it.height },
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp, start = 14.dp, end = 14.dp),
-                        ) {
-                            AgentChatInputBar(
-                                input = input,
-                                isCompacting = isCompacting,
-                                contextUsage = contextUsage,
-                                showContextUsage = showContextUsage,
-                                isStreaming = isStreaming,
-                                reasoningEffort = reasoningEffort,
-                                availableReasoningEfforts = availableReasoningEfforts,
-                                pendingImages = pendingImages,
-                                pendingFileReferences = pendingFileReferences,
-                                queuedMessages = queuedMessages,
-                                inputSyncVersion = inputSyncVersion,
-                                focusInputOnSync = focusInputOnSync,
-                                isEditingMessage = messageEdit != null,
-                                editHasLaterTurns = messageEdit?.hasLaterTurns == true,
-                                preserveFollowingMessages = messageEdit?.preserveFollowingMessages == true,
-                                onSubmit = onSubmit,
-                                onInterruptAndSubmit = onInterruptAndSubmit,
-                                onSteerQueuedMessage = onSteerQueuedMessage,
-                                onRecallQueuedMessage = onRecallQueuedMessage,
-                                onRemoveQueuedMessage = onRemoveQueuedMessage,
-                                onReasoningEffortChange = onReasoningEffortChange,
-                                onCompactContext = onCompactContext,
-                                canCompactContext = canCompactContext,
-                                onStop = onStop,
-                                onAttachImage = onAttachImage,
-                                onRemoveImage = onRemoveImage,
-                                onAttachFiles = onAttachFiles,
-                                onAttachFolder = onAttachFolder,
-                                onAttachFilePath = onAttachFilePath,
-                                onRemoveFileReference = onRemoveFileReference,
-                                onCancelMessageEdit = onCancelMessageEdit,
-                                placeholderOverride = placeholderOverride,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { bottomChromeHeightPx = it.height },
+                ) {
+                    AgentChatInputBar(
+                        input = input,
+                        isCompacting = isCompacting,
+                        contextUsage = contextUsage,
+                        showContextUsage = showContextUsage,
+                        isStreaming = isStreaming,
+                        reasoningEffort = reasoningEffort,
+                        availableReasoningEfforts = availableReasoningEfforts,
+                        pendingImages = pendingImages,
+                        pendingFileReferences = pendingFileReferences,
+                        queuedMessages = queuedMessages,
+                        inputSyncVersion = inputSyncVersion,
+                        focusInputOnSync = focusInputOnSync,
+                        isEditingMessage = messageEdit != null,
+                        editHasLaterTurns = messageEdit?.hasLaterTurns == true,
+                        preserveFollowingMessages = messageEdit?.preserveFollowingMessages == true,
+                        onSubmit = onSubmit,
+                        onInterruptAndSubmit = onInterruptAndSubmit,
+                        onSteerQueuedMessage = onSteerQueuedMessage,
+                        onRecallQueuedMessage = onRecallQueuedMessage,
+                        onRemoveQueuedMessage = onRemoveQueuedMessage,
+                        onReasoningEffortChange = onReasoningEffortChange,
+                        onCompactContext = onCompactContext,
+                        canCompactContext = canCompactContext,
+                        onStop = onStop,
+                        onAttachImage = onAttachImage,
+                        onRemoveImage = onRemoveImage,
+                        onAttachFiles = onAttachFiles,
+                        onAttachFolder = onAttachFolder,
+                        onAttachFilePath = onAttachFilePath,
+                        onRemoveFileReference = onRemoveFileReference,
+                        onCancelMessageEdit = onCancelMessageEdit,
+                        placeholderOverride = placeholderOverride,
+                        backdrop = backdrop,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

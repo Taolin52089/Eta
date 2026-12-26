@@ -20,9 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +43,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaProgress
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.screens.manga.MangaReaderActivity
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -144,7 +142,7 @@ internal fun MangaPrimaryReadPill(
             ),
     ) {
         EtaIcon(
-            imageVector = Icons.Rounded.PlayArrow,
+            imageVector = EtaIcons.Play,
             contentDescription = null,
             tint = pillFg,
             modifier = Modifier.size(if (compact) 17.dp else 18.dp),
@@ -379,7 +377,7 @@ internal fun MangaDetailPosterCard(
                         ),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.Info,
+                        imageVector = EtaIcons.Info,
                         contentDescription = null,
                         tint = onSurface.copy(alpha = 0.82f),
                         modifier = Modifier.size(16.dp),

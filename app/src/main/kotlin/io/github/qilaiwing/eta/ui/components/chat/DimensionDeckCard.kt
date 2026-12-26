@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,8 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -670,7 +669,7 @@ private fun DeckBatchErrorRow(
             .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
         EtaIcon(
-            imageVector = Icons.Rounded.ErrorOutline,
+            imageVector = EtaIcons.Error2,
             contentDescription = null,
             tint = StatusError,
             modifier = Modifier.size(15.dp),

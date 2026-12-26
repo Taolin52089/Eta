@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.pixiv
+package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,14 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +47,7 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivRepository
 import io.github.qilaiwing.eta.agent.pixiv.PixivUserDetail
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -117,7 +110,7 @@ internal fun PixivInfoDrawer(
             }
             EtaIconButton(onClick = onClose) {
                 EtaIcon(
-                    imageVector = Icons.Rounded.Close,
+                    imageVector = EtaIcons.Close1,
                     contentDescription = stringResource(R.string.pixiv_viewer_close),
                     tint = Color.White,
                 )
@@ -153,7 +146,7 @@ internal fun PixivInfoDrawer(
                     label = stringResource(
                         if (followed) R.string.pixiv_viewer_following else R.string.pixiv_viewer_follow,
                     ),
-                    icon = if (followed) Icons.Rounded.PersonRemove else Icons.Rounded.PersonAdd,
+                    icon = if (followed) EtaIcons.PersonRemove else EtaIcons.PersonAdd,
                     enabled = !followBusy && artistDetail != null,
                     highlighted = followed,
                     onClick = onToggleFollow,
@@ -169,7 +162,7 @@ internal fun PixivInfoDrawer(
                 label = stringResource(
                     if (isBookmarked) R.string.pixiv_viewer_bookmark_remove else R.string.pixiv_viewer_bookmark_add,
                 ),
-                icon = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                icon = if (isBookmarked) EtaIcons.Bookmark else EtaIcons.BookmarkBorder,
                 enabled = !bookmarkBusy,
                 highlighted = isBookmarked,
                 onClick = onToggleBookmark,
@@ -177,7 +170,7 @@ internal fun PixivInfoDrawer(
             )
             ViewerPillButton(
                 label = stringResource(R.string.pixiv_viewer_open_browser),
-                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                icon = EtaIcons.OpenInNew,
                 onClick = onOpenInBrowser,
                 modifier = Modifier.weight(1f),
             )
@@ -237,7 +230,7 @@ internal fun PixivInfoDrawer(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
                 EtaIcon(
-                    imageVector = Icons.Rounded.ErrorOutline,
+                    imageVector = EtaIcons.Error2,
                     contentDescription = null,
                     tint = Color(0xFFFF8A80),
                     modifier = Modifier.size(16.dp),

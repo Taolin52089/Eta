@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,6 +60,7 @@ import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
 import io.github.qilaiwing.eta.ui.components.chat.DECK_DEFAULT_PAGE_SIZE
 import io.github.qilaiwing.eta.ui.components.chat.DeckPageControls
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -213,7 +212,7 @@ internal fun EtaImageDeckCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = EtaIcons.Search,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(20.dp),

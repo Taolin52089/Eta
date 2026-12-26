@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
-import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -98,7 +96,7 @@ internal fun DeckPageControls(
             .heightIn(min = 32.dp),
     ) {
         DeckPageArrowButton(
-            icon = Icons.AutoMirrored.Rounded.NavigateBefore,
+            icon = EtaIcons.NavigateBefore,
             contentDescription = stringResource(R.string.dimension_deck_prev_page),
             enabled = prevEnabled,
             onClick = onPrevPage,
@@ -116,7 +114,7 @@ internal fun DeckPageControls(
             modifier = Modifier.widthIn(min = 44.dp),
         )
         DeckPageArrowButton(
-            icon = Icons.AutoMirrored.Rounded.NavigateNext,
+            icon = EtaIcons.NavigateNext,
             contentDescription = stringResource(R.string.dimension_deck_next_page),
             enabled = nextEnabled,
             onClick = onNextPage,

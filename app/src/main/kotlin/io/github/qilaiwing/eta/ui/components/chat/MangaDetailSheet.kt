@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
 import androidx.compose.foundation.background
@@ -22,12 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,7 +104,7 @@ internal fun MangaDetailDrawerHost(
                             .clickable(onClick = onDismiss),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = EtaIcons.Close1,
                             contentDescription = stringResource(R.string.manga_reader_close_cd),
                             tint = onSurface,
                             modifier = Modifier.size(16.dp),
@@ -351,7 +346,7 @@ internal fun MangaDetailSheetContent(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = EtaIcons.Error2,
                             contentDescription = null,
                             tint = StatusError,
                             modifier = Modifier.size(16.dp),
@@ -379,7 +374,7 @@ internal fun MangaDetailSheetContent(
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.Refresh,
+                            imageVector = EtaIcons.Refresh,
                             contentDescription = null,
                             tint = StatusError,
                             modifier = Modifier.size(14.dp),
@@ -522,7 +517,7 @@ internal fun MangaDetailSheetContent(
                                         color = accent,
                                     )
                                     EtaIcon(
-                                        imageVector = if (descExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        imageVector = if (descExpanded) EtaIcons.ExpandLess else EtaIcons.ExpandList,
                                         contentDescription = null,
                                         tint = accent,
                                         modifier = Modifier.size(14.dp),

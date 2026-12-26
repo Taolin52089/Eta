@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.pixiv
+package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -17,12 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +32,7 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivDownloadProgress
 import io.github.qilaiwing.eta.agent.pixiv.PixivIllust
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -114,7 +109,7 @@ internal fun PixivViewerTopBar(
         ) {
             EtaIconButton(onClick = onClose) {
                 EtaIcon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    imageVector = EtaIcons.Back,
                     contentDescription = stringResource(R.string.pixiv_viewer_close),
                     tint = Color.White,
                 )
@@ -150,7 +145,7 @@ internal fun PixivViewerTopBar(
                 enabled = !bookmarkBusy,
             ) {
                 EtaIcon(
-                    imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    imageVector = if (isBookmarked) EtaIcons.Bookmark else EtaIcons.BookmarkBorder,
                     contentDescription = stringResource(
                         if (isBookmarked) R.string.pixiv_viewer_bookmark_remove else R.string.pixiv_viewer_bookmark_add,
                     ),
@@ -238,14 +233,14 @@ internal fun PixivViewerBottomBar(
                     if (pageCount > 1) {
                         ViewerPillButton(
                             label = stringResource(R.string.pixiv_viewer_download_page),
-                            icon = Icons.Rounded.Download,
+                            icon = EtaIcons.Download,
                             compact = true,
                             onClick = onDownloadPage,
                             modifier = Modifier.weight(1f),
                         )
                         ViewerPillButton(
                             label = stringResource(R.string.pixiv_viewer_download_all),
-                            icon = Icons.Rounded.Download,
+                            icon = EtaIcons.Download,
                             compact = true,
                             onClick = onDownloadAll,
                             modifier = Modifier.weight(1f),
@@ -253,7 +248,7 @@ internal fun PixivViewerBottomBar(
                     } else {
                         ViewerPillButton(
                             label = stringResource(R.string.pixiv_viewer_download_single),
-                            icon = Icons.Rounded.Download,
+                            icon = EtaIcons.Download,
                             compact = true,
                             onClick = onDownloadSingle,
                             modifier = Modifier.weight(1f),
@@ -261,7 +256,7 @@ internal fun PixivViewerBottomBar(
                     }
                     ViewerPillButton(
                         label = stringResource(R.string.pixiv_viewer_info),
-                        icon = Icons.Rounded.Info,
+                        icon = EtaIcons.Info,
                         compact = true,
                         onClick = onOpenInfo,
                         modifier = Modifier.weight(1f),

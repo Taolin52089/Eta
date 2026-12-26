@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import kotlinx.coroutines.delay
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -97,9 +95,9 @@ internal fun MangaLoadingCard(
         ) {
             EtaIcon(
                 imageVector = if (isDownload) {
-                    Icons.Rounded.Download
+                    EtaIcons.Download
                 } else {
-                    Icons.AutoMirrored.Rounded.MenuBook
+                    EtaIcons.BookCourseSchedule
                 },
                 contentDescription = null,
                 tint = accent.copy(alpha = pulse),

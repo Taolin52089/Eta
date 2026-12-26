@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -45,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -464,7 +463,7 @@ private fun LinkActionRow(
             modifier = Modifier.weight(1.4f),
         )
         EtaIcon(
-            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+            imageVector = EtaIcons.OpenInNew,
             contentDescription = null,
             tint = accent,
             modifier = Modifier.size(16.dp),

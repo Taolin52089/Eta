@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.manga
+package io.github.qilaiwing.eta.ui.screens.manga
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -91,7 +88,7 @@ internal fun ReaderErrorView(
                 .padding(24.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.WifiOff,
+                imageVector = EtaIcons.NoNetwork1,
                 contentDescription = null,
                 tint = ReaderAccent,
                 modifier = Modifier.size(36.dp),
@@ -113,14 +110,14 @@ internal fun ReaderErrorView(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ReaderPillButton(
                     label = stringResource(R.string.manga_card_retry),
-                    icon = Icons.Rounded.Refresh,
+                    icon = EtaIcons.Refresh,
                     enabled = true,
                     highlighted = true,
                     onClick = onRetry,
                 )
                 ReaderPillButton(
                     label = stringResource(R.string.manga_card_open_settings),
-                    icon = Icons.Rounded.Settings,
+                    icon = EtaIcons.Settings,
                     enabled = true,
                     onClick = onOpenSettings,
                 )

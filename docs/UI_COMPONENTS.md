@@ -31,8 +31,15 @@ Eta 的应用界面统一基于 **COUI-Kit 17.0.2** 的 ColorOS 17 原生视觉�
 | 单行输入弹窗 | `EtaDialog` + COUI `TextField` |
 | 上下文 / 溢出菜单 | `EtaAnchoredMenu` / `EtaMenu`（COUI `Menu` 或 `EtaSummaryMenuPopup`） |
 | Tooltip / 气泡 | `EtaTooltip` / `EtaRichTooltip`（Compose `Popup` + COUI 表面） |
-| 文本与图标 | `EtaText`（String / AnnotatedString，基于 `BasicText` + `EtaTheme`）、`EtaIcon`（COUI `Icon`）、`EtaIcons` 与 `CouiIcons` |
+| 文本与图标 | `EtaText`（String / AnnotatedString，基于 `BasicText` + `EtaTheme`）、`EtaIcon`（COUI `Icon`）、`EtaIcons`（自研纯 `ImageVector` 图标目录）与 `CouiIcons`（组合上下文中的 COUI 专属系统图形） |
 | 聊天浮层表面 | `chatGlassSurface` / `userFormGlassSurface`（COUI 圆角、半透明主题容器与层级阴影） |
+
+## 图标体系
+
+- 通用 UI 图标统一由 `ui/coui/EtaIcons.kt` + `ui/coui/EtaIconVectors.kt` 提供，全部为纯 `ImageVector`（24×24 viewport、2dp Round 描边/连接、线面结合、成对图标共享轮廓），可在非组合上下文使用；有方向语义的条目启用 `autoMirror` 自动处理 RTL。
+- 主源码禁止直接引用 `androidx.compose.material.icons.*`；`material-icons-extended` 依赖已移除。COUI 专属系统图形（返回、下一步、Popup、搜索、更多等）在组合上下文中可用 `CouiIcons` 配合 `EtaIcon`。
+- 品牌/服务商 logo、角色头像/封面、插画、mascot 与 launcher icon 不属于该图标体系。
+- 设计规范、条目构成与 Material → EtaIcons 完整映射表见 [`docs/ICONS.md`](ICONS.md)；第三方许可声明见 [`docs/THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 
 ## 分组、滚动与面板边界
 

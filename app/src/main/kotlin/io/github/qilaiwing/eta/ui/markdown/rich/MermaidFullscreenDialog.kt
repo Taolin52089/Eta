@@ -29,12 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Schema
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +54,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.chat.shell.FlatCircleIconButton
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -144,7 +139,7 @@ internal fun MermaidFullscreenDialog(
                     palette = palette,
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = EtaIcons.Close1,
                         contentDescription = null,
                         modifier = Modifier.size(19.dp),
                         tint = palette.textPrimary,
@@ -178,7 +173,7 @@ internal fun MermaidFullscreenDialog(
                     minHeight = 36.dp,
                 ) {
                     EtaIcon(
-                        imageVector = if (showSource) Icons.Rounded.Schema else Icons.Rounded.Code,
+                        imageVector = if (showSource) EtaIcons.Schema else EtaIcons.Code,
                         contentDescription = stringResource(
                             if (showSource) R.string.rich_mermaid_view_diagram else R.string.rich_mermaid_view_source,
                         ),
@@ -197,7 +192,7 @@ internal fun MermaidFullscreenDialog(
                     minHeight = 36.dp,
                 ) {
                     EtaIcon(
-                        imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                        imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.copy_code,
                         ),

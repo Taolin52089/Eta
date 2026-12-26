@@ -18,14 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountTree
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material.icons.rounded.Schema
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlinx.coroutines.delay
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -114,7 +107,7 @@ internal fun MermaidPreviewCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.AccountTree,
+                imageVector = EtaIcons.AccountTree,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
                 tint = EtaTheme.colors.primary,
@@ -147,7 +140,7 @@ internal fun MermaidPreviewCard(
                 minHeight = 32.dp,
             ) {
                 EtaIcon(
-                    imageVector = if (showSource) Icons.Rounded.Schema else Icons.Rounded.Code,
+                    imageVector = if (showSource) EtaIcons.Schema else EtaIcons.Code,
                     contentDescription = stringResource(
                         if (showSource) R.string.rich_mermaid_view_diagram else R.string.rich_mermaid_view_source,
                     ),
@@ -165,7 +158,7 @@ internal fun MermaidPreviewCard(
                 minHeight = 32.dp,
             ) {
                 EtaIcon(
-                    imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                    imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                     contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.copy_code),
                     modifier = Modifier.size(14.dp),
                     tint = if (copied) EtaTheme.colors.primary else style.secondaryColor,
@@ -178,7 +171,7 @@ internal fun MermaidPreviewCard(
                     minHeight = 32.dp,
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.OpenInFull,
+                        imageVector = EtaIcons.OpenInFull,
                         contentDescription = stringResource(R.string.rich_mermaid_open_fullscreen),
                         modifier = Modifier.size(14.dp),
                         tint = EtaTheme.colors.primary,
@@ -266,7 +259,7 @@ internal fun MermaidPreviewCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 EtaIcon(
-                                    imageVector = Icons.Rounded.OpenInFull,
+                                    imageVector = EtaIcons.OpenInFull,
                                     contentDescription = null,
                                     modifier = Modifier.size(12.dp),
                                     tint = EtaTheme.colors.primary,
@@ -391,7 +384,7 @@ private fun MermaidFailedBody(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Warning,
+                imageVector = EtaIcons.Warning,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
                 tint = EtaTheme.colors.error,
@@ -430,7 +423,7 @@ private fun MermaidFailedBody(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Code,
+                imageVector = EtaIcons.Code,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
                 tint = EtaTheme.colors.primary,

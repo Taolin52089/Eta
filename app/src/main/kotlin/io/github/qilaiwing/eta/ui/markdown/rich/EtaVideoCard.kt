@@ -41,17 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +88,7 @@ import io.github.qilaiwing.eta.core.AndroidAgentLogger
 import io.github.qilaiwing.eta.ui.components.chat.ChatImageLoadState
 import io.github.qilaiwing.eta.ui.components.chat.ChatNetworkImageLoader
 import io.github.qilaiwing.eta.ui.components.chat.rememberChatImageState
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import java.io.File
 import java.util.Locale
@@ -410,7 +400,7 @@ internal fun EtaVideoCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             EtaIcon(
-                                imageVector = Icons.Rounded.Videocam,
+                                imageVector = EtaIcons.Videocam,
                                 contentDescription = null,
                                 modifier = Modifier.size(36.dp),
                                 tint = Color.White.copy(alpha = 0.22f),
@@ -454,7 +444,7 @@ internal fun EtaVideoCard(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             VideoPillAction(
-                                icon = Icons.Rounded.Refresh,
+                                icon = EtaIcons.Refresh,
                                 label = stringResource(R.string.rich_video_retry),
                                 onClick = {
                                     errorMessage = null
@@ -465,7 +455,7 @@ internal fun EtaVideoCard(
                                 },
                             )
                             VideoPillAction(
-                                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                icon = EtaIcons.OpenInNew,
                                 label = stringResource(R.string.rich_video_open_external),
                                 onClick = openExternalUrl,
                             )
@@ -483,9 +473,9 @@ internal fun EtaVideoCard(
                     ) {
                         EtaIcon(
                             imageVector = if (directPlayable) {
-                                Icons.Rounded.PlayArrow
+                                EtaIcons.Play
                             } else {
-                                Icons.AutoMirrored.Rounded.OpenInNew
+                                EtaIcons.OpenInNew
                             },
                             contentDescription = stringResource(
                                 if (directPlayable) R.string.rich_video_play else R.string.rich_video_open_external,
@@ -526,7 +516,7 @@ internal fun EtaVideoCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 EtaIcon(
-                                    imageVector = Icons.Rounded.Fullscreen,
+                                    imageVector = EtaIcons.FullScreen,
                                     contentDescription = stringResource(R.string.rich_video_fullscreen),
                                     modifier = Modifier.size(18.dp),
                                     tint = Color.White,
@@ -583,7 +573,7 @@ internal fun EtaVideoCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     EtaIcon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        imageVector = EtaIcons.OpenInNew,
                         contentDescription = stringResource(R.string.rich_video_open_external),
                         modifier = Modifier.size(17.dp),
                         tint = style.secondaryColor,
@@ -650,7 +640,7 @@ private fun InlineVideoControlsOverlay(
             contentAlignment = Alignment.Center,
         ) {
             EtaIcon(
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                imageVector = if (isPlaying) EtaIcons.Pause else EtaIcons.Play,
                 contentDescription = stringResource(
                     if (isPlaying) R.string.rich_video_pause else R.string.rich_video_play,
                 ),
@@ -690,9 +680,9 @@ private fun InlineVideoControlsOverlay(
                 ) {
                     EtaIcon(
                         imageVector = if (isMuted) {
-                            Icons.AutoMirrored.Rounded.VolumeOff
+                            EtaIcons.VolumeOff
                         } else {
-                            Icons.AutoMirrored.Rounded.VolumeUp
+                            EtaIcons.VolumeUp
                         },
                         contentDescription = stringResource(
                             if (isMuted) R.string.rich_video_unmute else R.string.rich_video_mute,
@@ -710,7 +700,7 @@ private fun InlineVideoControlsOverlay(
                     contentAlignment = Alignment.Center,
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.Fullscreen,
+                        imageVector = EtaIcons.FullScreen,
                         contentDescription = stringResource(R.string.rich_video_fullscreen),
                         modifier = Modifier.size(18.dp),
                         tint = Color.White,
@@ -827,7 +817,7 @@ private fun EtaVideoFullscreenDialog(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         VideoPillAction(
-                            icon = Icons.Rounded.Refresh,
+                            icon = EtaIcons.Refresh,
                             label = stringResource(R.string.rich_video_retry),
                             onClick = {
                                 errorMessage = null
@@ -836,7 +826,7 @@ private fun EtaVideoFullscreenDialog(
                             },
                         )
                         VideoPillAction(
-                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            icon = EtaIcons.OpenInNew,
                             label = stringResource(R.string.rich_video_open_external),
                             onClick = onOpenExternal,
                         )
@@ -875,7 +865,7 @@ private fun EtaVideoFullscreenDialog(
                             contentAlignment = Alignment.Center,
                         ) {
                             EtaIcon(
-                                imageVector = Icons.Rounded.Close,
+                                imageVector = EtaIcons.Close1,
                                 contentDescription = stringResource(R.string.action_close),
                                 modifier = Modifier.size(20.dp),
                                 tint = Color.White,
@@ -898,7 +888,7 @@ private fun EtaVideoFullscreenDialog(
                             contentAlignment = Alignment.Center,
                         ) {
                             EtaIcon(
-                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                imageVector = EtaIcons.OpenInNew,
                                 contentDescription = stringResource(R.string.rich_video_open_external),
                                 modifier = Modifier.size(18.dp),
                                 tint = Color.White,
@@ -921,7 +911,7 @@ private fun EtaVideoFullscreenDialog(
                             contentAlignment = Alignment.Center,
                         ) {
                             EtaIcon(
-                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                imageVector = if (isPlaying) EtaIcons.Pause else EtaIcons.Play,
                                 contentDescription = stringResource(
                                     if (isPlaying) R.string.rich_video_pause else R.string.rich_video_play,
                                 ),
@@ -992,9 +982,9 @@ private fun EtaVideoFullscreenDialog(
                             ) {
                                 EtaIcon(
                                     imageVector = if (isMuted) {
-                                        Icons.AutoMirrored.Rounded.VolumeOff
+                                        EtaIcons.VolumeOff
                                     } else {
-                                        Icons.AutoMirrored.Rounded.VolumeUp
+                                        EtaIcons.VolumeUp
                                     },
                                     contentDescription = stringResource(
                                         if (isMuted) R.string.rich_video_unmute else R.string.rich_video_mute,
@@ -1013,7 +1003,7 @@ private fun EtaVideoFullscreenDialog(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 EtaIcon(
-                                    imageVector = Icons.Rounded.FullscreenExit,
+                                    imageVector = EtaIcons.FullscreenExit,
                                     contentDescription = stringResource(R.string.action_close),
                                     modifier = Modifier.size(18.dp),
                                     tint = Color.White,

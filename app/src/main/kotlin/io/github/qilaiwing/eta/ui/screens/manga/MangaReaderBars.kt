@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.manga
+package io.github.qilaiwing.eta.ui.screens.manga
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,15 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaReadingMode
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import kotlin.math.roundToInt
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -71,9 +63,9 @@ internal fun ReaderTopBar(
         MangaReadingMode.RTL -> stringResource(R.string.manga_reading_mode_rtl)
     }
     val modeIcon = if (readingMode == MangaReadingMode.VERTICAL) {
-        Icons.Rounded.SwapVert
+        EtaIcons.SwapVert
     } else {
-        Icons.Rounded.SwapHoriz
+        EtaIcons.SwapHoriz
     }
 
     Row(
@@ -89,7 +81,7 @@ internal fun ReaderTopBar(
             .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         ReaderIconButton(
-            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+            icon = EtaIcons.Back,
             contentDescription = stringResource(R.string.manga_reader_back_cd),
             onClick = onBack,
         )
@@ -140,7 +132,7 @@ internal fun ReaderTopBar(
         }
         Spacer(modifier = Modifier.width(4.dp))
         ReaderIconButton(
-            icon = Icons.Rounded.Refresh,
+            icon = EtaIcons.Refresh,
             contentDescription = stringResource(R.string.manga_reader_reload_page),
             onClick = onReloadCurrentPage,
         )
@@ -218,7 +210,7 @@ internal fun ReaderBottomBar(
         ) {
             ReaderPillButton(
                 label = stringResource(R.string.manga_reader_prev_chapter),
-                icon = Icons.Rounded.ChevronLeft,
+                icon = EtaIcons.ChevronBackward,
                 enabled = hasPrevChapter,
                 compact = true,
                 modifier = Modifier.weight(1f),
@@ -226,7 +218,7 @@ internal fun ReaderBottomBar(
             )
             ReaderPillButton(
                 label = stringResource(R.string.manga_reader_chapters),
-                icon = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                icon = EtaIcons.FormatListBulleted,
                 enabled = chaptersCount > 0,
                 compact = true,
                 modifier = Modifier.weight(1f),
@@ -234,7 +226,7 @@ internal fun ReaderBottomBar(
             )
             ReaderPillButton(
                 label = stringResource(R.string.manga_reader_work_info),
-                icon = Icons.Rounded.Info,
+                icon = EtaIcons.Info,
                 enabled = true,
                 compact = true,
                 modifier = Modifier.weight(1f),
@@ -242,7 +234,7 @@ internal fun ReaderBottomBar(
             )
             ReaderPillButton(
                 label = stringResource(R.string.manga_reader_next_chapter),
-                icon = Icons.Rounded.ChevronRight,
+                icon = EtaIcons.ChevronForward,
                 enabled = hasNextChapter,
                 compact = true,
                 modifier = Modifier.weight(1f),

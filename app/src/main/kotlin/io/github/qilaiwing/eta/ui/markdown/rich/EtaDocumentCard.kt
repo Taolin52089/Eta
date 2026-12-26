@@ -13,12 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.MarkdownStyle
 import kotlinx.coroutines.delay
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
@@ -110,7 +105,7 @@ internal fun EtaDocumentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Description,
+                imageVector = EtaIcons.Document,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
                 tint = EtaTheme.colors.primary,
@@ -180,7 +175,7 @@ internal fun EtaDocumentCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 EtaIcon(
-                    imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                    imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = if (copied) EtaTheme.colors.primary else style.secondaryColor,
@@ -213,7 +208,7 @@ internal fun EtaDocumentCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 EtaIcon(
-                    imageVector = if (spec.editable) Icons.Rounded.Edit else Icons.Rounded.Visibility,
+                    imageVector = if (spec.editable) EtaIcons.Edit else EtaIcons.Show,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = style.codeBackground,

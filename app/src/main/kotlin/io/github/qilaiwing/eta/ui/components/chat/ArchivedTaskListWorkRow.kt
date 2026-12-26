@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,6 +30,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.tasklist.TaskListSnapshot
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
@@ -97,7 +96,7 @@ internal fun ArchivedTaskListWorkRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Checklist,
+                imageVector = EtaIcons.MultiSelect,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = if (running) colors.primary else colors.onSurfaceVariantSummary,

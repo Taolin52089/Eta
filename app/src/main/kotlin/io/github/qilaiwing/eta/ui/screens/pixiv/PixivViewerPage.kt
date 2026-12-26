@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.pixiv
+package io.github.qilaiwing.eta.ui.screens.pixiv
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivRepository
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -170,7 +169,7 @@ internal fun ZoomablePixivPage(
                     )
                     ViewerPillButton(
                         label = stringResource(R.string.pixiv_viewer_retry),
-                        icon = Icons.Rounded.Refresh,
+                        icon = EtaIcons.Refresh,
                         onClick = { retryKey += 1 },
                     )
                 }

@@ -54,9 +54,9 @@ DexKit 的 JVM 接口等非 `Core/` 代码采用 [Apache License 2.0](https://gi
 
 终端界面使用 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304 的无连字版本（Regular、Bold），以字体资源随 APK 分发。该字体采用 SIL Open Font License 1.1，版权归 The JetBrains Mono Project Authors；许可全文随 APK 保存在 [`assets/licenses/jetbrains-mono-OFL.txt`](../app/src/main/assets/licenses/jetbrains-mono-OFL.txt)。
 
-## Material Icons
+## Eta UI 图标（EtaIcons）
 
-Eta 的功能图标使用 AndroidX Compose Material Icons 的 Rounded 系列，通过 `material-icons-extended` 依赖提供。图标及其 AndroidX 实现采用 [Apache License 2.0](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt)，来源见 [Material Design Icons](https://github.com/google/material-design-icons)。
+Eta 的通用界面图标由 `ui/coui/EtaIcons.kt` 与 `ui/coui/EtaIconVectors.kt` 以纯 `ImageVector` 自研定义，不再依赖 AndroidX Compose Material Icons（已从 `app/build.gradle.kts` 与 `gradle/libs.versions.toml` 移除 `material-icons-extended`）。图标造型参考 COUI-Kit demo app 与 `coui-icons` 的 ColorOS 17 圆角线条语言（COUI-Kit 采用 MPL-2.0，声明见上文），以及 [Lucide Icons](https://github.com/lucide-icons/lucide) 的通用线条造型（ISC License）。部分路径几何改写自 Lucide 图标，Lucide 的 ISC 许可全文随 APK 保存在 [`assets/licenses/lucide-ISC.txt`](../app/src/main/assets/licenses/lucide-ISC.txt)，并同时列于下方 “Lucide Atom” 章节。品牌/服务商 logo、角色头像与封面、插画及 launcher icon 不在该体系内，仍沿用各自来源声明。
 
 ## 应用图标
 

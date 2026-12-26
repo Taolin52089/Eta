@@ -1,4 +1,4 @@
-﻿package io.github.qilaiwing.eta.ui.screens.manga
+package io.github.qilaiwing.eta.ui.screens.manga
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -29,10 +29,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +53,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaAlbumDetail
 import io.github.qilaiwing.eta.agent.manga.MangaChapterBrief
 import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -108,7 +105,7 @@ internal fun ReaderChapterDrawer(
                     modifier = Modifier.weight(1f),
                 )
                 ReaderIconButton(
-                    icon = Icons.Rounded.Close,
+                    icon = EtaIcons.Close1,
                     contentDescription = stringResource(R.string.manga_reader_close_cd),
                     onClick = onDismiss,
                 )
@@ -230,7 +227,7 @@ internal fun ReaderWorkInfoDrawer(
                     modifier = Modifier.weight(1f),
                 )
                 ReaderIconButton(
-                    icon = Icons.Rounded.Close,
+                    icon = EtaIcons.Close1,
                     contentDescription = stringResource(R.string.manga_reader_close_cd),
                     onClick = onDismiss,
                 )
@@ -279,7 +276,7 @@ internal fun ReaderWorkInfoDrawer(
                             )
                         } else {
                             EtaIcon(
-                                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                imageVector = EtaIcons.BookCourseSchedule,
                                 contentDescription = null,
                                 tint = ReaderTextSecondary.copy(alpha = 0.6f),
                                 modifier = Modifier.size(24.dp),
@@ -381,7 +378,7 @@ internal fun ReaderWorkInfoDrawer(
                             )
                             ReaderPillButton(
                                 label = stringResource(R.string.manga_reader_work_info_retry),
-                                icon = Icons.Rounded.Refresh,
+                                icon = EtaIcons.Refresh,
                                 enabled = true,
                                 highlighted = true,
                                 onClick = onRetry,

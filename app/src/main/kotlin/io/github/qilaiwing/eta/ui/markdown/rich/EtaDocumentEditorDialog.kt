@@ -25,16 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.Redo
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +48,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.chat.shell.FlatCircleIconButton
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.markdown.EditorialLineHeightStyle
 import io.github.qilaiwing.eta.ui.markdown.MarkdownTone
 import io.github.qilaiwing.eta.ui.markdown.StaticMarkdown
@@ -139,7 +130,7 @@ internal fun EtaDocumentEditorDialog(
                     palette = palette,
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = EtaIcons.Close1,
                         contentDescription = null,
                         modifier = Modifier.size(19.dp),
                         tint = palette.textPrimary,
@@ -181,7 +172,7 @@ internal fun EtaDocumentEditorDialog(
                         minHeight = 34.dp,
                     ) {
                         EtaIcon(
-                            imageVector = Icons.AutoMirrored.Rounded.Undo,
+                            imageVector = EtaIcons.Undo,
                             contentDescription = stringResource(R.string.rich_doc_undo),
                             modifier = Modifier.size(18.dp),
                             tint = if (canUndo) palette.textPrimary else palette.disabledForeground,
@@ -201,7 +192,7 @@ internal fun EtaDocumentEditorDialog(
                         minHeight = 34.dp,
                     ) {
                         EtaIcon(
-                            imageVector = Icons.AutoMirrored.Rounded.Redo,
+                            imageVector = EtaIcons.Forward,
                             contentDescription = stringResource(R.string.rich_doc_redo),
                             modifier = Modifier.size(18.dp),
                             tint = if (canRedo) palette.textPrimary else palette.disabledForeground,
@@ -216,7 +207,7 @@ internal fun EtaDocumentEditorDialog(
                         minHeight = 34.dp,
                     ) {
                         EtaIcon(
-                            imageVector = if (isEditing) Icons.AutoMirrored.Rounded.MenuBook else Icons.Rounded.Edit,
+                            imageVector = if (isEditing) EtaIcons.BookCourseSchedule else EtaIcons.Edit,
                             contentDescription = stringResource(
                                 if (isEditing) R.string.rich_doc_mode_read else R.string.rich_doc_mode_edit,
                             ),
@@ -236,7 +227,7 @@ internal fun EtaDocumentEditorDialog(
                     minHeight = 34.dp,
                 ) {
                     EtaIcon(
-                        imageVector = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                        imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,
                         contentDescription = stringResource(
                             if (copied) R.string.copy_copied else R.string.copy_code,
                         ),
@@ -348,7 +339,7 @@ internal fun EtaDocumentEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.RestartAlt,
+                            imageVector = EtaIcons.Reset,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = palette.textSecondary,
@@ -383,7 +374,7 @@ internal fun EtaDocumentEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.AutoAwesome,
+                            imageVector = EtaIcons.Ai,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = palette.accentForeground,

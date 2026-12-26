@@ -193,7 +193,6 @@ dependencies {
         implementation(libs.androidx.compose.window.size)
         implementation(libs.androidx.core.ktx)
     }
-    implementation(libs.material.icons.extended)
     // COUI-Kit 17.0.2（ColorOS 17 原生视觉体系）
     implementation(libs.coui)
     implementation(libs.coui.icons)

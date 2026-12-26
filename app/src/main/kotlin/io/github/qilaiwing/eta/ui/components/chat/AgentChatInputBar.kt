@@ -1,38 +1,38 @@
 package io.github.qilaiwing.eta.ui.components.chat
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,46 +41,59 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.messageinput.CouiMessageInputAction
+import com.itos.coui.messageinput.CouiMessageInputBarDefaults
+import com.itos.coui.theme.CouiTheme
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.ReasoningEffort
 import io.github.qilaiwing.eta.data.repository.SpeechSettingsRepository
@@ -103,15 +116,12 @@ import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.LocalRoleplayChat
 import io.github.qilaiwing.eta.ui.components.StatusError
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-
-private val SendButtonVisualSize = ChatInputActionIconSize
-private val SendIconSize = 16.dp
-private val StopIconSize = 13.dp
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Agent 输入器始终保持同一空间结构，聚焦、输入和执行过程只改变状态，不搬动操作入口。
+ * Agent 输入器：底部主胶囊使用 COUI [MessageInputBar]（圆角、材质/纯色回退、渐变遮罩与操作位动画），
+ * Eta 专属的推理强度、上下文用量、语音听写与队列/附件条放在胶囊上方的轻量 accessory row / strip 中。
+ * 草稿状态与外部同步、编辑态、附件、语音按住说话、发送/停止与流式长按中断并提交均保持不变。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -148,12 +158,16 @@ internal fun AgentChatInputBar(
     onRemoveFileReference: (String) -> Unit,
     onCancelMessageEdit: () -> Unit,
     placeholderOverride: String? = null,
+    backdrop: CouiBackdrop? = null,
     modifier: Modifier = Modifier,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val hapticFeedback = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val focusRequester = remember { FocusRequester() }
     val textFieldState = rememberTextFieldState(initialText = input)
+    val interactionSource = remember { MutableInteractionSource() }
     val speechSettings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsStateWithLifecycle(initialValue = null)
     val recognitionEnabled = speechSettings?.recognitionEnabled == true
     val dictation = rememberSpeechInput(
@@ -193,6 +207,10 @@ internal fun AgentChatInputBar(
     LaunchedEffect(isEditingMessage, recognitionEnabled) { dictation.cancel() }
     var wasEditingMessage by remember { mutableStateOf(isEditingMessage) }
     var syncedVersion by remember { mutableIntStateOf(inputSyncVersion) }
+    var showAttachmentMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(isEditingMessage) {
+        if (isEditingMessage) showAttachmentMenu = false
+    }
     val canSend = textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
         pendingFileReferences.isNotEmpty()
@@ -205,18 +223,159 @@ internal fun AgentChatInputBar(
             textFieldState.setTextAndPlaceCursorAtEnd(input)
         }
         if (isEditingMessage || (versionChanged && input.isNotEmpty() && focusInputOnSync)) {
+            // COUI MessageInputBar 未暴露 FocusRequester：用前置 1dp 焦点哨兵接管焦点后按遍历顺序进入输入框。
             focusRequester.requestFocus()
+            focusManager.moveFocus(FocusDirection.Next)
             keyboard?.show()
         }
         wasEditingMessage = isEditingMessage
         syncedVersion = inputSyncVersion
     }
 
+    val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
+        if (canSend) {
+            dictation.cancel()
+            val submittedText = textFieldState.text.toString()
+            textFieldState.clearText()
+            if (interrupt) {
+                onInterruptAndSubmit(submittedText)
+            } else {
+                onSubmit(submittedText)
+            }
+        }
+    }
+    val latestSubmit by rememberUpdatedState(submitCurrentDraft)
+
+    val showStreamingSend = isStreaming && !isCompacting && canSend
+    val showPrimaryStop = isStreaming && !showStreamingSend
+    val character = LocalRoleplayChat.current
+    val placeholderText = when {
+        isHoldingSpeech && holdCancelling -> stringResource(R.string.speech_hold_release_to_cancel)
+        isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
+        // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
+        character != null && isStreaming -> stringResource(R.string.chat_character_typing, character.characterName)
+        character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
+        isStreaming -> stringResource(R.string.chat_eta_working)
+        !placeholderOverride.isNullOrBlank() -> placeholderOverride
+        else -> stringResource(R.string.chat_input_hint)
+    }
+    val dark = CouiTheme.isDark
+    val baseColors = CouiMessageInputBarDefaults.colors(dark)
+    val hintColor by animateColorAsState(
+        targetValue = when {
+            isHoldingSpeech && holdCancelling -> StatusError
+            isHoldingSpeech -> EtaTheme.colors.primary
+            else -> baseColors.hint
+        },
+        animationSpec = tween(durationMillis = 150),
+        label = "input_hint_color",
+    )
+    val inputColors = baseColors.copy(hint = hintColor)
+    // 与旧输入胶囊一致的正文排版；颜色仍由 COUI MessageInputBar 的 colors 控制。
+    val inputTextStyle = EtaTheme.textStyles.body1.copy(
+        lineHeight = 22.sp,
+        lineHeightStyle = EditorialLineHeightStyle,
+    )
+    val sendPainter = rememberVectorPainter(EtaIcons.Send)
+    val closePainter = rememberVectorPainter(EtaIcons.Close1)
+    val addPainter = rememberVectorPainter(EtaIcons.Add)
+    val attachDescription = stringResource(R.string.ui_add_attachment_dba9e8)
+    val cancelEditDescription = stringResource(R.string.ui_cancel_edit_c698df)
+    val stopDescription = stringResource(R.string.chat_stop)
+    val sendDescription = stringResource(R.string.chat_send)
+    val saveDescription = stringResource(R.string.chat_save_message)
+    val steerNowLabel = stringResource(R.string.chat_queue_steer_now)
+    val primaryDescription = when {
+        showPrimaryStop -> stopDescription
+        isEditingMessage && preserveFollowingMessages -> saveDescription
+        else -> sendDescription
+    }
+    val leadingAction = if (isEditingMessage) {
+        CouiMessageInputAction(
+            icon = closePainter,
+            contentDescription = cancelEditDescription,
+            onClick = onCancelMessageEdit,
+        )
+    } else {
+        CouiMessageInputAction(
+            icon = addPainter,
+            contentDescription = attachDescription,
+            onClick = { showAttachmentMenu = true },
+        )
+    }
+    val trailingAction = if (showStreamingSend) {
+        CouiMessageInputAction(
+            icon = closePainter,
+            contentDescription = stopDescription,
+            onClick = onStop,
+        )
+    } else {
+        null
+    }
+    val primaryAction = CouiMessageInputAction(
+        icon = if (showPrimaryStop) closePainter else sendPainter,
+        contentDescription = primaryDescription,
+        onClick = {
+            if (showPrimaryStop) onStop() else submitCurrentDraft(false)
+        },
+        enabled = isStreaming || canSend,
+    )
+
+    val navigation = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+    var consumedInsets by remember { mutableStateOf(WindowInsets(0, 0, 0, 0)) }
+    val remainingNavBottomPx = navigation.exclude(consumedInsets).getBottom(density)
+    var barSize by remember { mutableStateOf(IntSize.Zero) }
+    val primaryBounds = remember(barSize, remainingNavBottomPx, density) {
+        computeChatInputPrimaryActionBounds(
+            barWidthPx = barSize.width.toFloat(),
+            barHeightPx = barSize.height.toFloat(),
+            remainingNavBottomPx = remainingNavBottomPx.toFloat(),
+            density = density.density,
+        )
+    }
+    val latestShowStreamingSend by rememberUpdatedState(showStreamingSend)
+    val latestPrimaryBounds by rememberUpdatedState(primaryBounds)
+    val longPressModifier = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (!latestShowStreamingSend || !latestPrimaryBounds.contains(down.position)) {
+                return@awaitEachGesture
+            }
+            // 与旧自绘发送按钮一致：流式可发送时按住主发送位触发“中断并提交”，普通轻点仍走发送。
+            val releasedEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                    if (!change.pressed) return@withTimeoutOrNull false
+                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                        return@withTimeoutOrNull false
+                    }
+                }
+                @Suppress("UNREACHABLE_CODE")
+                false
+            }
+            if (releasedEarly == null) {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                latestSubmit(true)
+                // 持续消费到抬手，避免主操作位在状态切换（发送→停止）后把长按误判成点击。
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                    if (event.changes.none { it.pressed }) break
+                }
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth(),
     ) {
-        if (recognitionEnabled) SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
+        if (recognitionEnabled) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
+            }
+        }
         AnimatedVisibility(
             visible = queuedMessages.isNotEmpty(),
             enter = fadeIn(tween(160)) + expandVertically(
@@ -234,7 +393,7 @@ internal fun AgentChatInputBar(
                 onSteer = onSteerQueuedMessage,
                 onRecall = { id -> onRecallQueuedMessage(id, textFieldState.text.toString()) },
                 onRemove = onRemoveQueuedMessage,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
         }
         AnimatedVisibility(
@@ -257,10 +416,9 @@ internal fun AgentChatInputBar(
             PendingFileReferenceStrip(
                 references = pendingFileReferences,
                 onRemoveReference = onRemoveFileReference,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
         }
-
         AnimatedVisibility(
             visible = pendingImages.isNotEmpty(),
             enter = fadeIn(tween(180)) + expandVertically(
@@ -281,10 +439,9 @@ internal fun AgentChatInputBar(
             PendingImageStrip(
                 images = pendingImages,
                 onRemoveImage = onRemoveImage,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
         }
-
         AnimatedVisibility(
             visible = isEditingMessage,
             enter = fadeIn(tween(160)),
@@ -300,291 +457,158 @@ internal fun AgentChatInputBar(
                 },
                 style = EtaTheme.textStyles.footnote1,
                 color = EtaTheme.colors.onSurfaceVariantSummary,
-                // 与输入框内正文同一起点（容器 10dp + 文本 8dp）。
-                modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 32.dp, end = 24.dp, bottom = 8.dp),
             )
         }
 
-        val isDark = EtaTheme.colors.surface.luminance() < 0.5f
-        val inputBg = if (!isDark && EtaTheme.colors.surfaceContainer == EtaTheme.colors.surface) {
-            Color(0xFFF5F6F8)
-        } else {
-            EtaTheme.colors.surfaceContainer
-        }
-        val defaultInputBorderColor = EtaTheme.colors.outline.copy(alpha = 0.5f)
-        val inputBorderColor by animateColorAsState(
-            targetValue = when {
-                isHoldingSpeech && holdCancelling -> StatusError.copy(alpha = 0.45f)
-                isHoldingSpeech -> EtaTheme.colors.primary.copy(alpha = 0.38f)
-                else -> defaultInputBorderColor
-            },
-            animationSpec = tween(durationMillis = 180),
-            label = "input_container_border",
-        )
-        val inputBorderWidth by animateDpAsState(
-            targetValue = if (isHoldingSpeech) 1.dp else 0.5.dp,
-            animationSpec = tween(durationMillis = 160),
-            label = "input_container_border_width",
-        )
-        var inputContainerTopPx by remember { mutableFloatStateOf(0f) }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { coordinates ->
-                    inputContainerTopPx = coordinates.boundsInWindow().top
-                },
-        ) {
-            Column(
+        val showThinkingChip = !isEditingMessage && availableReasoningEfforts.isNotEmpty()
+        val showContextChip = showContextUsage && contextUsage.contextTokens != null
+        if (showThinkingChip || showContextChip || recognitionEnabled || showStreamingSend) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .etaSurface(
-                        color = inputBg,
-                        cornerRadius = 24.dp,
-                    )
-                    .etaBorder(
-                        width = inputBorderWidth,
-                        color = inputBorderColor,
-                        cornerRadius = 24.dp,
-                    )
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 36.dp)
-                        .padding(horizontal = 6.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.TopStart,
-                ) {
-                    // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
-                    val inputTextStyle = EtaTheme.textStyles.body1.copy(
-                        lineHeight = 22.sp,
-                        lineHeightStyle = EditorialLineHeightStyle,
-                    )
-                    val character = LocalRoleplayChat.current
-                    if (textFieldState.text.isBlank()) {
-                        val hintColor by animateColorAsState(
-                            targetValue = when {
-                                isHoldingSpeech && holdCancelling -> StatusError
-                                isHoldingSpeech -> EtaTheme.colors.primary
-                                else -> EtaTheme.colors.onSurfaceVariantSummary
-                            },
-                            animationSpec = tween(durationMillis = 150),
-                            label = "input_hint_color",
-                        )
-                        EtaText(
-                            text = when {
-                                isHoldingSpeech && holdCancelling ->
-                                    stringResource(R.string.speech_hold_release_to_cancel)
-                                isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
-                                // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
-                                character != null && isStreaming ->
-                                    stringResource(R.string.chat_character_typing, character.characterName)
-                                character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
-                                isStreaming -> stringResource(R.string.chat_eta_working)
-                                !placeholderOverride.isNullOrBlank() -> placeholderOverride
-                                else -> stringResource(R.string.chat_input_hint)
-                            },
-                            style = inputTextStyle,
-                            color = hintColor,
-                        )
-                    }
-                    BasicTextField(
-                        state = textFieldState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                        textStyle = inputTextStyle.copy(color = EtaTheme.colors.onSurface),
-                        cursorBrush = SolidColor(EtaTheme.colors.primary),
-                        lineLimits = TextFieldLineLimits.MultiLine(
-                            minHeightInLines = 1,
-                            maxHeightInLines = 6,
-                        ),
+                if (showThinkingChip) {
+                    ThinkingEffortChip(
+                        effort = reasoningEffort,
+                        options = availableReasoningEfforts,
+                        enabled = !isStreaming,
+                        inputContainerTopPx = 0f,
+                        onEffortChange = onReasoningEffortChange,
                     )
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                        if (isEditingMessage) {
-                            EtaIconButton(
-                                onClick = onCancelMessageEdit,
-                                minWidth = ChatInputActionSize,
-                                minHeight = ChatInputActionSize,
-                            ) {
-                                EtaIcon(
-                                    imageVector = EtaIcons.Close1,
-                                    contentDescription = stringResource(R.string.ui_cancel_edit_c698df),
-                                    modifier = Modifier.size(ChatInputActionIconSize),
-                                    tint = EtaTheme.colors.onSurface,
-                                )
-                            }
-                        } else {
-                            AgentAttachmentPickerButton(
-                                inputContainerTopPx = inputContainerTopPx,
-                                onAttachImage = onAttachImage,
-                                onAttachFiles = onAttachFiles,
-                                onAttachFolder = onAttachFolder,
-                                onAttachFilePath = onAttachFilePath,
-                            )
-
-                            Spacer(modifier = Modifier.width(2.dp))
-
-                            if (availableReasoningEfforts.isNotEmpty()) {
-                                ThinkingEffortChip(
-                                    effort = reasoningEffort,
-                                    options = availableReasoningEfforts,
-                                    enabled = !isStreaming,
-                                    inputContainerTopPx = inputContainerTopPx,
-                                    onEffortChange = onReasoningEffortChange,
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        if (showContextUsage && contextUsage.contextTokens != null) {
-                            AgentContextUsageButton(
-                                usage = contextUsage,
-                                inputContainerTopPx = inputContainerTopPx,
-                                onCompact = onCompactContext,
-                                canCompact = canCompactContext && !isStreaming,
-                            )
-                            Spacer(modifier = Modifier.width(2.dp))
-                        }
-
-                        if (recognitionEnabled) {
-                            SpeechDictationButton(
-                                controller = dictation,
-                                enabled = !isCompacting,
-                                holdCancelling = holdCancelling,
-                                onHoldCancellingChange = { holdCancelling = it },
-                            )
-                            Spacer(modifier = Modifier.width(2.dp))
-                        }
-
-                        val showStreamingSend = isStreaming && !isCompacting && canSend
-                        val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
-                            if (canSend) {
-                                dictation.cancel()
-                                val submittedText = textFieldState.text.toString()
-                                textFieldState.clearText()
-                                if (interrupt) {
-                                    onInterruptAndSubmit(submittedText)
-                                } else {
-                                    onSubmit(submittedText)
-                                }
-                            }
-                        }
-
-                        AnimatedVisibility(
-                            visible = showStreamingSend,
-                            enter = fadeIn(tween(140)) + scaleIn(tween(160), initialScale = 0.78f) + expandHorizontally(tween(160)),
-                            exit = fadeOut(tween(100)) + scaleOut(tween(120), targetScale = 0.78f) + shrinkHorizontally(tween(140)),
-                        ) {
-                            EtaIconButton(
-                                onClick = onStop,
-                                minWidth = ChatInputActionSize,
-                                minHeight = ChatInputActionSize,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(SendButtonVisualSize)
-                                        .clip(CircleShape)
-                                        .background(EtaTheme.colors.surfaceContainerHigh),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    EtaIcon(
-                                        imageVector = EtaIcons.Close1,
-                                        contentDescription = stringResource(R.string.chat_stop),
-                                        modifier = Modifier.size(StopIconSize),
-                                        tint = EtaTheme.colors.onSurface,
-                                    )
-                                }
-                            }
-                        }
-
-                        val showPrimaryStop = isStreaming && !showStreamingSend
-                        val sendCircleSize = 32.dp
-                        val ink = EtaTheme.colors.onSurface.copy(alpha = 1f)
-                        val sendButtonColor by animateColorAsState(
-                            targetValue = when {
-                                showPrimaryStop -> EtaTheme.colors.onSurface
-                                canSend -> EtaTheme.colors.primary
-                                else -> ink.copy(alpha = if (isDark) 0.10f else 0.06f)
-                            },
-                            animationSpec = tween(durationMillis = 160),
-                            label = "send_button_color",
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .combinedClickable(
-                                    enabled = isStreaming || canSend,
-                                    onClick = {
-                                        if (showPrimaryStop) {
-                                            onStop()
-                                        } else {
-                                            submitCurrentDraft(false)
-                                        }
-                                    },
-                                    onLongClick = if (showStreamingSend) {
-                                        {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            submitCurrentDraft(true)
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(sendCircleSize)
-                                    .clip(CircleShape)
-                                    .background(sendButtonColor),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AnimatedContent(
-                                    targetState = showPrimaryStop,
-                                    transitionSpec = {
-                                        (fadeIn(tween(130)) + scaleIn(tween(160), initialScale = 0.72f))
-                                            .togetherWith(
-                                                fadeOut(tween(90)) +
-                                                    scaleOut(tween(110), targetScale = 0.72f)
-                                            )
-                                    },
-                                    label = "send_stop_icon",
-                                ) { stopIcon ->
-                                    EtaIcon(
-                                        imageVector = if (stopIcon) {
-                                                EtaIcons.Close1
-                                            } else {
-                                                EtaIcons.Send
-                                            },
-                                        contentDescription = when {
-                                            stopIcon -> stringResource(R.string.chat_stop)
-                                            isEditingMessage && preserveFollowingMessages -> stringResource(R.string.chat_save_message)
-                                            else -> stringResource(R.string.chat_send)
-                                        },
-                                        modifier = Modifier.size(if (stopIcon) 15.dp else 17.dp),
-                                        tint = when {
-                                            stopIcon -> EtaTheme.colors.surface
-                                            canSend -> EtaTheme.colors.onPrimary
-                                            else -> EtaTheme.colors.disabledOnSurface
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                Spacer(modifier = Modifier.weight(1f))
+                if (showContextChip) {
+                    AgentContextUsageButton(
+                        usage = contextUsage,
+                        inputContainerTopPx = 0f,
+                        onCompact = onCompactContext,
+                        canCompact = canCompactContext && !isStreaming,
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
+                if (showStreamingSend) {
+                    StreamingInterruptChip(
+                        label = steerNowLabel,
+                        onClick = { submitCurrentDraft(true) },
+                    )
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
+                if (recognitionEnabled) {
+                    SpeechDictationButton(
+                        controller = dictation,
+                        enabled = !isCompacting,
+                        holdCancelling = holdCancelling,
+                        onHoldCancellingChange = { holdCancelling = it },
+                    )
                 }
             }
         }
-    }
 
+        // 1dp 焦点哨兵位于胶囊之前；外部同步/进入编辑态时借此把焦点移入 COUI 输入框。
+        Box(
+            modifier = Modifier
+                .size(1.dp)
+                .focusRequester(focusRequester)
+                .focusTarget(),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onConsumedWindowInsetsChanged { consumedInsets = it }
+                .onSizeChanged { barSize = it }
+                .then(longPressModifier),
+        ) {
+            if (!isEditingMessage) {
+                val anchorOffsetYDp = with(density) { remainingNavBottomPx.toDp() } + 21.dp
+                // 透明锚点与 COUI 前置附件位几何重合，但声明在输入栏之前（z 序更低），
+                // 其 couiMenuAnchor 只记录锚点坐标，不会拦截上方 COUI 操作位的点击命中。
+                AgentAttachmentPickerMenu(
+                    expanded = showAttachmentMenu,
+                    onExpandedChange = { showAttachmentMenu = it },
+                    onAttachImage = onAttachImage,
+                    onAttachFiles = onAttachFiles,
+                    onAttachFolder = onAttachFolder,
+                    onAttachFilePath = onAttachFilePath,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(x = 22.dp, y = -anchorOffsetYDp)
+                        .size(40.dp)
+                        .clearAndSetSemantics {},
+                )
+            }
+            EtaChatMessageInputBar(
+                modifier = Modifier.fillMaxWidth(),
+                state = textFieldState,
+                onSubmit = { submitCurrentDraft(false) },
+                enabled = true,
+                dark = dark,
+                backdrop = backdrop,
+                colors = inputColors,
+                placeholder = placeholderText,
+                textStyle = inputTextStyle,
+                placeholderStyle = inputTextStyle,
+                leadingAction = leadingAction,
+                trailingAction = trailingAction,
+                primaryAction = primaryAction,
+                interactionSource = interactionSource,
+            )
+        }
+    }
+}
+
+/** 流式可发送时的可发现入口：轻点即中断当前生成并提交草稿，与长按主发送位等价。 */
+@Composable
+private fun StreamingInterruptChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = EtaTheme.colors
+    val isDark = colors.surface.luminance() < 0.5f
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .heightIn(min = 30.dp)
+            .clip(CircleShape)
+            .background(
+                colors.primary.copy(alpha = if (isDark) 0.18f else 0.10f),
+                CircleShape,
+            )
+            .border(
+                0.5.dp,
+                colors.primary.copy(alpha = if (isDark) 0.30f else 0.22f),
+                CircleShape,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        EtaIcon(
+            imageVector = EtaIcons.Send,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = colors.primary,
+        )
+        Spacer(modifier = Modifier.width(5.dp))
+        EtaText(
+            text = label,
+            style = EtaTheme.textStyles.footnote1.copy(
+                fontSize = 12.5.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = colors.primary,
+            maxLines = 1,
+        )
+    }
 }
 
 /**

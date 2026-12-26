@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
 
 import android.content.Context
@@ -17,10 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,7 +99,7 @@ internal fun PixivSingleIllustCardBody(
         modifier = Modifier.fillMaxWidth(),
     ) {
         PixivCardHeader(
-            icon = Icons.Rounded.Palette,
+            icon = EtaIcons.Palette,
             title = stringResource(R.string.pixiv_card_title_illust),
             subtitle = "#${detail.id}",
             badge = if (detail.pageCount > 1) "${detail.pageCount}P" else null,
@@ -141,7 +138,7 @@ internal fun PixivSingleIllustCardBody(
                             .padding(16.dp),
                     ) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.ErrorOutline,
+                            imageVector = EtaIcons.Error2,
                             contentDescription = null,
                             tint = EtaTheme.colors.onSurfaceVariantSummary,
                             modifier = Modifier.size(24.dp),
@@ -172,7 +169,7 @@ internal fun PixivSingleIllustCardBody(
                 else -> {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         EtaIcon(
-                            imageVector = Icons.Rounded.Palette,
+                            imageVector = EtaIcons.Palette,
                             contentDescription = null,
                             tint = EtaTheme.colors.onSurfaceVariantSummary,
                             modifier = Modifier.size(28.dp),
@@ -248,7 +245,7 @@ internal fun PixivSingleIllustCardBody(
 
         CardActionButton(
             text = stringResource(R.string.pixiv_card_open_viewer),
-            icon = Icons.Rounded.Fullscreen,
+            icon = EtaIcons.FullScreen,
             primary = true,
             onClick = onOpenViewer,
             modifier = Modifier.fillMaxWidth(),

@@ -11,19 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.EventAvailable
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -507,7 +494,7 @@ internal fun MangaSettingsScreen(
                             MangaSettingsRow(
                                 title = stringResource(R.string.manga_settings_account_vault_unavailable_title),
                                 summary = stringResource(R.string.manga_settings_account_vault_unavailable_summary),
-                                icon = Icons.Rounded.WarningAmber,
+                                icon = EtaIcons.Warning,
                                 iconTint = StatusWarning,
                                 enabled = !retryingVault,
                                 onClick = {
@@ -538,7 +525,7 @@ internal fun MangaSettingsScreen(
                         MangaSettingsRow(
                             title = stringResource(R.string.manga_settings_account_login_title),
                             summary = stringResource(R.string.manga_settings_account_login_summary),
-                            icon = Icons.AutoMirrored.Rounded.Login,
+                            icon = EtaIcons.Login,
                             onClick = {
                                 usernameState = TextFieldState("")
                                 clearPasswordMemory()
@@ -554,7 +541,7 @@ internal fun MangaSettingsScreen(
                                 acc.username.ifBlank { "JM#${acc.uid}" },
                             ),
                             summary = stringResource(R.string.manga_settings_account_expired_summary),
-                            icon = Icons.Rounded.WarningAmber,
+                            icon = EtaIcons.Warning,
                             iconTint = StatusWarning,
                             onClick = {
                                 usernameState = TextFieldState(acc.username)
@@ -567,7 +554,7 @@ internal fun MangaSettingsScreen(
                         MangaSettingsRow(
                             title = stringResource(R.string.manga_settings_account_logout_title),
                             summary = stringResource(R.string.manga_settings_account_logout_summary),
-                            icon = Icons.AutoMirrored.Rounded.Logout,
+                            icon = EtaIcons.Logout,
                             onClick = { showLogoutDialog = true },
                         )
                     }
@@ -581,7 +568,7 @@ internal fun MangaSettingsScreen(
                                 acc.albumFavorites,
                                 acc.albumFavoritesMax,
                             ),
-                            icon = Icons.Rounded.AccountCircle,
+                            icon = EtaIcons.AccountCircle,
                             iconTint = EtaTheme.colors.primary,
                         )
                         EtaDivider()
@@ -592,7 +579,7 @@ internal fun MangaSettingsScreen(
                                 !checkinMessage.isNullOrBlank() -> checkinMessage!!
                                 else -> stringResource(R.string.manga_settings_account_checkin_summary)
                             },
-                            icon = Icons.Rounded.EventAvailable,
+                            icon = EtaIcons.EventAvailable,
                             enabled = !checkingIn,
                             onClick = {
                                 if (!checkingIn) {
@@ -630,7 +617,7 @@ internal fun MangaSettingsScreen(
                         MangaSettingsRow(
                             title = stringResource(R.string.manga_settings_account_refresh_title),
                             summary = stringResource(R.string.manga_settings_account_refresh_summary),
-                            icon = Icons.Rounded.Refresh,
+                            icon = EtaIcons.Refresh,
                             enabled = !refreshingAccount,
                             onClick = {
                                 if (!refreshingAccount) {
@@ -666,7 +653,7 @@ internal fun MangaSettingsScreen(
                         MangaSettingsRow(
                             title = stringResource(R.string.manga_settings_account_logout_title),
                             summary = stringResource(R.string.manga_settings_account_logout_summary),
-                            icon = Icons.AutoMirrored.Rounded.Logout,
+                            icon = EtaIcons.Logout,
                             iconTint = StatusError,
                             onClick = { showLogoutDialog = true },
                         )
@@ -682,7 +669,7 @@ internal fun MangaSettingsScreen(
                     summary = config.customApiDomain.ifBlank {
                         stringResource(R.string.manga_settings_custom_api_empty)
                     },
-                    icon = Icons.Rounded.Cloud,
+                    icon = EtaIcons.Cloud,
                     onClick = {
                         domainTextState = TextFieldState(config.customApiDomain)
                         domainError = null
@@ -695,7 +682,7 @@ internal fun MangaSettingsScreen(
                     summary = config.customImageHost.ifBlank {
                         stringResource(R.string.manga_settings_custom_image_empty)
                     },
-                    icon = Icons.Rounded.Image,
+                    icon = EtaIcons.Image,
                     onClick = {
                         domainTextState = TextFieldState(config.customImageHost)
                         domainError = null
@@ -706,7 +693,7 @@ internal fun MangaSettingsScreen(
                 MangaSettingsRow(
                     title = stringResource(R.string.manga_settings_test_title),
                     summary = connectivitySummary,
-                    icon = Icons.Rounded.NetworkCheck,
+                    icon = EtaIcons.NetworkCheck,
                     enabled = !testingConnectivity,
                     onClick = {
                         if (!testingConnectivity) {
@@ -764,7 +751,7 @@ internal fun MangaSettingsScreen(
                         R.string.manga_settings_cache_used,
                         formatByteSize(usedCacheBytes),
                     ),
-                    icon = Icons.Rounded.CleaningServices,
+                    icon = EtaIcons.CleaningServices,
                     onClick = { showClearCacheDialog = true },
                 )
             }

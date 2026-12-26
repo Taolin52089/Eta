@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +34,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaSearchOrder
 import io.github.qilaiwing.eta.agent.manga.MangaSearchScope
 import io.github.qilaiwing.eta.agent.manga.MangaTimeRange
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
 import io.github.qilaiwing.eta.ui.coui.etaSurface
@@ -136,7 +134,7 @@ internal fun MangaSearchCardHost(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 EtaIcon(
-                    imageVector = if (isBrowse) Icons.Rounded.Leaderboard else Icons.Rounded.Search,
+                    imageVector = if (isBrowse) EtaIcons.Leaderboard else EtaIcons.Search,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(18.dp),

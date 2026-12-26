@@ -3,10 +3,6 @@ package io.github.qilaiwing.eta.ui.components.chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.BookmarkAdded
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,6 +13,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardBookmark
 import io.github.qilaiwing.eta.agent.pixiv.PixivCardDownload
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -30,7 +27,7 @@ internal fun PixivDownloadCardBody(
         modifier = Modifier.fillMaxWidth(),
     ) {
         PixivCardHeader(
-            icon = Icons.Rounded.Download,
+            icon = EtaIcons.Download,
             iconTint = StatusSuccess,
             title = stringResource(R.string.pixiv_card_title_download),
             subtitle = "#${download.illustId}",
@@ -65,7 +62,7 @@ internal fun PixivDownloadCardBody(
         if (download.firstContentUri.isNotBlank()) {
             CardActionButton(
                 text = stringResource(R.string.pixiv_card_open_file),
-                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                icon = EtaIcons.OpenInNew,
                 primary = true,
                 onClick = { onOpenFile(download.firstContentUri, download.firstMimeType) },
                 modifier = Modifier.fillMaxWidth(),
@@ -81,7 +78,7 @@ internal fun PixivBookmarkDoneBody(bookmark: PixivCardBookmark) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         PixivCardHeader(
-            icon = Icons.Rounded.BookmarkAdded,
+            icon = EtaIcons.BookmarkAdded,
             iconTint = StatusSuccess,
             title = stringResource(R.string.pixiv_card_title_bookmark),
             subtitle = "#${bookmark.illustId}",

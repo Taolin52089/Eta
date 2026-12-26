@@ -15,20 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.CleaningServices
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -392,14 +378,14 @@ internal fun PixivSettingsScreen(
                         PixivSettingsRow(
                             title = stringResource(R.string.pixiv_settings_account_logged_out),
                             summary = stringResource(R.string.pixiv_settings_account_logged_out_summary),
-                            icon = Icons.Rounded.AccountCircle,
+                            icon = EtaIcons.AccountCircle,
                         )
                     }
                     acc.expired -> {
                         PixivSettingsRow(
                             title = acc.name.ifBlank { acc.account.ifBlank { "Pixiv #${acc.userId}" } },
                             summary = stringResource(R.string.pixiv_settings_account_expired),
-                            icon = Icons.Rounded.WarningAmber,
+                            icon = EtaIcons.Warning,
                             iconTint = StatusWarning,
                         )
                     }
@@ -417,7 +403,7 @@ internal fun PixivSettingsScreen(
                                 acc.userId.ifBlank { "-" },
                                 acc.account.ifBlank { "-" },
                             ),
-                            icon = Icons.Rounded.AccountCircle,
+                            icon = EtaIcons.AccountCircle,
                             iconTint = EtaTheme.colors.primary,
                         )
                     }
@@ -427,7 +413,7 @@ internal fun PixivSettingsScreen(
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_login_webview_title),
                     summary = stringResource(R.string.pixiv_settings_login_webview_summary),
-                    icon = Icons.AutoMirrored.Rounded.Login,
+                    icon = EtaIcons.Login,
                     enabled = !exchangingCode,
                     onClick = {
                         if (!exchangingCode) {
@@ -459,7 +445,7 @@ internal fun PixivSettingsScreen(
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_login_token_title),
                     summary = stringResource(R.string.pixiv_settings_login_token_summary),
-                    icon = Icons.Rounded.Key,
+                    icon = EtaIcons.Key,
                     onClick = {
                         tokenState = TextFieldState("")
                         tokenVisible = false
@@ -494,7 +480,7 @@ internal fun PixivSettingsScreen(
                 PixivSettingsRow(
                     title = stringResource(R.string.pixiv_settings_test_title),
                     summary = testSummary,
-                    icon = Icons.Rounded.NetworkCheck,
+                    icon = EtaIcons.NetworkCheck,
                     enabled = !testingConnection,
                     onClick = {
                         if (!testingConnection) {
@@ -525,7 +511,7 @@ internal fun PixivSettingsScreen(
                     PixivSettingsRow(
                         title = stringResource(R.string.pixiv_settings_logout_title),
                         summary = stringResource(R.string.pixiv_settings_logout_summary),
-                        icon = Icons.AutoMirrored.Rounded.Logout,
+                        icon = EtaIcons.Logout,
                         iconTint = StatusError,
                         onClick = { showLogoutDialog = true },
                     )
@@ -539,7 +525,7 @@ internal fun PixivSettingsScreen(
                 EtaSwitchItem(
                     title = stringResource(R.string.pixiv_settings_hide_r18_title),
                     summary = stringResource(R.string.pixiv_settings_hide_r18_summary),
-                    icon = Icons.Rounded.Shield,
+                    icon = EtaIcons.Shield,
                     checked = config.hideR18,
                     onCheckedChange = { checked ->
                         PixivConfigStore.update(appContext) { it.copy(hideR18 = checked) }
@@ -556,7 +542,7 @@ internal fun PixivSettingsScreen(
                     title = stringResource(R.string.pixiv_settings_quality_title),
                     items = qualityOptions.map { EtaDropdownItem(text = it) },
                     selectedIndex = qualityIndex,
-                    startAction = { PixivSettingsLeadingIcon(Icons.Rounded.HighQuality) },
+                    startAction = { PixivSettingsLeadingIcon(EtaIcons.HighQuality) },
                     onSelectedIndexChange = { idx ->
                         val next = if (idx == 1) PixivImageQuality.ORIGINAL else PixivImageQuality.LARGE
                         PixivConfigStore.update(appContext) { it.copy(imageQuality = next) }
@@ -573,7 +559,7 @@ internal fun PixivSettingsScreen(
                     title = stringResource(R.string.pixiv_settings_restrict_title),
                     items = restrictOptions.map { EtaDropdownItem(text = it) },
                     selectedIndex = restrictIndex,
-                    startAction = { PixivSettingsLeadingIcon(Icons.Rounded.BookmarkBorder) },
+                    startAction = { PixivSettingsLeadingIcon(EtaIcons.BookmarkBorder) },
                     onSelectedIndexChange = { idx ->
                         val next = if (idx == 1) PixivBookmarkRestrict.PUBLIC else PixivBookmarkRestrict.PRIVATE
                         PixivConfigStore.update(appContext) { it.copy(bookmarkRestrict = next) }
@@ -593,7 +579,7 @@ internal fun PixivSettingsScreen(
                     title = stringResource(R.string.pixiv_settings_cache_limit_title),
                     items = limitOptions.map { EtaDropdownItem(text = it) },
                     selectedIndex = selectedLimitIndex,
-                    startAction = { PixivSettingsLeadingIcon(Icons.Rounded.Storage) },
+                    startAction = { PixivSettingsLeadingIcon(EtaIcons.Storage) },
                     onSelectedIndexChange = { idx ->
                         val nextMb = PixivConfig.CACHE_LIMIT_OPTIONS_MB.getOrElse(idx) {
                             PixivConfig.DEFAULT_CACHE_LIMIT_MB
@@ -618,7 +604,7 @@ internal fun PixivSettingsScreen(
                         formatBytes(usedCacheBytes),
                         config.cacheLimitMb,
                     ),
-                    icon = Icons.Rounded.CleaningServices,
+                    icon = EtaIcons.CleaningServices,
                     onClick = { showClearCacheDialog = true },
                 )
             }

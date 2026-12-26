@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.manga.MangaDownloadSummary
 import io.github.qilaiwing.eta.agent.manga.MangaExportFormat
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import java.util.Locale
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -92,7 +90,7 @@ internal fun MangaDownloadCard(
             modifier = Modifier.fillMaxWidth(),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.CheckCircle,
+                imageVector = EtaIcons.CheckCircle,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(18.dp),
@@ -191,7 +189,7 @@ internal fun MangaDownloadCard(
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 EtaIcon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    imageVector = EtaIcons.OpenInNew,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(15.dp),

@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +35,7 @@ import io.github.qilaiwing.eta.agent.pixiv.PixivCardArtist
 import io.github.qilaiwing.eta.agent.pixiv.PixivPagingMeta
 import io.github.qilaiwing.eta.agent.pixiv.PixivRuntime
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -230,7 +228,7 @@ private fun PixivDeckThumb(
                         .padding(8.dp),
                 ) {
                     EtaIcon(
-                        imageVector = Icons.Rounded.ErrorOutline,
+                        imageVector = EtaIcons.Error2,
                         contentDescription = null,
                         tint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.65f),
                         modifier = Modifier.size(22.dp),
@@ -248,7 +246,7 @@ private fun PixivDeckThumb(
             }
             else -> {
                 EtaIcon(
-                    imageVector = Icons.Rounded.Palette,
+                    imageVector = EtaIcons.Palette,
                     contentDescription = null,
                     tint = EtaTheme.colors.onSurfaceVariantSummary.copy(alpha = 0.35f),
                     modifier = Modifier.size(28.dp),

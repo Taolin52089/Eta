@@ -12,14 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.rounded.BookmarkAdded
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.EventAvailable
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +28,7 @@ import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.components.StatusWarning
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
 import io.github.qilaiwing.eta.ui.coui.etaSurface
@@ -66,7 +59,7 @@ internal fun MangaErrorCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.ErrorOutline,
+                imageVector = EtaIcons.Error2,
                 contentDescription = null,
                 tint = StatusError,
                 modifier = Modifier.size(18.dp),
@@ -93,7 +86,7 @@ internal fun MangaErrorCard(
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Settings,
+                imageVector = EtaIcons.Settings,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(15.dp),
@@ -133,7 +126,7 @@ internal fun MangaLoginRequiredCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Lock,
+                imageVector = EtaIcons.Lock,
                 contentDescription = null,
                 tint = StatusWarning,
                 modifier = Modifier.size(18.dp),
@@ -161,7 +154,7 @@ internal fun MangaLoginRequiredCard(
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
             EtaIcon(
-                imageVector = Icons.AutoMirrored.Rounded.Login,
+                imageVector = EtaIcons.Login,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(15.dp),
@@ -225,9 +218,9 @@ internal fun MangaFavoriteResultCard(
         ) {
             EtaIcon(
                 imageVector = if (favoriteAction.action == "create" || favoriteAction.action == "move") {
-                    Icons.Rounded.Folder
+                    EtaIcons.Folder
                 } else {
-                    Icons.Rounded.BookmarkAdded
+                    EtaIcons.BookmarkAdded
                 },
                 contentDescription = null,
                 tint = accent,
@@ -285,7 +278,7 @@ internal fun MangaCheckinCard(
                 .background(badgeColor.copy(alpha = 0.14f)),
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.EventAvailable,
+                imageVector = EtaIcons.EventAvailable,
                 contentDescription = null,
                 tint = badgeColor,
                 modifier = Modifier.size(18.dp),

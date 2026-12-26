@@ -11,11 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,6 +30,7 @@ import io.github.qilaiwing.eta.agent.manga.MangaRuntime
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.etaBorder
 import io.github.qilaiwing.eta.ui.coui.etaSurface
@@ -88,9 +84,9 @@ internal fun MangaConfirmActionCard(
         ) {
             EtaIcon(
                 imageVector = when (execState) {
-                    is ConfirmExecutionState.Succeeded -> Icons.Rounded.CheckCircle
-                    is ConfirmExecutionState.Cancelled -> Icons.Rounded.BookmarkBorder
-                    else -> Icons.Rounded.DeleteOutline
+                    is ConfirmExecutionState.Succeeded -> EtaIcons.CheckCircle
+                    is ConfirmExecutionState.Cancelled -> EtaIcons.BookmarkBorder
+                    else -> EtaIcons.DeleteOutline
                 },
                 contentDescription = null,
                 tint = when (execState) {
@@ -149,7 +145,7 @@ internal fun MangaConfirmActionCard(
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 EtaIcon(
-                    imageVector = Icons.AutoMirrored.Rounded.Login,
+                    imageVector = EtaIcons.Login,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(15.dp),

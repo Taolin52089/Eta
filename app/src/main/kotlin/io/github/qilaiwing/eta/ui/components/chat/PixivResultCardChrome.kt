@@ -11,15 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Login
-import androidx.compose.material.icons.rounded.BookmarkAdded
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +25,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.pixiv.PixivActivityPayload
 import io.github.qilaiwing.eta.ui.components.StatusError
 import io.github.qilaiwing.eta.ui.components.StatusWarning
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import java.util.Locale
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -51,7 +43,7 @@ internal fun PixivErrorCardBody(
         modifier = Modifier.fillMaxWidth(),
     ) {
         PixivCardHeader(
-            icon = if (authRequired) Icons.AutoMirrored.Rounded.Login else Icons.Rounded.ErrorOutline,
+            icon = if (authRequired) EtaIcons.Login else EtaIcons.Error2,
             iconTint = if (authRequired) StatusWarning else StatusError,
             title = title,
             subtitle = null,
@@ -63,7 +55,7 @@ internal fun PixivErrorCardBody(
         )
         CardActionButton(
             text = stringResource(R.string.pixiv_card_open_settings),
-            icon = Icons.Rounded.Settings,
+            icon = EtaIcons.Settings,
             primary = authRequired,
             onClick = onOpenSettings,
             modifier = Modifier.fillMaxWidth(),
@@ -184,11 +176,11 @@ internal fun headerTitleForAction(action: String): String = when (action) {
 }
 
 internal fun headerIconForAction(action: String): ImageVector = when (action) {
-    PixivActivityPayload.ACTION_RANKING -> Icons.Rounded.Leaderboard
-    PixivActivityPayload.ACTION_ARTIST -> Icons.Rounded.Person
-    PixivActivityPayload.ACTION_BOOKMARKS -> Icons.Rounded.BookmarkAdded
-    PixivActivityPayload.ACTION_DOWNLOAD -> Icons.Rounded.Download
-    else -> Icons.Rounded.Search
+    PixivActivityPayload.ACTION_RANKING -> EtaIcons.Leaderboard
+    PixivActivityPayload.ACTION_ARTIST -> EtaIcons.Person
+    PixivActivityPayload.ACTION_BOOKMARKS -> EtaIcons.BookmarkAdded
+    PixivActivityPayload.ACTION_DOWNLOAD -> EtaIcons.Download
+    else -> EtaIcons.Search
 }
 
 @Composable

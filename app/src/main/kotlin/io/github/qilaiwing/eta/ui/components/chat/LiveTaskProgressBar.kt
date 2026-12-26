@@ -23,9 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -56,6 +53,7 @@ import io.github.qilaiwing.eta.ui.components.chat.shell.ChatGlassCornerRadius
 import io.github.qilaiwing.eta.ui.components.chat.shell.chatGlassSurface
 import io.github.qilaiwing.eta.ui.components.chat.shell.rememberFlatChatPalette
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
+import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -128,7 +126,7 @@ private fun LiveTaskListCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             EtaIcon(
-                imageVector = Icons.Rounded.Checklist,
+                imageVector = EtaIcons.MultiSelect,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = progressColor,
@@ -153,7 +151,7 @@ private fun LiveTaskListCard(
             Spacer(modifier = Modifier.width(6.dp))
 
             EtaIcon(
-                imageVector = Icons.Rounded.KeyboardArrowUp,
+                imageVector = EtaIcons.ArrowUp,
                 contentDescription = stringResource(
                     if (expanded) R.string.task_list_collapse else R.string.task_list_expand,
                 ),
