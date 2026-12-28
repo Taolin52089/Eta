@@ -459,6 +459,8 @@ internal object ImageGenSettingsRepository {
         val withoutCompat = trimmed
             .removeSuffix("/compatible-mode/v1")
             .removeSuffix("/compatible-mode")
+            .removeSuffix("/apps/anthropic/v1")
+            .removeSuffix("/apps/anthropic")
             .removeSuffix("/api/v1/services/aigc/multimodal-generation/generation")
             .removeSuffix("/api/v1")
             .trimEnd('/')
