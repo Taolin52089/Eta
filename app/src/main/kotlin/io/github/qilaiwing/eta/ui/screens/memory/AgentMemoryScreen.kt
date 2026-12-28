@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -55,6 +54,7 @@ import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.ui.components.PageScaffold
 import io.github.qilaiwing.eta.ui.components.TopBarActionButton
@@ -155,7 +155,6 @@ internal fun AgentMemoryScreen(
                 .padding(top = paddingValues.calculateTopPadding())
                 .padding(horizontal = sidePadding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .imePadding()
                 .navigationBarsPadding(),
         ) {
             AnimatedVisibility(
@@ -320,7 +319,7 @@ private fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
         tone = MarkdownTone.Answer,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        overscrollEffect = null,
+        overscrollEffect = rememberCouiOverscrollEffect(),
     )
 }
 

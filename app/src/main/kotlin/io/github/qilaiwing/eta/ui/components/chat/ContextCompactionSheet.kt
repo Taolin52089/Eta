@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
@@ -17,14 +18,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -264,6 +263,7 @@ private fun ContextCompactionSheet(
         visible = show,
         title = stringResource(R.string.compaction_sheet_title),
         onDismissRequest = onDismiss,
+        scrollableContent = false,
     ) {
         ContextCompactionSheetHeader(
             message = message,
@@ -410,9 +410,8 @@ private fun ContextCompactionSheetBody(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maxSheetHeight)
-            .verticalScroll(rememberScrollState())
+            .couiVerticalScroll(rememberScrollState())
             .padding(contentPadding)
-            .navigationBarsPadding()
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

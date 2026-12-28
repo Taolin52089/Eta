@@ -188,7 +188,7 @@
   <string name="appearance_pure_black">Pure Black Background</string>
   <string name="appearance_pure_black_summary">Use a pure black background in dark mode</string>
   <string name="appearance_blur">Blur Effects</string>
-  <string name="appearance_blur_summary">Enable surface blur on top and bottom bars</string>
+  <string name="appearance_blur_summary">Enable surface blur on the home bars and top bar extensions</string>
   <string name="appearance_blur_style">Top bar blur style</string>
   <string name="appearance_blur_style_gaussian">Gradient band</string>
   <string name="appearance_blur_style_progressive">Progressive blur</string>

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -64,8 +63,7 @@ internal fun WebToolsSettingsScreen(onBack: () -> Unit) {
     ScaffoldPage(
         title = stringResource(R.string.web_tools_settings_title),
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-    ) {
+            ) {
         if (!store.loaded) {
             item(key = "loading") { WebToolsLoadingState(store.message) }
             return@ScaffoldPage
@@ -399,7 +397,7 @@ private fun WebToolBackend.fetchLabel(): String = stringResource(
 
 @Composable
 private fun WebToolsNote(text: String, modifier: Modifier = Modifier) {
-    EtaFooter(text = text, modifier = modifier.padding(horizontal = 16.dp))
+    EtaFooter(text = text, modifier = modifier)
 }
 
 @Composable

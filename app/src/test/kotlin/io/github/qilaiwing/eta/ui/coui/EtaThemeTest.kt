@@ -24,7 +24,6 @@ import io.github.qilaiwing.eta.data.model.AppearancePaletteStyle
 import io.github.qilaiwing.eta.data.model.AppearanceSettings
 import io.github.qilaiwing.eta.data.model.AppearanceThemeMode
 import io.github.qilaiwing.eta.ui.app.AgentAppTheme
-import io.github.qilaiwing.eta.ui.coui.EtaPaletteEngine.toCouiColorScheme
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +109,7 @@ class EtaThemeTest {
             assertEquals(Color.Black, etaColors!!.surface)
             assertEquals(Color.Black, couiScheme!!.background)
 
-            // 切回经典深色（关闭 Monet）：使用与 Miuix 默认深色一致的基线配色，且纯黑不再生效。
+            // 切回经典深色（关闭 Monet）：基线配色 + 纯黑仍然生效（与 Monet 解耦）。
             appearance = lightAppearance.copy(
                 themeMode = AppearanceThemeMode.DARK,
                 monetEnabled = false,
@@ -118,11 +117,12 @@ class EtaThemeTest {
             )
             pumpFrames(frameClock)
 
-            assertEquals(EtaPaletteEngine.EtaBaselineDark, etaColors)
-            assertEquals(EtaPaletteEngine.EtaBaselineDark.toCouiColorScheme(), couiScheme)
+            val expectedClassic = EtaPaletteEngine.generate(appearance, isDark = true)
+            assertEquals(expectedClassic.colors, etaColors)
+            assertEquals(expectedClassic.couiColors, couiScheme)
             assertEquals(true, etaDark)
             assertEquals(true, couiDark)
-            assertEquals(Color(0xFF242424), etaColors!!.background)
+            assertEquals(Color.Black, etaColors!!.background)
         } finally {
             recomposer.cancel()
             scope.cancel()

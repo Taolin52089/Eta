@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
@@ -27,7 +28,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -566,7 +566,7 @@ private fun UserFormOverlayCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = usingResizedHeight)
-                            .verticalScroll(scrollState)
+                            .couiVerticalScroll(scrollState)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -1114,7 +1114,7 @@ private fun UserFormSummaryCard(
                             .fillMaxWidth()
                             .heightIn(max = UserFormSummaryStyle.MaxDetailHeight)
                             .graphicsLayer(alpha = if (faded) UserFormSummaryStyle.FADED_ALPHA else 1f)
-                            .verticalScroll(rememberScrollState())
+                            .couiVerticalScroll(rememberScrollState())
                             .padding(
                                 horizontal = WorkProcessCardStyle.ContentHorizontalPadding,
                                 vertical = WorkProcessCardStyle.ContentVerticalPadding,

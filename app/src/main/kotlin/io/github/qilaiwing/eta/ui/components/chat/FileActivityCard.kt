@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
@@ -18,14 +19,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -426,6 +425,7 @@ internal fun FileActivitySheet(
         visible = show,
         title = title,
         onDismissRequest = onDismiss,
+        scrollableContent = false,
     ) {
         FileActivitySheetHeader(
             payload = payload,
@@ -572,9 +572,8 @@ private fun FileActivitySheetBody(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maxSheetHeight)
-            .verticalScroll(rememberScrollState())
+            .couiVerticalScroll(rememberScrollState())
             .padding(contentPadding)
-            .navigationBarsPadding()
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

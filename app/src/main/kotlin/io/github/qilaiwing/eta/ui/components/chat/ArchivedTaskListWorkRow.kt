@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.tasklist.TaskListSnapshot
 import io.github.qilaiwing.eta.ui.components.StatusSuccess
@@ -136,7 +136,7 @@ internal fun ArchivedTaskListWorkRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 220.dp)
-                        .verticalScroll(rememberScrollState())
+                        .couiVerticalScroll(rememberScrollState())
                         .padding(
                             horizontal = WorkProcessCardStyle.ContentHorizontalPadding,
                             vertical = WorkProcessCardStyle.ContentVerticalPadding,

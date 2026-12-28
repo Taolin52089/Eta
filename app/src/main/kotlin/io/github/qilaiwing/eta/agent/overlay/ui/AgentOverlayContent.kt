@@ -36,7 +36,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,6 +44,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
@@ -499,7 +499,7 @@ internal fun AgentResultCard(
                         tone = MarkdownTone.Answer,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .verticalScroll(scroll)
+                            .couiVerticalScroll(scroll)
                             .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
                     )
                     if (scroll.canScrollForward) {
@@ -559,7 +559,6 @@ private fun ResultCardActions(
             backgroundColor = EtaTheme.colors.secondaryContainer,
             minWidth = 44.dp,
             minHeight = 44.dp,
-            cornerRadius = 22.dp,
         ) {
             EtaIcon(
                 imageVector = if (copied) EtaIcons.Ok else EtaIcons.Copy,

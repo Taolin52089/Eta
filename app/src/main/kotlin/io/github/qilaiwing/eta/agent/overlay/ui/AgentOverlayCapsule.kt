@@ -835,7 +835,6 @@ private fun CapsuleAction(
         backgroundColor = backgroundColor,
         minWidth = 39.dp,
         minHeight = 34.dp,
-        cornerRadius = 17.dp,
     ) {
         EtaIcon(
             imageVector = icon,

@@ -13,15 +13,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.itos.coui.shape.CouiShape
 
 /**
  * COUI 原生视觉的连续圆角修饰符，替代旧 Miuix `squircle*` 扩展。
- * 统一使用 Compose `RoundedCornerShape`，半径语义与原圆角半径一致。
+ * 统一半径默认使用 COUI `CouiShape` 连续曲率，与 Group/Menu 圆角同族；
+ * 四角分别设置的过载因 CouiShape 不支持分角，保持 `RoundedCornerShape`。
  */
 fun Modifier.etaSurface(
     color: Color,
     cornerRadius: Dp = 12.dp,
-    shape: Shape = RoundedCornerShape(cornerRadius),
+    shape: Shape = CouiShape(cornerRadius),
 ): Modifier = clip(shape).background(color, shape)
 
 fun Modifier.etaSurface(
@@ -43,19 +45,19 @@ fun Modifier.etaSurface(
 fun Modifier.etaBackground(
     color: Color,
     cornerRadius: Dp = 12.dp,
-    shape: Shape = RoundedCornerShape(cornerRadius),
+    shape: Shape = CouiShape(cornerRadius),
 ): Modifier = background(color, shape)
 
 fun Modifier.etaBorder(
     width: Dp,
     color: Color,
     cornerRadius: Dp = 12.dp,
-    shape: Shape = RoundedCornerShape(cornerRadius),
+    shape: Shape = CouiShape(cornerRadius),
 ): Modifier = border(width, color, shape)
 
 fun Modifier.etaClip(
     cornerRadius: Dp = 12.dp,
-    shape: Shape = RoundedCornerShape(cornerRadius),
+    shape: Shape = CouiShape(cornerRadius),
 ): Modifier = clip(shape)
 
 /** 列表/卡片内部分隔线：替代旧 HorizontalDivider，使用 Eta 分隔线语义色。 */

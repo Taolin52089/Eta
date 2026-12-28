@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.screens.terminal
+import com.itos.coui.layout.rememberCouiImeInsets
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
 import androidx.compose.animation.core.updateTransition
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -150,7 +151,7 @@ internal fun ConsoleScreen(
             .fillMaxSize()
             .background(EtaTheme.colors.surface)
             .horizontalCutoutPadding()
-            .imePadding()
+            .windowInsetsPadding(rememberCouiImeInsets())
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
     ) {
         TerminalToolbar(

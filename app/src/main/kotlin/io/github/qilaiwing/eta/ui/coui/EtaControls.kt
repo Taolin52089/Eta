@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -52,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -68,8 +65,6 @@ import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.checkbox.Checkbox
 import com.itos.coui.checkbox.CouiCheckboxDefaults
 import com.itos.coui.effect.CouiFloatingRenderer
-import com.itos.coui.progressbar.CouiProgressBarDefaults
-import com.itos.coui.progressbar.ProgressBar
 import com.itos.coui.radiobutton.CouiRadioButtonDefaults
 import com.itos.coui.radiobutton.RadioButton
 import com.itos.coui.search.CouiSearchBarDefaults
@@ -81,14 +76,16 @@ import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.slider.Slider
 import com.itos.coui.switch.Switch
 import com.itos.coui.theme.CouiTheme
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import io.github.qilaiwing.eta.R
 
 /**
- * Eta 通用控件适配层：包装 COUI `Switch` / `Checkbox` / `RadioButton` / `Slider` / `ProgressBar` /
- * `SegmentedControl`，补齐 Eta 需要的禁用态语义、无障碍描述与非法输入保护。
+ * Eta 通用控件适配层：包装 COUI `Switch` / `Checkbox` / `Slider` / `SegmentedControl`，
+ * 补齐 Eta 需要的禁用态语义、无障碍描述与非法输入保护。单选行直接使用
+ * [EtaRadioButtonVisual] 绘制 + 行 selectable 语义（COUI RadioButton 为纯绘制件）。
  *
- * 说明：应用 minSdk = 34，COUI 的 API 33 门槛（ProgressBar）与 API 34 门槛均天然满足；
- * Robolectric 测试中与 CouiFloatingRenderer 相关的入口（TopAppBarButton 等）仍受 MeshSpecification 限制。
+ * 说明：Robolectric 测试中与 CouiFloatingRenderer 相关的入口（TopAppBarButton 等）受 MeshSpecification 限制。
  */
 
 /**
@@ -100,6 +97,7 @@ fun EtaSwitch(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    onDragCheckedChange: ((Boolean) -> Unit)? = onCheckedChange,
     enabled: Boolean = true,
     loading: Boolean = false,
     loadingDescription: String? = null,
@@ -110,6 +108,7 @@ fun EtaSwitch(
 ) {
     val interactive = enabled && !loading
     val guardedChange: ((Boolean) -> Unit)? = if (interactive) onCheckedChange else null
+    val guardedDragChange: ((Boolean) -> Unit)? = if (interactive) onDragCheckedChange else null
     val semanticsModifier = Modifier.semantics {
         if (contentDescription != null) this.contentDescription = contentDescription
         if (!enabled) {
@@ -126,7 +125,7 @@ fun EtaSwitch(
         dark = dark,
         enabled = enabled,
         interactionSource = interactionSource,
-        onDragCheckedChange = guardedChange,
+        onDragCheckedChange = guardedDragChange,
         loading = loading,
         loadingDescription = loadingDescription,
         hapticFeedbackEnabled = hapticFeedbackEnabled,
@@ -173,52 +172,6 @@ fun EtaCheckbox(
             enabled = enabled,
             colors = CouiCheckboxDefaults.colors(
                 checked = CouiTheme.colorSchemeFor(dark).checkboxAccent,
-                dark = dark,
-            ),
-        )
-    }
-}
-
-/** COUI RadioButton 同样只负责绘制，Eta 包装补齐点击热区与严格的禁用态语义。 */
-@Composable
-fun EtaRadioButton(
-    selected: Boolean,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    contentDescription: String? = null,
-    dark: Boolean = EtaTheme.isDark,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val interactionModifier = when {
-        onClick == null -> Modifier
-        enabled -> Modifier.selectable(
-            selected = selected,
-            interactionSource = interaction,
-            indication = null,
-            enabled = true,
-            role = Role.RadioButton,
-            onClick = onClick,
-        )
-        else -> Modifier.semantics(mergeDescendants = true) {
-            role = Role.RadioButton
-            this.selected = selected
-            disabled()
-            setOnClick { false }
-        }
-    }
-    Box(
-        modifier = modifier
-            .size(48.dp)
-            .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
-            .then(interactionModifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        RadioButton(
-            selected = selected,
-            enabled = enabled,
-            colors = CouiRadioButtonDefaults.colors(
-                selected = CouiTheme.colorSchemeFor(dark).checkboxAccent,
                 dark = dark,
             ),
         )
@@ -274,48 +227,6 @@ fun EtaSlider(
     )
 }
 
-/** 进度条比例归一化：非有限值按 0 处理，越界值夹在 0..1。 */
-internal fun etaProgressFraction(progress: Float): Float =
-    if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
-
-/**
- * Eta 进度条：直接使用 COUI `ProgressBar`（填写进度 / 缓冲 / 播放态 / 可选拖动提交），默认关闭锥光避免浅色背景追光。
- * `onSeek` 非空且 `enabled = false` 时由 COUI 提供 Disabled 语义并拒绝跳转；非有限进度/缓冲/线宽在入口归一化。
- */
-@Composable
-fun EtaProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier,
-    playing: Boolean = false,
-    enabled: Boolean = true,
-    bufferedProgress: Float? = null,
-    onSeek: ((Float) -> Unit)? = null,
-    thickness: Dp = CouiProgressBarDefaults.thickness,
-    contentDescription: String? = null,
-    showConicLight: Boolean = false,
-    dark: Boolean = EtaTheme.isDark,
-) {
-    val safeProgress = etaProgressFraction(progress)
-    val safeBuffered = bufferedProgress?.let { etaProgressFraction(it) }
-    val safeThickness = if (thickness.value.isFinite() && thickness.value > 0f) thickness else 4.dp
-    val descriptionModifier = modifier.semantics {
-        if (contentDescription != null) this.contentDescription = contentDescription
-    }
-    ProgressBar(
-        modifier = descriptionModifier,
-        progress = safeProgress,
-        playing = playing,
-        bufferedProgress = safeBuffered,
-        onSeek = onSeek?.let { callback ->
-            { next -> if (enabled) callback(next.coerceIn(0f, 1f)) }
-        },
-        enabled = enabled,
-        showConicLight = showConicLight,
-        dark = dark,
-        thickness = safeThickness,
-    )
-}
-
 /** Eta 不定量加载指示器（替代 Miuix InfiniteProgressIndicator）：旋转圆弧，采用 COUI 强调色。 */
 @Composable
 fun EtaLoadingIndicator(
@@ -331,7 +242,11 @@ fun EtaLoadingIndicator(
         animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
         label = "eta_loading_rotation",
     )
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+    ) {
         val stroke = Stroke(width = this.size.minDimension * 0.14f, cap = StrokeCap.Round)
         val inset = stroke.width / 2f
         val arcSize = Size(this.size.width - stroke.width, this.size.height - stroke.width)
@@ -522,7 +437,7 @@ fun EtaSearchBar(
             if (inBottomSheet) {
                 // BottomSheet 已提供 LocalCouiBackdrop：省略显式源，直接采样 Sheet 容器背景。
                 SearchBar(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = modifier.fillMaxWidth(),
                     state = searchState,
                     query = query,
                     onQueryChange = onQueryChangeGuarded,

@@ -27,7 +27,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaIconButton
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
-import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -86,7 +86,7 @@ internal fun ProviderConnectionFields(
         )
     }
     if (!oauth) {
-        EtaSpinnerPreference(
+        EtaDropdownPreference(
             title = stringResource(R.string.provider_i18n_api_protocol),
             items = remember(protocolOptions) {
                 protocolOptions.map { EtaDropdownItem(text = it.displayName) }
@@ -102,7 +102,7 @@ internal fun ProviderConnectionFields(
         )
     }
     if (accountMode != null) {
-        EtaSpinnerPreference(
+        EtaDropdownPreference(
             title = authMethodTitle,
             items = listOf(EtaDropdownItem(text = "API Key"), EtaDropdownItem(text = accountLoginLabel)),
             selectedIndex = if (oauth) 1 else 0,

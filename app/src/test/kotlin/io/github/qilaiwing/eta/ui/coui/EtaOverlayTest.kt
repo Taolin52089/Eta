@@ -336,7 +336,7 @@ class EtaOverlayTest {
                 AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
                     Column {
                         Text(text = "ROOT", kind = CouiTextKind.ItemTitle)
-                        EtaSpinnerPreference(
+                        EtaDropdownPreference(
                             title = "SPIN_TITLE",
                             summary = "SPIN_SUMMARY",
                             items = listOf(

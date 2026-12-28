@@ -17,6 +17,8 @@ import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
 import com.itos.coui.topappbar.LargeTopAppBar
 import com.itos.coui.topappbar.TopAppBar
 import com.itos.coui.topappbar.TopAppBarSurface
+import io.github.qilaiwing.eta.ui.app.LocalAppearanceSettings
+import androidx.compose.foundation.background
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
 
@@ -113,11 +115,22 @@ fun AdaptiveTopAppBar(
     } else {
         Column(modifier.fillMaxWidth()) {
             bar()
-            TopAppBarSurface(
-                modifier = Modifier.fillMaxWidth(),
-                dark = dark,
-            ) {
-                bottomContent()
+            // 关闭渐进模糊偏好时底部扩展区回退纯色表面（COUI 顶栏本体无模糊开关，见外观设置说明）。
+            if (LocalAppearanceSettings.current.progressiveBlurEnabled) {
+                TopAppBarSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    dark = dark,
+                ) {
+                    bottomContent()
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(EtaTheme.colors.surface),
+                ) {
+                    bottomContent()
+                }
             }
         }
     }

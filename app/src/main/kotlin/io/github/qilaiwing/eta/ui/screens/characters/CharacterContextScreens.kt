@@ -3,7 +3,6 @@ package io.github.qilaiwing.eta.ui.screens.characters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,7 +20,7 @@ internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> 
     val nameLabel = stringResource(R.string.character_persona_name_label)
     val identityLabel = stringResource(R.string.character_persona_identity_label)
     val saveLabel = stringResource(R.string.character_persona_save)
-    ScaffoldPage(title = personaTitle, onBack = onBack, modifier = Modifier.imePadding()) {
+    ScaffoldPage(title = personaTitle, onBack = onBack, modifier = Modifier) {
         item(key = "name") { CharacterTextField(nameLabel, store.personaDraft.name, { store.updatePersona(name = it) }, !store.busy, singleLine = true) }
         item(key = "persona") { CharacterTextField(identityLabel, store.personaDraft.description, { store.updatePersona(description = it) }, !store.busy, minLines = 6) }
         item(key = "hint") { CharacterPageMessage(personaHint) }
@@ -44,7 +43,7 @@ internal fun CharacterMemoryScreen(id: String, store: CharacterLibraryStore, onB
     val contentLabel = stringResource(R.string.character_memory_content_label)
     val reloadLabel = stringResource(R.string.character_memory_reload)
     val saveLabel = stringResource(R.string.character_memory_save)
-    ScaffoldPage(title = memoryTitle, onBack = onBack, modifier = Modifier.imePadding()) {
+    ScaffoldPage(title = memoryTitle, onBack = onBack, modifier = Modifier) {
         item { CharacterPageMessage(memoryHint) }
         item(key = "memory") {
             CharacterTextField(contentLabel, store.memoryDraft, store::updateMemory, !store.busy, minLines = 10)

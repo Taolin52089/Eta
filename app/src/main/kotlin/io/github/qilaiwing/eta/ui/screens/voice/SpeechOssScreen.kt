@@ -1,10 +1,8 @@
 package io.github.qilaiwing.eta.ui.screens.voice
 
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.qilaiwing.eta.R
@@ -24,8 +22,7 @@ internal fun SpeechOssScreen(onBack: () -> Unit) {
     ScaffoldPage(
         title = stringResource(R.string.speech_oss_title),
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-    ) {
+            ) {
         if (!store.loaded) {
             item(key = "loading") { SpeechLoadingState(store.message) }
             return@ScaffoldPage

@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
@@ -21,13 +22,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +103,7 @@ internal fun MessageSourcesPill(
         visible = showSheet,
         title = stringResource(R.string.chat_sources_sheet_title, sources.size),
         onDismissRequest = { showSheet = false },
+        scrollableContent = false,
     ) {
         MessageSourcesSheetContent(
             sources = sources,
@@ -125,9 +125,8 @@ private fun MessageSourcesSheetContent(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maxSheetHeight)
-            .verticalScroll(rememberScrollState())
+            .couiVerticalScroll(rememberScrollState())
             .padding(contentPadding)
-            .navigationBarsPadding()
             .padding(top = 4.dp, bottom = 24.dp),
     ) {
         Column(

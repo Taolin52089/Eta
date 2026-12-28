@@ -1,25 +1,23 @@
 package io.github.qilaiwing.eta.ui.markdown.rich
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,14 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,7 +45,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import io.github.qilaiwing.eta.ui.coui.EtaIcon
 import io.github.qilaiwing.eta.ui.coui.EtaRadioButtonVisual
+import com.itos.coui.textfield.CouiTextFieldDefaults
+import com.itos.coui.textfield.TextField
 import io.github.qilaiwing.eta.ui.coui.EtaSegmentedControl
+import io.github.qilaiwing.eta.ui.coui.EtaSlider
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
@@ -60,8 +57,8 @@ import io.github.qilaiwing.eta.ui.coui.EtaTheme
  *
  * 设计约束：
  * - 100% Compose 原生绘制，零 WebView、零毛玻璃；唯一外壳是 14dp 圆角的扁平卡片；
- * - 五种控件全部自绘（单选圆环 / 复选方块 / 分段胶囊 / Canvas 滑块 / BasicTextField），
- *   不依赖 Material3，避免在精简构建环境里缺包；
+ * - 五种控件全部使用 COUI 组件（Checkbox/RadioButton 绘制 + 行语义、SegmentedControl、
+ *   Slider、TextField），不依赖 Material3；
  * - 提交后走 [InteractiveFormStateStore] 落盘并立刻 [RichMarkdownInteractionHost.onSendPrompt]，
  *   重新进入消息流仍呈现「已提交」紧凑态，点「重新修改」可回到展开编辑态并带回上次答案。
  */
@@ -485,9 +482,29 @@ private fun OptionList(
     onToggle: (String) -> Unit,
 ) {
     val rowShape = RoundedCornerShape(10.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = if (multiSelect) Modifier else Modifier.selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         control.options.forEach { option ->
             val checked = selected.contains(option.value)
+            // COUI Checkbox/RadioButton 是纯绘制件，行拥有 toggleable/selectable 语义。
+            val rowInteraction = remember { MutableInteractionSource() }
+            val rowSelection = if (multiSelect) {
+                Modifier.toggleable(
+                    value = checked,
+                    interactionSource = rowInteraction,
+                    indication = null,
+                    role = Role.Checkbox,
+                ) { onToggle(option.value) }
+            } else {
+                Modifier.selectable(
+                    selected = checked,
+                    interactionSource = rowInteraction,
+                    indication = null,
+                    role = Role.RadioButton,
+                ) { onToggle(option.value) }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -502,7 +519,7 @@ private fun OptionList(
                         },
                         shape = rowShape,
                     )
-                    .clickable { onToggle(option.value) }
+                    .then(rowSelection)
                     .padding(horizontal = 11.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -581,7 +598,7 @@ private fun SegmentedRow(
     )
 }
 
-/** Canvas 自绘水平滑块：按 min/max/step 对齐，实时显示数值与单位。 */
+/** COUI Slider 滑块：按 min/max/step 对齐，实时显示数值与单位。 */
 @Composable
 private fun SliderRow(
     control: UiControlSpec,
@@ -593,67 +610,30 @@ private fun SliderRow(
     val step = control.step.takeIf { it.isFinite() && it > 0f } ?: 1f
     val current = selected.firstOrNull()?.toFloatOrNull()?.takeIf { it.isFinite() }
         ?: control.min
-    val fraction = ((current - control.min) / span).coerceIn(0f, 1f)
-    val density = LocalDensity.current
-    val trackHeight = with(density) { 5.dp.toPx() }
-    val knobRadius = with(density) { 8.dp.toPx() }
-    val activeColor = EtaTheme.colors.primary
-    val trackColor = style.subtleBorderColor
-    val knobColor = style.codeBackground
-
-    fun valueAt(x: Float, width: Float) {
-        if (width <= 0f) return
-        val raw = control.min + (x / width).coerceIn(0f, 1f) * span
-        val snapped = control.min + ((raw - control.min) / step).roundToInt() * step
-        val clamped = snapped.coerceIn(control.min, control.max)
-        onValueChange(formatSliderValue(clamped))
-    }
-
+    // COUI steps 只计端点之间点数；仅当 step 能整除 span 时才用 steps 量化，
+    // 否则 steps=0 并在回调里按 step 吸附，避免档位与 min+k*step 错位。
+    val divisions = (span / step).roundToInt()
+    val useSteps = divisions in 1..1001 && abs(divisions * step - span) < 0.001f
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .height(26.dp)
-                .pointerInput(control.id, control.min, control.max, control.step) {
-                    detectTapGestures { offset ->
-                        valueAt(offset.x, size.width.toFloat())
-                    }
+        EtaSlider(
+            value = current,
+            onValueChange = { next ->
+                val snapped = if (useSteps) {
+                    next
+                } else {
+                    control.min + ((next - control.min) / step).roundToInt() * step
                 }
-                .pointerInput(control.id, control.min, control.max, control.step) {
-                    detectDragGestures { change, _ ->
-                        valueAt(change.position.x, size.width.toFloat())
-                        change.consume()
-                    }
-                },
-        ) {
-            val centerY = size.height / 2f
-            val usable = (size.width - knobRadius * 2f).coerceAtLeast(1f)
-            val startX = knobRadius
-            val knobX = startX + usable * fraction
-            val trackTop = centerY - trackHeight / 2f
-
-            drawRoundRect(
-                color = trackColor,
-                topLeft = Offset(startX, trackTop),
-                size = Size(usable, trackHeight),
-                cornerRadius = CornerRadius(trackHeight / 2f, trackHeight / 2f),
-            )
-            if (fraction > 0f) {
-                drawRoundRect(
-                    color = activeColor,
-                    topLeft = Offset(startX, trackTop),
-                    size = Size(usable * fraction, trackHeight),
-                    cornerRadius = CornerRadius(trackHeight / 2f, trackHeight / 2f),
-                )
-            }
-            drawCircle(color = activeColor, radius = knobRadius, center = Offset(knobX, centerY))
-            drawCircle(color = knobColor, radius = knobRadius * 0.55f, center = Offset(knobX, centerY))
-        }
-
+                onValueChange(formatSliderValue(snapped.coerceIn(control.min, control.max)))
+            },
+            modifier = Modifier.weight(1f),
+            valueRange = control.min..control.max,
+            steps = if (useSteps) divisions - 1 else 0,
+            contentDescription = control.label,
+        )
         EtaText(
             text = sliderLabel(current, control),
             style = EtaTheme.textStyles.footnote2.copy(
@@ -666,7 +646,7 @@ private fun SliderRow(
     }
 }
 
-/** 单行 / 多行输入框，圆角描边，占位符走主题次色。 */
+/** 单行 / 多行输入框：COUI TextField 输入行 + 卡片描边表面，占位符走主题次色。 */
 @Composable
 private fun TextInputRow(
     control: UiControlSpec,
@@ -678,44 +658,37 @@ private fun TextInputRow(
     val fieldShape = RoundedCornerShape(10.dp)
     val placeholder = control.placeholder?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.rich_ui_input_placeholder)
-    val textStyle = EtaTheme.textStyles.body2.copy(
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
-        color = style.textColor,
-    )
-
-    BasicTextField(
+    TextField(
         value = text,
         onValueChange = onValueChange,
-        textStyle = textStyle,
-        cursorBrush = SolidColor(EtaTheme.colors.primary),
-        singleLine = !control.multiline,
+        placeholder = placeholder,
+        minLines = if (control.multiline) 3 else 1,
+        maxLines = if (control.multiline) 6 else 1,
+        colors = CouiTextFieldDefaults.colors().copy(
+            text = style.textColor,
+            placeholder = style.secondaryColor,
+            cursor = EtaTheme.colors.primary,
+        ),
+        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 9.dp),
+        textStyle = TextStyle(fontSize = 13.sp, lineHeight = 19.sp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 40.dp)
             .clip(fieldShape)
             .background(style.quoteBackground, fieldShape)
-            .border(0.5.dp, style.subtleBorderColor, fieldShape)
-            .padding(horizontal = 11.dp, vertical = 9.dp),
-        decorationBox = { inner ->
-            if (text.isEmpty()) {
-                EtaText(
-                    text = placeholder,
-                    style = textStyle.copy(color = style.secondaryColor),
-                    maxLines = if (control.multiline) 3 else 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            inner()
-        },
+            .border(0.5.dp, style.subtleBorderColor, fieldShape),
     )
 }
 
 private fun seedAnswers(spec: InteractiveUiSpec, into: MutableMap<String, List<String>>) {
     spec.controls.forEach { control ->
         val seeded = when (control.kind) {
-            UiControlKind.Radio, UiControlKind.Segmented -> {
+            UiControlKind.Radio -> {
                 control.defaultValue?.takeIf { it.isNotBlank() }?.let { listOf(it) }.orEmpty()
+            }
+            UiControlKind.Segmented -> {
+                // 分段控件视觉上恒有选中项，无默认值时种第一项，避免 UI 高亮与答案不一致。
+                control.defaultValue?.takeIf { it.isNotBlank() }?.let { listOf(it) }
+                    ?: control.options.firstOrNull()?.value?.let { listOf(it) }.orEmpty()
             }
             UiControlKind.Checkbox -> control.defaultValues.filter { it.isNotBlank() }
             UiControlKind.Slider -> {

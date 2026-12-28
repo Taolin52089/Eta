@@ -77,6 +77,7 @@ import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.ui.components.PreferenceGroupItem
 import io.github.qilaiwing.eta.ui.components.SettingsSearchField
 import io.github.qilaiwing.eta.ui.components.StatusError
@@ -238,7 +239,7 @@ internal fun ProviderModelsTab(
                 top = contentTopPadding,
                 end = contentSidePadding,
             ),
-            overscrollEffect = null,
+            overscrollEffect = rememberCouiOverscrollEffect(),
         ) {
             item(key = "actions", contentType = "section") {
                 AnimatedVisibility(

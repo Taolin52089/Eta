@@ -2,7 +2,6 @@ package io.github.qilaiwing.eta.ui.screens.voice
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,8 +54,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
     ScaffoldPage(
         title = stringResource(R.string.speech_recognition_title),
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-    ) {
+            ) {
         if (!store.loaded) {
             item(key = "loading") { SpeechLoadingState(store.message) }
             return@ScaffoldPage

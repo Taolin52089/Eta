@@ -70,7 +70,6 @@ import io.github.qilaiwing.eta.ui.screens.settings.AppearanceSettingsScreen
 import io.github.qilaiwing.eta.ui.IncomingShareRequest
 import io.github.qilaiwing.eta.ui.screens.settings.SettingsScreen
 import io.github.qilaiwing.eta.ui.components.ChatImagePreviewHost
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.LocalChatImagePreviewer
 import io.github.qilaiwing.eta.ui.components.pane.rememberConversationPaneState
 import io.github.qilaiwing.eta.ui.layout.DockedConversationPaneMinWidth

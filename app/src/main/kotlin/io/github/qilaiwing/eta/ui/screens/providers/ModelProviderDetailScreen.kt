@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -59,6 +58,7 @@ import com.itos.coui.text.Text
 import com.itos.coui.textfield.TextField
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.ui.components.PageBottomSpacer
 import io.github.qilaiwing.eta.ui.components.PageScaffold
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
@@ -383,14 +383,13 @@ private fun ProviderConfigTab(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .imePadding()
             .then(if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier),
         contentPadding = PaddingValues(
             start = contentSidePadding,
             top = contentTopPadding,
             end = contentSidePadding,
         ),
-        overscrollEffect = null,
+        overscrollEffect = rememberCouiOverscrollEffect(),
     ) {
         item(key = "connection") {
             ProviderSection(title = stringResource(R.string.ui_connection_configuration_7d057b)) {

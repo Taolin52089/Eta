@@ -1,6 +1,7 @@
 package io.github.qilaiwing.eta.ui.coui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,25 +10,27 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.input.CouiHapticFeedback
+import com.itos.coui.input.performCouiHapticFeedback
 import com.itos.coui.layout.CouiPageColors
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
@@ -50,10 +53,8 @@ import com.itos.coui.theme.CouiTheme
 fun rememberEtaPageColors(): CouiPageColors = CouiPageDefaults.themeColors(CouiTheme.isDark)
 
 /**
- * 设置页分组：沿用 COUI `Group` 的圆角卡片、间距与配色规范。
- *
- * COUI `Group` 的标题/页脚直接使用内部固定 `softWrap = false` 的 `Text`，长分组标题与说明会在卡片边缘
- * 截断或溢出；无标题/页脚时直接走原生 `Group`，带标题或页脚时复用同一度量并交给 [EtaCouiText] 换行。
+ * 设置页分组：直接使用 COUI 原生 `Group`（标题/页脚/卡片/间距全部由 COUI 绘制）。
+ * 长标题按 COUI 行为完整换行显示，不再自绘截断。
  */
 @Composable
 fun EtaSettingsGroup(
@@ -63,61 +64,14 @@ fun EtaSettingsGroup(
     headerActions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = rememberEtaPageColors()
-    if (title.isNullOrEmpty() && footer.isNullOrEmpty()) {
-        Group(
-            modifier = modifier,
-            colors = colors,
-            content = content,
-        )
-        return
-    }
-    val topSpacing = if (title.isNullOrEmpty()) {
-        CouiPageDefaults.groupSpacing
-    } else {
-        CouiPageDefaults.categoryTopSpacing
-    }
-    Column(modifier.fillMaxWidth().padding(top = topSpacing)) {
-        if (!title.isNullOrEmpty()) {
-            Row(
-                modifier = Modifier
-                    .padding(horizontal = 32.dp, vertical = 8.dp)
-                    .heightIn(min = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EtaCouiText(
-                    text = title,
-                    kind = CouiTextKind.GroupTitle,
-                    color = colors.summary,
-                    maxLines = 2,
-                    softWrap = true,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    textAlign = TextAlign.Start,
-                )
-                headerActions()
-            }
-        }
-        Column(
-            modifier = Modifier
-                .padding(horizontal = CouiPageDefaults.horizontalMargin)
-                .fillMaxWidth()
-                .clip(CouiPageDefaults.shape)
-                .background(colors.card),
-            content = content,
-        )
-        if (!footer.isNullOrEmpty()) {
-            EtaCouiText(
-                text = footer,
-                kind = CouiTextKind.GroupFooter,
-                color = colors.summary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 8.dp),
-                textAlign = TextAlign.Start,
-            )
-        }
-    }
+    Group(
+        modifier = modifier,
+        title = title,
+        footer = footer,
+        headerActions = headerActions,
+        colors = rememberEtaPageColors(),
+        content = content,
+    )
 }
 
 /**
@@ -138,34 +92,34 @@ fun EtaTextFieldSurface(
     )
 }
 
-/** 组内分隔线：包装 COUI `Divider`。 */
+/** 组内分隔线：包装 COUI `Divider`，透传缩进与颜色。 */
 @Composable
-fun EtaDivider(modifier: Modifier = Modifier) {
-    Divider(modifier = modifier)
+fun EtaDivider(
+    modifier: Modifier = Modifier,
+    startIndent: androidx.compose.ui.unit.Dp = CouiPageDefaults.rowPadding,
+    endIndent: androidx.compose.ui.unit.Dp = CouiPageDefaults.rowPadding,
+    color: Color = CouiTheme.colorScheme.outlineVariant,
+) {
+    Divider(modifier = modifier, startIndent = startIndent, endIndent = endIndent, color = color)
 }
 
-/** 分组说明文字：复用 COUI `GroupFooter` 排版与间距，但按可用宽度自动换行，避免长说明溢出。 */
+/** 分组说明文字：直接使用 COUI 原生 `Footer`。 */
 @Composable
 fun EtaFooter(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    EtaCouiText(
+    Footer(
+        modifier = modifier,
         text = text,
-        kind = CouiTextKind.GroupFooter,
         color = EtaTheme.colors.onSurfaceVariantSummary,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 8.dp),
-        textAlign = TextAlign.Start,
     )
 }
 
 /**
- * 基于 COUI 文字排版 Token 的可换行文本。
- *
- * COUI `Text` 内部固定 `softWrap = false`，多行标题/摘要不会按可用宽度换行，超宽时会越过自身布局边界
- * 与相邻内容重叠。这里复用同一 [rememberCouiTextStyle] 样式并交给 `BasicText` 按 [maxLines] 换行与省略。
+ * 基于 COUI 文字排版 Token 的文本：默认直接使用 COUI 原生 `Text`（其内部 BasicText 默认换行）。
+ * 仅当调用方要求 `softWrap = false`（COUI `Text` 无此参数，如行尾单行值）时才用同一
+ * [rememberCouiTextStyle] 样式走 `BasicText`。
  */
 @Composable
 internal fun EtaCouiText(
@@ -178,6 +132,18 @@ internal fun EtaCouiText(
     overflow: TextOverflow = TextOverflow.Ellipsis,
     textAlign: TextAlign? = null,
 ) {
+    if (softWrap) {
+        Text(
+            modifier = modifier,
+            text = text,
+            kind = kind,
+            color = color,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = overflow,
+        )
+        return
+    }
     val baseStyle = rememberCouiTextStyle(kind)
     BasicText(
         text = text,
@@ -187,7 +153,7 @@ internal fun EtaCouiText(
             textAlign = textAlign ?: baseStyle.textAlign,
         ),
         maxLines = maxLines,
-        softWrap = softWrap,
+        softWrap = false,
         overflow = overflow,
     )
 }
@@ -368,7 +334,7 @@ fun EtaNavItem(
     )
 }
 
-/** 开关行：COUI `Item` + `EtaSwitch`（COUI `Switch`），整行可点击切换。 */
+/** 开关行：按 COUI 规范由整行 `Item` 拥有点击与 `Role.Switch` 语义，尾部滑块只保留拖动并共用同一 interactionSource。 */
 @Composable
 fun EtaSwitchItem(
     title: String,
@@ -380,10 +346,20 @@ fun EtaSwitchItem(
     icon: ImageVector? = null,
     extraTrailing: (@Composable () -> Unit)? = null,
     summaryMaxLines: Int = 2,
+    loading: Boolean = false,
+    loadingDescription: String? = null,
 ) {
     val dark = CouiTheme.isDark
+    val view = LocalView.current
+    val source = remember { MutableInteractionSource() }
+    val interactive = enabled && !loading
     Item(
-        modifier = modifier,
+        modifier = modifier
+            .couiButtonFeedback(dark, source, interactive, list = true)
+            .toggleable(checked, source, null, interactive, Role.Switch) { target ->
+                view.performCouiHapticFeedback(CouiHapticFeedback.Switch)
+                onCheckedChange(target)
+            },
         icon = icon?.let { leading -> { EtaItemLeadingIcon(leading, enabled) } },
         title = { EtaItemTitle(text = title, enabled = enabled) },
         summary = summary?.takeIf { it.isNotBlank() }?.let { text ->
@@ -393,31 +369,16 @@ fun EtaSwitchItem(
             extraTrailing?.invoke()
             EtaSwitch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null,
+                onDragCheckedChange = onCheckedChange,
+                interactionSource = source,
                 enabled = enabled,
+                loading = loading,
+                loadingDescription = loadingDescription,
                 dark = dark,
             )
         },
-        onClick = { if (enabled) onCheckedChange(!checked) },
         enabled = enabled,
         dark = dark,
-    )
-}
-
-/** 行尾状态文本：COUI `Text(ItemValue)`，供旧 `endActions` 状态文案迁移。 */
-@Composable
-fun EtaStatusText(
-    text: String,
-    color: Color = Color.Unspecified,
-    modifier: Modifier = Modifier,
-) {
-    val colors = EtaTheme.colors
-    Text(
-        modifier = modifier,
-        text = text,
-        kind = CouiTextKind.ItemValue,
-        color = color.takeOrElse { colors.onSurfaceVariantSummary },
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
 }

@@ -21,7 +21,7 @@ import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.terminal.LinuxDistribution
 import io.github.qilaiwing.eta.agent.terminal.LinuxExecutionBackend
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
-import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaText
 import io.github.qilaiwing.eta.ui.coui.EtaTextButton
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
@@ -99,7 +99,7 @@ internal fun LinuxEnvironmentConfiguration(
     val distributions = LinuxDistribution.entries
     val backends = listOf(LinuxExecutionBackend.PROOT, LinuxExecutionBackend.CHROOT)
     EtaSettingsGroup(modifier = Modifier.padding(bottom = 12.dp)) {
-        EtaSpinnerPreference(
+        EtaDropdownPreference(
             title = stringResource(R.string.linux_distribution_title),
             items = distributions.map {
                 EtaDropdownItem(
@@ -117,7 +117,7 @@ internal fun LinuxEnvironmentConfiguration(
             onSelectedIndexChange = { onDistributionSelected(distributions[it]) },
         )
         if (rootGranted || backend == LinuxExecutionBackend.CHROOT) {
-            EtaSpinnerPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.capability_linux_backend),
                 items = backends.map {
                     EtaDropdownItem(

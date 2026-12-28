@@ -75,14 +75,11 @@ class EtaControlsTest {
     }
 
     @Test
-    fun etaCheckboxAndRadioButton_toggleAndRespectDisabledState() {
+    fun etaCheckbox_toggleAndRespectDisabledState() {
         ComposeTestHarness().use { h ->
             var checked by mutableStateOf(false)
             var checkboxEnabled by mutableStateOf(true)
             var checkboxChanges = 0
-            var selected by mutableStateOf(false)
-            var radioEnabled by mutableStateOf(true)
-            var radioClicks = 0
             h.setContent {
                 AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
                     Column {
@@ -93,15 +90,6 @@ class EtaControlsTest {
                             onCheckedChange = {
                                 checkboxChanges++
                                 checked = it
-                            },
-                        )
-                        EtaRadioButton(
-                            selected = selected,
-                            enabled = radioEnabled,
-                            contentDescription = "RB_ITEM",
-                            onClick = {
-                                radioClicks++
-                                selected = true
                             },
                         )
                     }
@@ -128,20 +116,6 @@ class EtaControlsTest {
             h.pump()
             assertEquals(1, checkboxChanges)
 
-            val radioNode = nodeByDescription("RB_ITEM")
-            assertEquals(Role.RadioButton, radioNode.config.getOrNull(SemanticsProperties.Role))
-            assertTrue(h.onClick(radioNode))
-            h.pump()
-            assertTrue(selected)
-            assertEquals(1, radioClicks)
-
-            radioEnabled = false
-            h.pump()
-            val disabledRadio = nodeByDescription("RB_ITEM")
-            assertTrue(disabledRadio.config.contains(SemanticsProperties.Disabled))
-            assertFalse(h.onClick(disabledRadio))
-            h.pump()
-            assertEquals(1, radioClicks)
         }
     }
 
@@ -227,55 +201,6 @@ class EtaControlsTest {
             assertEquals(0f, info.range.start, 0.001f)
             assertEquals(1f, info.range.endInclusive, 0.001f)
             assertEquals(0, changes)
-        }
-    }
-
-    @Test
-    fun etaProgressBar_seeksRespectsDisabledAndNormalizesFraction() {
-        assertEquals(0f, etaProgressFraction(Float.NaN), 0f)
-        assertEquals(0f, etaProgressFraction(Float.POSITIVE_INFINITY), 0f)
-        assertEquals(0f, etaProgressFraction(-0.5f), 0f)
-        assertEquals(1f, etaProgressFraction(1.5f), 0f)
-        assertEquals(0.4f, etaProgressFraction(0.4f), 0f)
-
-        ComposeTestHarness().use { h ->
-            var progress by mutableStateOf(0.4f)
-            var enabled by mutableStateOf(true)
-            var seeked = -1f
-            h.setContent {
-                AgentAppTheme(appearance = AppearanceSettings(), provideGlassHost = true) {
-                    Column {
-                        EtaProgressBar(
-                            progress = progress,
-                            enabled = enabled,
-                            contentDescription = "PB_ITEM",
-                            onSeek = { next ->
-                                seeked = next
-                                progress = next
-                            },
-                        )
-                    }
-                }
-            }
-            h.pump()
-            fun progressNode() = h.allNodes.firstOrNull { node ->
-                node.config.contains(SemanticsActions.SetProgress) &&
-                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("PB_ITEM")
-            } ?: error("未找到 ProgressBar 语义节点")
-
-            val node = progressNode()
-            assertTrue(node.config[SemanticsActions.SetProgress].action!!.invoke(0.8f))
-            h.pump()
-            assertEquals(0.8f, seeked, 0.001f)
-            assertEquals(0.8f, progress, 0.001f)
-
-            enabled = false
-            h.pump()
-            val disabledNode = progressNode()
-            assertTrue(disabledNode.config.contains(SemanticsProperties.Disabled))
-            assertFalse(disabledNode.config[SemanticsActions.SetProgress].action!!.invoke(0.1f))
-            h.pump()
-            assertEquals(0.8f, seeked, 0.001f)
         }
     }
 

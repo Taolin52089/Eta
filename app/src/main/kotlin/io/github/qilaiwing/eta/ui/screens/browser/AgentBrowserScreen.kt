@@ -11,13 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import com.itos.coui.layout.rememberCouiImeInsets
 import io.github.qilaiwing.eta.agent.browser.BrowserViewportMode
 import io.github.qilaiwing.eta.ui.components.browser.BrowserPendingDialogBanner
 import io.github.qilaiwing.eta.ui.components.browser.BrowserStageActionPill
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -131,7 +132,7 @@ internal fun AgentBrowserScreen(
             .fillMaxSize()
             .background(EtaTheme.colors.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .imePadding()
+            .windowInsetsPadding(rememberCouiImeInsets())
             .navigationBarsPadding(),
     ) {
         BrowserAddressBar(

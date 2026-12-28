@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +31,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.itos.coui.menu.CouiMenuDefaults
 import com.itos.coui.theme.CouiTheme
+import com.itos.coui.layout.rememberCouiImeInsets
 import kotlin.math.roundToInt
 
 /**
@@ -144,11 +143,12 @@ private fun EtaTooltipSurface(
     }
     if (state.isVisible) {
         val density = LocalDensity.current
-        val imeBottomPx = WindowInsets.ime.getBottom(density)
+        val imeBottomPx = rememberCouiImeInsets().getBottom(density)
         val marginPx = with(density) { 8.dp.roundToPx() }
         val gapPx = with(density) { 8.dp.roundToPx() }
         val provider = remember(imeBottomPx, marginPx, gapPx, position, anchorBounds) {
             EtaAnchoredPopupPositionProvider(
+                capturedAnchor = anchorBounds,
                 imeBottomPx = imeBottomPx,
                 marginPx = marginPx,
                 gapPx = gapPx,

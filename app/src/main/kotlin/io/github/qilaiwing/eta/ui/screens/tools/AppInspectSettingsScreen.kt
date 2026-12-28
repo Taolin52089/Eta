@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,6 +77,7 @@ import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.text.CouiTextKind
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.device.BoundedRootCommandExecutor
 import io.github.qilaiwing.eta.agent.device.RootAccess
@@ -214,7 +213,6 @@ internal fun AppInspectSettingsScreen(
     ScaffoldPage(
         title = stringResource(R.string.app_inspect_settings_title),
         onBack = onBack,
-        modifier = Modifier.imePadding(),
         overlay = {
             val entries = AppInspectAppPickerModel.normalizeEntries(
                 entries = installedApps?.map { it.entry }.orEmpty(),
@@ -702,9 +700,7 @@ private fun AppInspectAppPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(sheetHeight)
-                .imePadding()
-                .navigationBarsPadding(),
+                .height(sheetHeight),
         ) {
             EtaCouiText(
                 text = description,
@@ -866,6 +862,7 @@ private fun AppInspectAppPickerSheet(
                         )
                     }
                     else -> LazyColumn(
+                        overscrollEffect = rememberCouiOverscrollEffect(),
                         contentPadding = PaddingValues(vertical = 4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {

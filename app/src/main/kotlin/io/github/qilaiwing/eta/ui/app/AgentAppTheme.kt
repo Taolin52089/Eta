@@ -70,6 +70,7 @@ fun AgentAppTheme(
         darkTheme = isDark,
         colorScheme = palette.couiColors,
         typography = couiTypography,
+        materialTint = palette.materialTint,
     ) {
         CompositionLocalProvider(
             LocalEtaColors provides palette.colors,
@@ -152,8 +153,8 @@ internal fun resolveHomeChatColors(
         }
         return baseColors.copy(surfaceVariant = lightPane)
     }
-    val pureBlack = appearance.monetEnabled && appearance.pureBlackEnabled
-    val isClassicDark = !appearance.monetEnabled && baseColors.surface.luminance() <= 0.004f
+    val pureBlack = appearance.pureBlackEnabled
+    val isClassicDark = !appearance.monetEnabled && !pureBlack && baseColors.surface.luminance() <= 0.004f
     val canvas = when {
         pureBlack -> Color.Black
         isClassicDark -> DefaultDarkHomeCanvasColor

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.project.ProjectInstructionLoader
 import io.github.qilaiwing.eta.agent.project.ProjectWorkingDirResolver
@@ -100,7 +100,7 @@ internal fun ProjectEmptyChatState(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .couiVerticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
                 .padding(
                     horizontal = 28.dp,

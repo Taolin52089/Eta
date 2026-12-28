@@ -1,4 +1,5 @@
 package io.github.qilaiwing.eta.ui.components.chat
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -174,7 +174,7 @@ internal fun AgentChatQueueStrip(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = QueueExpandedMaxHeight)
-                    .verticalScroll(rememberScrollState())
+                    .couiVerticalScroll(rememberScrollState())
                     .padding(bottom = 4.dp),
             ) {
                 queuedMessages.forEachIndexed { index, item ->

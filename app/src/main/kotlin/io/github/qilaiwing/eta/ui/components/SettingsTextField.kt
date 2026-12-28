@@ -38,7 +38,7 @@ internal fun SettingsTextField(
             inputTransformation = inputTransformation,
             label = label,
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
             visible = visible,
             trailingIcon = {
                 SecretVisibilityToggleButton(

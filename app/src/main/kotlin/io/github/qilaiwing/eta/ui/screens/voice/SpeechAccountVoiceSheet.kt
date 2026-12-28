@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +26,7 @@ import com.itos.coui.layout.Item
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text
 import com.itos.coui.theme.CouiTheme
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.provider.AccountVoice
 import io.github.qilaiwing.eta.data.provider.AccountVoiceCategory
@@ -97,7 +97,6 @@ private fun SpeechAccountVoiceSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
             .padding(bottom = 16.dp),
     ) {
         when {
@@ -200,6 +199,7 @@ private fun SpeechAccountVoiceSheetContent(
                     }
                 } else {
                     LazyColumn(
+                        overscrollEffect = rememberCouiOverscrollEffect(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 420.dp),

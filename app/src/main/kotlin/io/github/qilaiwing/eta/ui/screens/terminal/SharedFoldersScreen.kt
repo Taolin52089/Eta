@@ -3,6 +3,9 @@ package io.github.qilaiwing.eta.ui.screens.terminal
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.itos.coui.textfield.TextField
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
+import com.itos.coui.button.CouiButtonStyle
+import io.github.qilaiwing.eta.ui.coui.EtaButton
 import io.github.qilaiwing.eta.ui.coui.EtaBottomSheet
 import io.github.qilaiwing.eta.ui.coui.EtaConfirmDialog
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
@@ -59,7 +62,6 @@ import io.github.qilaiwing.eta.agent.terminal.TerminalEnvironment
 import io.github.qilaiwing.eta.agent.terminal.TerminalRuntime
 import io.github.qilaiwing.eta.agent.terminal.runOneShotShell
 import io.github.qilaiwing.eta.agent.terminal.shellQuote
-import io.github.qilaiwing.eta.ui.components.DialogActions
 import io.github.qilaiwing.eta.ui.components.EtaMonospace
 import io.github.qilaiwing.eta.ui.components.ScaffoldPage
 import io.github.qilaiwing.eta.ui.components.rememberDraftTextFieldState
@@ -473,6 +475,7 @@ private fun SharedFolderPickerBody(
             )
         }
         LazyColumn(
+            overscrollEffect = rememberCouiOverscrollEffect(),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 240.dp)
@@ -536,12 +539,22 @@ private fun SharedFolderPickerBody(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        DialogActions(
-            confirmText = stringResource(R.string.shared_folders_add),
-            onCancel = onDismiss,
-            onConfirm = onValidateAndConfirm,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            EtaButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+            )
+            EtaButton(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.shared_folders_add),
+                onClick = onValidateAndConfirm,
+                style = CouiButtonStyle.Primary,
+            )
+        }
     }
 }
 

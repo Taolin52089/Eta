@@ -1,7 +1,6 @@
 package io.github.qilaiwing.eta.ui.screens.voice
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.runtime.Composable
@@ -44,8 +43,7 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
     ScaffoldPage(
         title = stringResource(R.string.speech_synthesis_title),
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-        overlay = { SpeechAccountVoiceSheet(store) },
+                overlay = { SpeechAccountVoiceSheet(store) },
     ) {
         if (!store.loaded) {
             item(key = "loading") { SpeechLoadingState(store.message) }

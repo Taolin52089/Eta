@@ -46,7 +46,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -107,6 +106,7 @@ import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.layout.rememberCouiImeInsets
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.markdown.StreamingMarkdownStateCache
 import io.github.qilaiwing.eta.ui.markdown.rich.DocumentRevisionStore
 import io.github.qilaiwing.eta.ui.markdown.rich.InteractiveFormStateStore
@@ -1161,7 +1161,6 @@ internal fun AgentConversationMessages(
                     minWidth = 40.dp,
                     minHeight = 40.dp,
                     backgroundColor = EtaTheme.colors.surfaceContainerHigh,
-                    cornerRadius = 20.dp,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = bottomInset + 8.dp)
@@ -1729,7 +1728,7 @@ private fun EmptyChatState(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .couiVerticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
         ) {
             EmptyChatLayout(

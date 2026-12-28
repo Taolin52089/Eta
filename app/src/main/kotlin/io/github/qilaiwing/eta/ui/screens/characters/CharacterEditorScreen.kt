@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
@@ -78,8 +77,7 @@ internal fun CharacterEditorScreen(
     ScaffoldPage(
         title = pageTitle,
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-        actions = {
+                actions = {
             TopBarActionButton(
                 icon = EtaIcons.Ok,
                 contentDescription = saveActionDesc,

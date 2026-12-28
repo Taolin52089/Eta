@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.data.model.Model
 import io.github.qilaiwing.eta.data.repository.catalog.RemoteModelCatalog
@@ -101,7 +101,6 @@ private fun RemoteModelImportContent(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = sheetHeight)
-            .navigationBarsPadding(),
     ) {
         Row(
             modifier = Modifier
@@ -136,6 +135,7 @@ private fun RemoteModelImportContent(
             onChange = { query = it },
         )
         LazyColumn(
+            overscrollEffect = rememberCouiOverscrollEffect(),
             contentPadding = PaddingValues(vertical = 4.dp),
             modifier = Modifier
                 .weight(1f, fill = false)

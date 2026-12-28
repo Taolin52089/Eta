@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -23,6 +25,7 @@ import com.itos.coui.layout.Scaffold
 import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.CouiTopAppBarScrollBehavior
+import com.itos.coui.layout.rememberCouiImeInsets
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 import io.github.qilaiwing.eta.ui.layout.WidePageContent
 import io.github.qilaiwing.eta.ui.layout.horizontalCutoutPadding
@@ -30,7 +33,8 @@ import io.github.qilaiwing.eta.ui.layout.rememberIsWideScreen
 
 /**
  * 二级列表页的统一 COUI 页面骨架：手机折叠大标题、宽屏固定小标题、COUI 顶栏渐进模糊、
- * 横屏安全区、宽屏内容居中与 COUI 边界回弹均由此处统一提供。
+ * 横屏安全区、宽屏内容居中、COUI 边界回弹与 IME 避让（rememberCouiImeInsets）均由此处统一提供，
+ * 调用方不要再叠加 imePadding。
  */
 @Composable
 fun ScaffoldPage(
@@ -51,8 +55,12 @@ fun ScaffoldPage(
     val scrollBehavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(scrollState = listState)
     val overscrollEffect = rememberCouiOverscrollEffect()
 
+    val imeInsets = rememberCouiImeInsets()
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(surfaceColor)
+            .windowInsetsPadding(imeInsets),
         containerColor = surfaceColor,
         windowInsets = couiHorizontalScaffoldInsets(),
         topBar = {
@@ -108,7 +116,6 @@ fun PageScaffold(
     topBarBottomContent: (@Composable () -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
     scrollBehavior: CouiTopAppBarScrollBehavior? = null,
-    isContentScrolled: Boolean? = null,
     content: @Composable (
         paddingValues: PaddingValues,
         scrollBehavior: CouiTopAppBarScrollBehavior,
@@ -121,8 +128,12 @@ fun PageScaffold(
     val fallbackBehavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { true })
     val activeBehavior = scrollBehavior ?: fallbackBehavior
 
+    val imeInsets = rememberCouiImeInsets()
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .background(surfaceColor)
+            .windowInsetsPadding(imeInsets),
         containerColor = surfaceColor,
         windowInsets = couiHorizontalScaffoldInsets(),
         topBar = {

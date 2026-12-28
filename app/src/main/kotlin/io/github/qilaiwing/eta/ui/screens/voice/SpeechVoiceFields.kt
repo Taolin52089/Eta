@@ -15,7 +15,7 @@ import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
 import io.github.qilaiwing.eta.data.provider.SpeechVoiceCatalog
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
-import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
 
 @Composable
@@ -48,7 +48,7 @@ internal fun SpeechVoiceSection(store: SpeechSettingsStore) {
     Column {
         SpeechGroupCard(title = stringResource(R.string.speech_group_voice)) {
             if (presets.isNotEmpty()) {
-                EtaSpinnerPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.speech_voice),
                     items = presets.map { preset ->
                         EtaDropdownItem(

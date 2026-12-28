@@ -290,7 +290,6 @@ internal fun TerminalScrollToBottomButton(
         EtaIconButton(
             onClick = onClick,
             backgroundColor = EtaTheme.colors.surfaceContainerHigh,
-            cornerRadius = 20.dp,
             minWidth = 40.dp,
             minHeight = 40.dp,
             modifier = modifier

@@ -256,17 +256,17 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                                 }
                             },
                         )
-                        EtaDivider()
-                        EtaSwitchItem(
-                            title = stringResource(R.string.appearance_pure_black),
-                            summary = stringResource(R.string.appearance_pure_black_summary),
-                            checked = appearance.pureBlackEnabled,
-                            onCheckedChange = { enabled ->
-                                update { current -> current.copy(pureBlackEnabled = enabled) }
-                            },
-                        )
                     }
                 }
+                EtaDivider()
+                EtaSwitchItem(
+                    title = stringResource(R.string.appearance_pure_black),
+                    summary = stringResource(R.string.appearance_pure_black_summary),
+                    checked = appearance.pureBlackEnabled,
+                    onCheckedChange = { enabled ->
+                        update { current -> current.copy(pureBlackEnabled = enabled) }
+                    },
+                )
             }
         }
 

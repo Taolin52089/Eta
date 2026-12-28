@@ -77,7 +77,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowLooper
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
-import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -137,7 +137,7 @@ class GlassComponentsTest {
                     provideGlassHost = true,
                 ) {
                     Column {
-                        EtaSpinnerPreference(
+                        EtaDropdownPreference(
                             title = "运行方式",
                             items = listOf(
                                 EtaDropdownItem(text = "PRoot", summary = "无需 Root", enabled = true),
@@ -192,7 +192,7 @@ class GlassComponentsTest {
             mount(activity, scope, recomposer) {
                 AgentAppTheme(appearance = AppearanceSettings()) {
                     Box {
-                        EtaSpinnerPreference(
+                        EtaDropdownPreference(
                             title = "音色",
                             items = listOf(
                                 EtaDropdownItem(text = "Cherry", summary = "清澈女声"),

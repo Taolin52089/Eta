@@ -75,7 +75,7 @@ class BatchBMigrationGuardTest {
             "EtaConfirmDialog",
             "EtaBottomSheet",
             "EtaDropdownPreference",
-            "EtaSpinnerPreference",
+            "EtaDropdownPreference",
             "EtaAnchoredMenu",
             "EtaSwitchItem",
             "EtaCheckbox",

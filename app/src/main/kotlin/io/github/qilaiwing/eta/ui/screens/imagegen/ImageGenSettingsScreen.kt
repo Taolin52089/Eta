@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -237,8 +236,7 @@ internal fun ImageGenSettingsScreen(
     ScaffoldPage(
         title = stringResource(R.string.image_gen_settings_title),
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-    ) {
+            ) {
         if (store.loading) {
             item(key = "loading") {
                 Box(

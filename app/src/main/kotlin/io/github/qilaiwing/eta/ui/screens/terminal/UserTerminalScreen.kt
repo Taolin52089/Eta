@@ -2,6 +2,7 @@ package io.github.qilaiwing.eta.ui.screens.terminal
 
 import androidx.compose.ui.unit.IntRect
 import com.itos.coui.textfield.TextField
+import com.itos.coui.layout.rememberCouiImeInsets
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaMenu
 import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
@@ -28,7 +29,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -141,7 +142,7 @@ internal fun UserTerminalScreen(
             .fillMaxSize()
             .background(EtaTheme.colors.surface)
             .horizontalCutoutPadding()
-            .imePadding()
+            .windowInsetsPadding(rememberCouiImeInsets())
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
     ) {
         TerminalToolbar(
@@ -511,7 +512,6 @@ private fun InputPanel(
                         canSend -> colors.primary
                         else -> Color.Transparent
                     },
-                    cornerRadius = 18.dp,
                     modifier = Modifier.padding(end = 8.dp),
                 ) {
                     EtaIcon(

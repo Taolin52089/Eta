@@ -137,7 +137,7 @@ class EtaPaletteEngineTest {
     }
 
     @Test
-    fun pureBlackOverridesDarkBackgroundAndSurfaceOnlyWhenMonetAndDark() {
+    fun pureBlackOverridesDarkBackgroundAndSurfaceInDarkModeRegardlessOfMonet() {
         val base = AppearanceSettings(
             monetEnabled = true,
             paletteStyle = AppearancePaletteStyle.TONAL_SPOT,
@@ -168,8 +168,13 @@ class EtaPaletteEngineTest {
             ),
             isDark = true,
         )
-        assertEquals(EtaPaletteEngine.EtaBaselineDark, classicDark.colors)
-        assertEquals(Color(0xFF242424), classicDark.colors.background)
+        // 纯黑与 Monet 解耦：经典深色下同样压黑 background/surface，卡片容器色保留层次。
+        assertEquals(Color.Black, classicDark.colors.background)
+        assertEquals(Color.Black, classicDark.colors.surface)
+        assertEquals(
+            EtaPaletteEngine.EtaBaselineDark.surfaceContainer,
+            classicDark.colors.surfaceContainer,
+        )
     }
 
     @Test

@@ -300,7 +300,6 @@ private fun androidx.compose.foundation.layout.RowScope.PaneSelectionTopBarConte
         minWidth = 44.dp,
         minHeight = 44.dp,
         backgroundColor = fallbackBg,
-        cornerRadius = 22.dp,
     ) {
         EtaIcon(
             imageVector = EtaIcons.Close1,
@@ -608,7 +607,6 @@ internal fun ConversationPaneBottomDock(
                                                 minWidth = ConversationPanelMetrics.DockButtonSize,
                                                 minHeight = ConversationPanelMetrics.DockButtonSize,
                                                 backgroundColor = fallbackBg,
-                                                cornerRadius = ConversationPanelMetrics.DockButtonSize / 2,
                                             ) {
                                                 EtaIcon(
                                                     imageVector = EtaIcons.Close1,
@@ -890,7 +888,6 @@ private fun PaneDockCircleButton(
             minWidth = ConversationPanelMetrics.DockButtonSize,
             minHeight = ConversationPanelMetrics.DockButtonSize,
             backgroundColor = colors.surfaceContainerHigh,
-            cornerRadius = ConversationPanelMetrics.DockButtonSize / 2,
             modifier = Modifier.fillMaxSize(),
         ) {
             EtaIcon(

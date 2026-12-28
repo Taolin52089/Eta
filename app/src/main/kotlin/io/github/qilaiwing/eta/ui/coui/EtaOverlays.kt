@@ -82,14 +82,6 @@ fun rememberEtaDialogMaterial(
     etaDialogMaterialFor(dark = dark, backdrop = backdrop)
 }
 
-@Composable
-fun rememberEtaSheetMaterial(
-    backdrop: CouiBackdrop? = rememberCouiWindowBackdrop(),
-    dark: Boolean = CouiTheme.isDark,
-): CouiDialogMaterial? = remember(dark, backdrop) {
-    etaDialogMaterialFor(dark = dark, backdrop = backdrop)
-}
-
 /**
  * Eta 弹窗：直接对接 COUI `Dialog`，调用方须保持常驻组合并通过 [visible] 控制显隐。
  *
@@ -201,6 +193,9 @@ private const val EtaDialogExitDelayMs = 320L
 /**
  * Eta 底部抽屉：常驻组合，通过 [visible] 控制显隐；关闭、返回键、下拉与点击遮罩统一走 [onDismissRequest]。
  * 正文需要自带滚动容器（如 `LazyColumn`）时传 `scrollableContent = false`。
+ * 注意：COUI 17.0.2 的 `BottomSheet` 尚无 `placement` 参数（17.0.3-alpha2 起才有大屏居中），
+ * 因此这里不暴露 placement，避免参数被静默忽略；升级 COUI 后再补回并透传。
+ * 正文不要再加 `navigationBarsPadding()` / `imePadding()`，BottomSheet 自带底栏与 IME 避让。
  */
 @Composable
 fun EtaBottomSheet(
@@ -208,9 +203,8 @@ fun EtaBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
-    placement: CouiDialogPlacement = rememberEtaDialogPlacement(),
     backdrop: CouiBackdrop? = rememberCouiWindowBackdrop(),
-    material: CouiDialogMaterial? = rememberEtaSheetMaterial(backdrop),
+    material: CouiDialogMaterial? = rememberEtaDialogMaterial(backdrop),
     leadingButton: CouiSheetButton? = null,
     trailingButton: CouiSheetButton? = null,
     draggable: Boolean = true,
@@ -231,7 +225,6 @@ fun EtaBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         title = title,
-        placement = placement,
         backdrop = backdrop,
         material = material,
         leadingButton = leadingButton,
@@ -254,9 +247,8 @@ fun EtaBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
-    placement: CouiDialogPlacement = rememberEtaDialogPlacement(),
     backdrop: CouiBackdrop? = rememberCouiWindowBackdrop(),
-    material: CouiDialogMaterial? = rememberEtaSheetMaterial(backdrop),
+    material: CouiDialogMaterial? = rememberEtaDialogMaterial(backdrop),
     leadingButton: CouiSheetButton? = null,
     trailingButton: CouiSheetButton? = null,
     draggable: Boolean = true,

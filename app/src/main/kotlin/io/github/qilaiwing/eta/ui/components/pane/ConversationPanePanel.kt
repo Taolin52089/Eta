@@ -99,6 +99,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaMenuItem
 import com.itos.coui.checkbox.Checkbox
 import com.itos.coui.checkbox.CouiCheckboxDefaults
 import com.itos.coui.theme.CouiTheme
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
 import io.github.qilaiwing.eta.ui.components.CharacterAvatar
 import io.github.qilaiwing.eta.ui.components.color
 import io.github.qilaiwing.eta.ui.components.label
@@ -401,7 +402,7 @@ internal fun ConversationPanePanel(
                             ),
                             verticalArrangement = Arrangement.spacedBy(ConversationPanelMetrics.RowGap),
                             flingBehavior = flingBehavior,
-                            overscrollEffect = null,
+                            overscrollEffect = rememberCouiOverscrollEffect(),
                         ) {
                             if (!isSearching) {
                                 // 澶氶€夋湡闂翠繚鐣欏揩鎹峰叆鍙ｅ崰浣嶅苟鏌斿拰闄嶆潈锛岄伩鍏?LazyColumn 棣栭」鍒犳彃寮曞彂婊氬姩閿氱偣璺冲姩銆?
@@ -774,7 +775,7 @@ private fun PaneShortcutsSection(
         ConversationPanelMetrics.ShortcutIconSize +
         ConversationPanelMetrics.ShortcutIconGap
 
-    // 椤堕儴鍥哄畾鍔熻兘鍏ュ彛鏀舵嫝涓轰竴寮?Miuix 鍦嗚鍒嗙粍鍗＄墖锛屼笌涓嬫柟鍔ㄦ€佸璇濇爲娓呮櫚鍒嗗眰銆?
+    // 顶部固定功能入口收拢为一张 COUI 圆角分组卡片，与下方动态对话树清晰分层。
     Column(
         modifier = Modifier
             .fillMaxWidth()

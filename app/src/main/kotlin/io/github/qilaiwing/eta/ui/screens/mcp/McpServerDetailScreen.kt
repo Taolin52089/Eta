@@ -69,7 +69,7 @@ import io.github.qilaiwing.eta.ui.coui.EtaItemSummary
 import io.github.qilaiwing.eta.ui.coui.EtaItemTitle
 import io.github.qilaiwing.eta.ui.coui.EtaNavItem
 import io.github.qilaiwing.eta.ui.coui.EtaSettingsGroup
-import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.coui.EtaSwitch
 import io.github.qilaiwing.eta.ui.coui.EtaSwitchItem
 import io.github.qilaiwing.eta.ui.coui.EtaText
@@ -495,7 +495,7 @@ internal fun McpServerDetailScreen(
                     checked = optimisticServerEnabled,
                     onCheckedChange = onToggleServerEnabled,
                 )
-                EtaSpinnerPreference(
+                EtaDropdownPreference(
                     title = stringResource(R.string.mcp_auth_method),
                     items = authLabels,
                     selectedIndex = selectedAuthIndex,

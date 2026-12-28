@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -37,9 +36,6 @@ internal fun EtaTopBarButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val clickModifier = modifier.semantics {
-        if (!enabled) disabled()
-    }
     val guardedOnClick: () -> Unit = { if (enabled) onClick() }
     val renderer = remember {
         // COUI TopAppBarButton 默认构造浮动渲染器，其 Skia Mesh 在 Robolectric/Native 图形下不可用。
@@ -47,17 +43,18 @@ internal fun EtaTopBarButton(
     }
     if (renderer != null) {
         TopAppBarButton(
-            modifier = clickModifier,
+            modifier = modifier,
             onClick = guardedOnClick,
-            enabled = true,
+            enabled = enabled,
             renderer = renderer,
         ) {
             content()
         }
     } else {
         Button(
-            modifier = clickModifier.size(40.dp),
+            modifier = modifier.size(40.dp),
             onClick = guardedOnClick,
+            enabled = enabled,
             dark = CouiTheme.isDark,
             style = CouiButtonStyle.Transparent,
             contentPadding = PaddingValues(0.dp),

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,11 +65,16 @@ import com.itos.coui.menu.couiMenuAnchor
 import com.itos.coui.menu.rememberCouiMenuAnchor
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.theme.CouiTheme
+import com.itos.coui.scroll.couiVerticalScroll
+import com.itos.coui.motion.couiScaleVisibility
+import com.itos.coui.motion.rememberCouiScaleVisibility
 import kotlin.math.roundToInt
 
 /**
  * Eta 菜单项：兼容 COUI `CouiMenuItem` 的字段，并补充 Eta 设置页需要的双行摘要 [summary] 与文字色 [contentColor]。
  * 双行摘要菜单无法用 COUI `CouiMenuItem` 表达，由 [EtaSummaryMenuPopup] 以同一套 COUI 颜色/圆角/排版绘制。
+ * 注意：[contentColor] 在自绘路径同时作用于文字与图标，在 COUI 原生路径只能映射为图标色（`iconTint`），
+ * 文字色由 COUI 主题决定；菜单最多两级（与 COUI 一致），第三级会在 [EtaMenu] 处直接报错而非静默丢弃。
  */
 data class EtaMenuItem<T>(
     val value: T,
@@ -114,6 +118,12 @@ fun <T> EtaMenu(
     headerText: String? = null,
     style: CouiMenuStyle = CouiMenuDefaults.style(),
 ) {
+    require(items.all { item -> item.children.all { it.children.isEmpty() } }) {
+        "EtaMenu 最多支持两级菜单，第三级子项无法用 COUI Menu 表达"
+    }
+    require(items.none { item -> !item.summary.isNullOrBlank() && item.children.isNotEmpty() }) {
+        "带摘要的菜单项走自绘弹出层，不支持子菜单；请去掉 summary 或 children"
+    }
     val useCustom = etaMenuNeedsCustomPopup(items)
     if (useCustom) {
         EtaSummaryMenuPopup(
@@ -122,7 +132,7 @@ fun <T> EtaMenu(
             items = items,
             onItemClick = onItemClick,
             modifier = modifier,
-            anchorBounds = anchorBounds ?: IntRect.Zero,
+            anchorBounds = anchorBounds,
             offset = offset,
             headerText = headerText,
             style = style,
@@ -237,6 +247,8 @@ internal fun computeEtaTooltipPosition(
 
 /** Popup 定位器：把窗口底部收到的 IME 高度从可用区域中扣除，实现菜单/提示的键盘避让。 */
 internal class EtaAnchoredPopupPositionProvider(
+    /** 调用方捕获的锚点窗口坐标；非空时优先于系统给的父布局 bounds 定位。 */
+    private val capturedAnchor: IntRect? = null,
     private val imeBottomPx: Int = 0,
     private val marginPx: Int = 0,
     private val gapPx: Int = 0,
@@ -246,7 +258,7 @@ internal class EtaAnchoredPopupPositionProvider(
     private val preferAbove: Boolean = false,
 ) : PopupPositionProvider {
     override fun calculatePosition(
-        anchorBounds: IntRect,
+        anchorBounds: IntRect?,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
@@ -257,7 +269,8 @@ internal class EtaAnchoredPopupPositionProvider(
             right = windowSize.width,
             bottom = (windowSize.height - imeBottomPx).coerceAtLeast(0),
         )
-        val adjustedAnchor = anchorBounds.translate(offsetXPx, offsetYPx)
+        val effectiveAnchor = capturedAnchor?.takeIf { it != IntRect.Zero } ?: anchorBounds
+        val adjustedAnchor = effectiveAnchor.translate(offsetXPx, offsetYPx)
         return if (tooltip) {
             computeEtaTooltipPosition(
                 anchor = adjustedAnchor,
@@ -295,7 +308,9 @@ internal fun <T> EtaSummaryMenuPopup(
     headerText: String? = null,
     style: CouiMenuStyle = CouiMenuDefaults.style(),
 ) {
-    if (!expanded) return
+    // COUI 缩放显隐动效：退场期间保留 Popup，缩放/透明度/前景模糊与原生浮层一致。
+    val visibility = rememberCouiScaleVisibility(expanded)
+    if (!visibility.isPresent) return
     val density = LocalDensity.current
     val imeInsets = rememberCouiImeInsets()
     val imeBottomPx = imeInsets.getBottom(density)
@@ -303,8 +318,9 @@ internal fun <T> EtaSummaryMenuPopup(
     val gapPx = with(density) { 6.dp.roundToPx() }
     val offsetXPx = with(density) { offset.x.roundToPx() }
     val offsetYPx = with(density) { offset.y.roundToPx() }
-    val provider = remember(imeBottomPx, marginPx, gapPx, offsetXPx, offsetYPx) {
+    val provider = remember(anchorBounds, imeBottomPx, marginPx, gapPx, offsetXPx, offsetYPx) {
         EtaAnchoredPopupPositionProvider(
+            capturedAnchor = anchorBounds,
             imeBottomPx = imeBottomPx,
             marginPx = marginPx,
             gapPx = gapPx,
@@ -317,14 +333,15 @@ internal fun <T> EtaSummaryMenuPopup(
         popupPositionProvider = provider,
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(
-            focusable = true,
-            dismissOnBackPress = true,
-            dismissOnClickOutside = true,
+            focusable = expanded,
+            dismissOnBackPress = expanded,
+            dismissOnClickOutside = expanded,
         ),
     ) {
         val shape = CouiMenuDefaults.shape
         Column(
             modifier = modifier
+                .couiScaleVisibility(visibility)
                 .widthIn(min = if (hasSummary) 200.dp else 160.dp, max = if (hasSummary) 320.dp else 256.dp)
                 .clip(shape)
                 .background(style.colors.container)
@@ -346,7 +363,7 @@ internal fun <T> EtaSummaryMenuPopup(
             Column(
                 modifier = Modifier
                     .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .couiVerticalScroll(rememberScrollState()),
             ) {
                 items.forEach { item ->
                     if (item.dividerBefore) {
@@ -355,7 +372,7 @@ internal fun <T> EtaSummaryMenuPopup(
                     EtaSummaryMenuItem(
                         item = item,
                         style = style,
-                        onClick = { onItemClick(item) },
+                        onClick = { if (expanded) onItemClick(item) },
                     )
                 }
             }
@@ -522,10 +539,7 @@ fun EtaDropdownPreference(
             enabled = actualEnabled,
             dark = dark,
             onClick = if (actualEnabled) {
-                {
-                    expanded = true
-                    couiAnchor.open { expanded = true }
-                }
+                { couiAnchor.open { expanded = true } }
             } else {
                 null
             },
@@ -599,76 +613,4 @@ fun EtaDropdownPreference(
         anchorBounds = rowBounds,
         anchor = couiAnchor,
     )
-}
-
-/** 旧 `GlassSpinnerPreference` 的语义化别名：支持双行摘要与单行禁用项的下拉设置行。 */
-@Composable
-fun EtaSpinnerPreference(
-    title: String,
-    items: List<EtaDropdownItem>,
-    selectedIndex: Int,
-    onSelectedIndexChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    showValue: Boolean = true,
-    titleColor: Color = Color.Unspecified,
-    summary: String? = null,
-    summaryColor: Color = Color.Unspecified,
-    startAction: (@Composable () -> Unit)? = null,
-    bottomAction: (@Composable () -> Unit)? = null,
-) {
-    EtaDropdownPreference(
-        title = title,
-        items = items,
-        selectedIndex = selectedIndex,
-        onSelectedIndexChange = onSelectedIndexChange,
-        modifier = modifier,
-        enabled = enabled,
-        showValue = showValue,
-        titleColor = titleColor,
-        summary = summary,
-        summaryColor = summaryColor,
-        startAction = startAction,
-        bottomAction = bottomAction,
-    )
-}
-
-/**
- * Eta 通用动作菜单宿主：按钮/行在 [modifier] 上记录锚点，调用方通过 [onOpen] 打开菜单。
- * 与旧 `GlassPopup` 不同，菜单由 COUI `Menu` / Eta 摘要菜单独立窗口绘制，不再依赖 TopLayer。
- */
-@Composable
-fun <T> EtaAnchoredMenu(
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    items: List<EtaMenuItem<T>>,
-    onItemClick: (EtaMenuItem<T>) -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable (open: () -> Unit) -> Unit,
-) {
-    var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
-    val couiAnchor = rememberCouiMenuAnchor()
-    Box(
-        modifier = modifier
-            .onGloballyPositioned { coordinates ->
-                val bounds = coordinates.boundsInWindow()
-                anchorBounds = IntRect(
-                    bounds.left.roundToInt(),
-                    bounds.top.roundToInt(),
-                    bounds.right.roundToInt(),
-                    bounds.bottom.roundToInt(),
-                )
-            }
-            .couiMenuAnchor(couiAnchor),
-    ) {
-        content { couiAnchor.open { onExpandedChange(true) } }
-        EtaMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            items = items,
-            onItemClick = onItemClick,
-            anchorBounds = anchorBounds,
-            anchor = couiAnchor,
-        )
-    }
 }

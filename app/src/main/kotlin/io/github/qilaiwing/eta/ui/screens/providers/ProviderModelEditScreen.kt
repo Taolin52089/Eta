@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -433,8 +432,7 @@ private fun ProviderModelEditContent(
     ScaffoldPage(
         title = pageTitle,
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-        actions = {
+                actions = {
             TopBarActionButton(
                 icon = EtaIcons.Ok,
                 contentDescription = stringResource(R.string.action_save),
@@ -443,20 +441,19 @@ private fun ProviderModelEditContent(
             )
         },
         overlay = {
-            if (!isNew) {
-                EtaConfirmDialog(
-                    visible = showDeleteDialog,
-                    title = stringResource(R.string.ui_delete_model_cf24da),
-                    message = stringResource(R.string.provider_model_delete_summary, initialModel.displayName),
-                    confirmText = deleteConfirmText,
-                    cancelText = stringResource(R.string.action_cancel),
-                    cancelEnabled = !isSaving,
-                    confirmEnabled = !isSaving,
-                    destructive = true,
-                    onConfirm = onConfirmDelete,
-                    onDismissRequest = { if (!isSaving) showDeleteDialog = false },
-                )
-            }
+            // 常驻组合保留退场动画；新建态 showDeleteDialog 恒为 false，不会误弹。
+            EtaConfirmDialog(
+                visible = showDeleteDialog,
+                title = stringResource(R.string.ui_delete_model_cf24da),
+                message = stringResource(R.string.provider_model_delete_summary, initialModel.displayName),
+                confirmText = deleteConfirmText,
+                cancelText = stringResource(R.string.action_cancel),
+                cancelEnabled = !isSaving,
+                confirmEnabled = !isSaving,
+                destructive = true,
+                onConfirm = onConfirmDelete,
+                onDismissRequest = { if (!isSaving) showDeleteDialog = false },
+            )
         },
     ) {
         item(key = "basic") {

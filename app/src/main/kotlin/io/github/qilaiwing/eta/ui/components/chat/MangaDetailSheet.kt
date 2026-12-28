@@ -1,5 +1,6 @@
 package io.github.qilaiwing.eta.ui.components.chat
 
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
 import io.github.qilaiwing.eta.ui.coui.EtaLoadingIndicator
@@ -16,14 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -115,7 +114,7 @@ internal fun MangaDetailDrawerHost(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
+                        .couiVerticalScroll(rememberScrollState()),
                 ) {
                     MangaDetailSheetContent(
                         seed = seed,
@@ -136,6 +135,7 @@ internal fun MangaDetailDrawerHost(
         visible = seed != null,
         title = stringResource(R.string.manga_card_work_info),
         onDismissRequest = onDismiss,
+        scrollableContent = false,
     ) {
         val active = seed ?: retainedSeed
         if (active != null) {
@@ -143,8 +143,7 @@ internal fun MangaDetailDrawerHost(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxSheetHeight)
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
+                    .couiVerticalScroll(rememberScrollState())
                     .padding(top = 4.dp, bottom = 24.dp),
             ) {
                 MangaDetailSheetContent(

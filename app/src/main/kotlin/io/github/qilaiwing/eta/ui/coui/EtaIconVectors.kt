@@ -9,10 +9,15 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 /**
- * Eta 鍥炬爣鐭㈤噺搴擄紙绾� [ImageVector]锛屼笉渚濊禆 Composable 涓婁笅鏂囷級銆俓n *
- * 璁捐瑙勮寖锛歕n * - 24脳24 viewport锛涗富浣撳厜瀛﹀昂瀵哥粺涓�绾� 16鈥�19.5 鍗曚綅锛岃瑙夐噸蹇冨眳涓紱
- * - 鎻忚竟璺緞缁熶竴 2dp銆丷ound 绔附銆丷ound 杩炴帴锛沑n * - 浠呭湪鎴愬鐘舵�佸浘鏍囦笌濯掍綋鎺у埗涓娇鐢ㄥ疄蹇冨～鍏咃紱
- * - 鎴愬鍥炬爣鍏辩敤杞粨锛屾柟鍚戣涔夊浘鏍囧惎鐢� `autoMirror`锛沑n * - 閫犲瀷閬靛惊 Lucide / COUI锛圕olorOS 17锛夊渾娑︾嚎鏉¤瑷�锛屼笉寮曠敤 Material Icons銆俓n */
+ * Eta 图标矢量库（纯 [ImageVector]，不依赖 Composable 上下文）。
+ *
+ * 设计规范：
+ * - 24×24 viewport；主体光学尺寸统一约 16–19.5 单位，视觉重心居中；
+ * - 描边路径统一 2dp、Round 端帽、Round 连接；
+ * - 仅在成对状态图标与媒体控制中使用实心填充；
+ * - 成对图标共用轮廓，方向语义图标启用 `autoMirror`；
+ * - 造型遵循 Lucide / COUI（ColorOS 17）圆润线条语言，不引用 Material Icons。
+ */
 internal object EtaIconVectors {
 
     private fun build(

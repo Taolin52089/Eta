@@ -29,6 +29,8 @@ data class EtaPalette(
     val colors: EtaColors,
     val couiColors: CouiColorScheme,
     val isDark: Boolean,
+    /** COUI 材质染色基准：Monet 时取带种子色相的 surface，经典模式保持透明不改变 COUI 原生观感。 */
+    val materialTint: Color = Color.Transparent,
 )
 
 /**
@@ -68,7 +70,7 @@ object EtaPaletteEngine {
         isDark: Boolean,
         systemSeedColor: Color? = null,
     ): EtaPalette {
-        val etaColors = if (!appearance.monetEnabled) {
+        val baseColors = if (!appearance.monetEnabled) {
             if (isDark) EtaBaselineDark else EtaBaselineLight
         } else {
             val seed = seedColorFor(appearance.accentColor, systemSeedColor)
@@ -82,29 +84,36 @@ object EtaPaletteEngine {
                 errorPalette = scheme.errorPalette,
                 dark = isDark,
             )
-            // 纯黑与旧行为一致：仅深色 + Monet 时把页面 background/surface 压到纯黑，卡片层次仍由容器色区分。
-            if (appearance.pureBlackEnabled && isDark) {
-                generated.copy(
-                    background = Color.Black,
-                    surface = Color.Black,
-                )
-            } else {
-                generated
-            }
+            generated
+        }
+        // 纯黑与 Monet 解耦：深色下无论经典还是 Monet 都把页面 background/surface 压到纯黑，
+        // 卡片层次仍由容器色区分。
+        val etaColors = if (appearance.pureBlackEnabled && isDark) {
+            baseColors.copy(
+                background = Color.Black,
+                surface = Color.Black,
+            )
+        } else {
+            baseColors
         }
         return EtaPalette(
             colors = etaColors,
             couiColors = etaColors.toCouiColorScheme(),
             isDark = isDark,
+            materialTint = if (appearance.monetEnabled) etaColors.surface else Color.Transparent,
         )
     }
 
-    /** 语义色到 COUI 角色映射：页面背景取 Eta surface，卡片/容器取 surfaceContainer 阶梯。 */
+    /**
+     * 语义色到 COUI 角色映射：页面背景取 Eta surface（与 ScaffoldPage 页面底同源），
+     * 卡片/弹窗表面取 surfaceContainer，通用容器（搜索胶囊降级底、菜单子菜单）高一阶取
+     * surfaceContainerHigh，避免坐在卡片上时同色消失。
+     */
     fun EtaColors.toCouiColorScheme(): CouiColorScheme = CouiColorScheme(
         accent = primary,
         onAccent = onPrimary,
         surface = surfaceContainer,
-        container = surfaceContainer,
+        container = surfaceContainerHigh,
         onSurface = onSurface,
         onSurfaceVariant = onSurfaceVariantSummary,
         outlineVariant = dividerLine,

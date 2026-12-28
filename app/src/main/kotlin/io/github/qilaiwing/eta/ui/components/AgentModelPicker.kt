@@ -1,5 +1,7 @@
 package io.github.qilaiwing.eta.ui.components
 
+import com.itos.coui.scroll.rememberCouiOverscrollEffect
+import com.itos.coui.scroll.couiVerticalScroll
 import io.github.qilaiwing.eta.ui.coui.EtaHorizontalDivider
 import io.github.qilaiwing.eta.ui.coui.EtaIconSizes
 import io.github.qilaiwing.eta.ui.coui.EtaIcons
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +34,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -677,7 +677,6 @@ internal fun ModelPickerSheetContent(
         modifier = Modifier
             .fillMaxWidth()
             .height(sheetHeight)
-            .navigationBarsPadding(),
     ) {
         SettingsSearchField(
             label = stringResource(R.string.ui_search_model_df5586),
@@ -725,6 +724,7 @@ internal fun ModelPickerSheetContent(
             )
         }
         LazyColumn(
+            overscrollEffect = rememberCouiOverscrollEffect(),
             state = listState,
             contentPadding = PaddingValues(top = 2.dp, bottom = 16.dp),
             modifier = Modifier
@@ -943,7 +943,7 @@ private fun ModelPickerPopupContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .couiVerticalScroll(rememberScrollState()),
     ) {
         state.providerGroups.forEachIndexed { groupIndex, group ->
             if (groupIndex > 0) {

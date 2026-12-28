@@ -33,7 +33,6 @@ import com.itos.coui.button.Button
 import com.itos.coui.button.CouiButtonColors
 import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.button.CouiButtonStyle
-import com.itos.coui.menu.rememberCouiWindowBackdrop
 import com.itos.coui.theme.CouiTheme
 
 /**
@@ -167,8 +166,11 @@ fun EtaText(
 }
 
 /**
- * Eta 统一步骤按钮：包装 COUI `Button`（胶囊形、按压形变、轮廓光/跟手光），
- * 自动接入安全的窗口/页面 backdrop，在 API 34+ 真机启用 COUI 背景模糊材质；
+ * Eta 统一按钮：包装 COUI `Button`（胶囊形、按压形变、轮廓光/跟手光）。
+ *
+ * 背景模糊材质只在调用方显式传入不含按钮自身的 [backdrop]（正文源或兄弟节点源）时启用；
+ * 默认不采样窗口源——BottomSheet 内部的窗口源记录的是整个 Sheet 内容，按钮采样它会自采样
+ * 递归（RenderNode::prepareTreeImpl 栈溢出），Dialog 内采样宿主窗口源则会与弹窗材质双重模糊。
  * Robolectric 或渲染器不可用时自动降级为纯色按钮，绝不让渲染器构造失败影响测试。
  */
 @Composable
@@ -188,12 +190,7 @@ fun EtaButton(
     contentPadding: PaddingValues = CouiButtonDefaults.contentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val windowBackdrop = rememberCouiWindowBackdrop()
-    // 严禁主窗口内按钮采样包含自身的窗口源：RenderThread 会在 RenderNode::prepareTreeImpl 递归栈溢出。
-    // 仅当按钮位于 EtaDialog/EtaBottomSheet 独立浮层（源为宿主窗口、天然排除浮层自身）时启用窗口材质。
-    val inOverlay = LocalEtaOverlaySurfaceColor.current != null
-    val resolvedBackdrop = backdrop ?: if (inOverlay) windowBackdrop else null
-    val safeBackdrop = rememberEtaSafeBackdrop(resolvedBackdrop)
+    val safeBackdrop = rememberEtaSafeBackdrop(backdrop)
     val disabledSemantics = if (!enabled) {
         Modifier.semantics {
             disabled()
@@ -261,7 +258,7 @@ fun EtaButton(
  *
  * - 默认透明底映射为 `CouiButtonStyle.Transparent`；自定义不透明 `backgroundColor` 映射为
  *   `Secondary` 并覆盖 surface/disabledSurface；
- * - `cornerRadius` 保留参数兼容旧调用，COUI Button 为原生胶囊轮廓（等宽高呈正圆）；
+ * - 轮廓为 COUI Button 原生胶囊形（等宽高呈正圆），不提供圆角参数；
  * - `minWidth`/`minHeight` 通过 `defaultMinSize` 传入，小于 44dp 的紧凑按钮（如 28/36dp）仍保持原尺寸；
  * - 禁用态由 COUI `clickable(enabled = false)` 提供 Disabled 语义并阻止点击。
  */
@@ -271,7 +268,6 @@ fun EtaIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backgroundColor: Color = Color.Transparent,
-    cornerRadius: Dp = 12.dp,
     minWidth: Dp = 40.dp,
     minHeight: Dp = 40.dp,
     content: @Composable BoxScope.() -> Unit,
@@ -303,7 +299,7 @@ fun EtaIconButton(
     }
 }
 
-/** COUI 视觉的文字按钮：主操作使用主题强调色，次操作使用高容器表面色；底层为 COUI `Button`。 */
+/** COUI 文字按钮：主/次操作分别使用 COUI Primary/Secondary 原生配色；底层为 COUI `Button`。 */
 @Composable
 fun EtaTextButton(
     text: String,
@@ -320,7 +316,6 @@ fun EtaTextButton(
     containerColor: Color = Color.Unspecified,
     textStyle: TextStyle = EtaTheme.textStyles.button,
 ) {
-    val etaColors = EtaTheme.colors
     val dark = EtaTheme.isDark
     val style = if (primary) CouiButtonStyle.Primary else CouiButtonStyle.Secondary
     val baseColors = if (primary) {
@@ -328,20 +323,16 @@ fun EtaTextButton(
     } else {
         CouiButtonDefaults.secondaryColors(dark)
     }
-    val defaultBackground = if (primary) etaColors.primary else etaColors.surfaceContainerHigh
-    val defaultDisabledBackground = if (primary) etaColors.disabledPrimaryButton else etaColors.surfaceContainer
-    val defaultContentColor = if (primary) etaColors.onPrimary else etaColors.onSurface
-    val defaultDisabledContent = if (primary) etaColors.disabledOnPrimaryButton else etaColors.disabledOnSurface
-    val surface = containerColor.takeOrElse { defaultBackground }
-    val disabledSurface = containerColor.takeOrElse { defaultDisabledBackground }
-    val content = contentColor.takeOrElse { defaultContentColor }
-    val disabledContent = contentColor.takeOrElse { defaultDisabledContent }
+    // 默认走 COUI 原生按钮配色（次按钮半透明中性层、主按钮强调色），
+    // 仅在调用方显式传 containerColor/contentColor（如破坏性操作错误色）时覆盖。
     val buttonColors = baseColors.copy(
-        surface = surface,
-        content = content,
-        disabledSurface = disabledSurface,
-        disabledContent = disabledContent,
+        surface = containerColor.takeOrElse { baseColors.surface },
+        content = contentColor.takeOrElse { baseColors.content },
+        disabledSurface = containerColor.takeOrElse { baseColors.disabledSurface },
+        disabledContent = contentColor.takeOrElse { baseColors.disabledContent },
     )
+    val content = buttonColors.content
+    val disabledContent = buttonColors.disabledContent
     EtaButton(
         modifier = modifier.defaultMinSize(minWidth = minWidth, minHeight = minHeight),
         onClick = onClick,

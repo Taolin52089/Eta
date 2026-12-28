@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -59,6 +58,11 @@ import androidx.compose.ui.unit.sp
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.picker.WheelPicker
 import com.itos.coui.textfield.TextField
+import com.itos.coui.picker.CouiPickerDefaults
+import com.itos.coui.picker.couiPickerSelectionLines
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import io.github.qilaiwing.eta.EtaApp
 import io.github.qilaiwing.eta.R
 import io.github.qilaiwing.eta.agent.scheduler.ScheduledTaskScheduleCalculator
@@ -354,8 +358,7 @@ internal fun ScheduledTaskEditorScreen(
     ScaffoldPage(
         title = pageTitle,
         onBack = onBack,
-        modifier = Modifier.imePadding(),
-        actions = {
+                actions = {
             TopBarActionButton(
                 icon = EtaIcons.Ok,
                 contentDescription = stringResource(R.string.action_save),
@@ -401,32 +404,43 @@ internal fun ScheduledTaskEditorScreen(
                     onClick = { showTimePicker = false },
                 ),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    WheelPicker(
-                        value = pickerHour,
-                        onValueChange = { pickerHour = it },
-                        valueRange = 0..23,
-                        label = "",
-                        modifier = Modifier.weight(1f),
-                    )
-                    EtaText(
-                        text = ":",
-                        style = EtaTheme.textStyles.title1,
-                        color = EtaTheme.colors.onSurface,
-                    )
-                    WheelPicker(
-                        value = pickerMinute,
-                        onValueChange = { pickerMinute = it },
-                        valueRange = 0..59,
-                        label = "",
-                        modifier = Modifier.weight(1f),
-                    )
+                // 双列滚轮按 COUI 规范：LTR 锁定、整组选择线、零填充显示。
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .couiPickerSelectionLines(EtaTheme.colors.dividerLine)
+                            .padding(vertical = CouiPickerDefaults.padding),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        WheelPicker(
+                            value = pickerHour,
+                            onValueChange = { pickerHour = it },
+                            valueRange = 0..23,
+                            label = "",
+                            modifier = Modifier.weight(1f),
+                            formatter = { it.toString().padStart(2, '0') },
+                            visualWidth = 76.dp,
+                            visualAlignment = Alignment.End,
+                        )
+                        EtaText(
+                            text = ":",
+                            style = EtaTheme.textStyles.title1,
+                            color = EtaTheme.colors.onSurface,
+                        )
+                        WheelPicker(
+                            value = pickerMinute,
+                            onValueChange = { pickerMinute = it },
+                            valueRange = 0..59,
+                            label = "",
+                            modifier = Modifier.weight(1f),
+                            repeatIntervalMillis = 100,
+                            formatter = { it.toString().padStart(2, '0') },
+                            visualWidth = 76.dp,
+                            visualAlignment = Alignment.Start,
+                        )
+                    }
                 }
                 if (triggerKind == ScheduledTaskTriggerKind.WEEKLY) {
                     WeekdaySelectorRow(

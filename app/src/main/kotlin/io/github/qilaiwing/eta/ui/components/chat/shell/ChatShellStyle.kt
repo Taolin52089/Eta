@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import io.github.qilaiwing.eta.ui.coui.EtaTheme
 
 /**
- * 精简版扁平聊天配色：仅根据当前 MiuixTheme 明暗模式派生，
- * 不依赖聊天自定义背景设置。
+ * 精简版扁平聊天配色：全部派生自当前 Eta/COUI 主题语义色（跟随 Monet 与纯黑），
+ * 不再硬编码独立色板。
  */
 @Immutable
 internal data class FlatChatPalette(
@@ -47,40 +46,22 @@ internal data class FlatChatPalette(
 @Composable
 internal fun rememberFlatChatPalette(): FlatChatPalette {
     val colors = EtaTheme.colors
-    val isDark = colors.surface.luminance() < 0.5f
-    val pureBlack = isDark && colors.surface == Color.Black
-    return remember(isDark, pureBlack, colors.surface) {
-        if (isDark) {
-            FlatChatPalette(
-                isDark = true,
-                pageBackground = if (pureBlack) Color.Black else Color(0xFF121212),
-                surfaceElevated = if (pureBlack) Color(0xFF18191C) else Color(0xFF1E1F22),
-                surfaceMuted = if (pureBlack) Color(0xFF222328) else Color(0xFF26272B),
-                borderSubtle = Color.White.copy(alpha = 0.10f),
-                shadowColor = Color.Black.copy(alpha = 0.42f),
-                textPrimary = Color(0xFFF2F2F2),
-                textSecondary = Color(0xFF9A9AA6),
-                accentBackground = Color(0xFFFFFFFF),
-                accentForeground = Color(0xFF0D0D0D),
-                disabledBackground = Color.White.copy(alpha = 0.08f),
-                disabledForeground = Color.White.copy(alpha = 0.30f),
-            )
-        } else {
-            FlatChatPalette(
-                isDark = false,
-                pageBackground = Color(0xFFFFFFFF),
-                surfaceElevated = Color(0xFFFFFFFF),
-                surfaceMuted = Color(0xFFF7F7F8),
-                borderSubtle = Color.Black.copy(alpha = 0.08f),
-                shadowColor = Color.Black.copy(alpha = 0.08f),
-                textPrimary = Color(0xFF0D0D0D),
-                textSecondary = Color(0xFF6E6E80),
-                accentBackground = Color(0xFF0D0D0D),
-                accentForeground = Color(0xFFFFFFFF),
-                disabledBackground = Color.Black.copy(alpha = 0.06f),
-                disabledForeground = Color.Black.copy(alpha = 0.28f),
-            )
-        }
+    val isDark = EtaTheme.isDark
+    return remember(colors, isDark) {
+        FlatChatPalette(
+            isDark = isDark,
+            pageBackground = colors.surface,
+            surfaceElevated = colors.surfaceContainer,
+            surfaceMuted = colors.surfaceContainerHigh,
+            borderSubtle = colors.dividerLine,
+            shadowColor = Color.Black.copy(alpha = if (isDark) 0.42f else 0.08f),
+            textPrimary = colors.onSurface,
+            textSecondary = colors.onSurfaceVariantSummary,
+            accentBackground = colors.onSurface,
+            accentForeground = colors.surface,
+            disabledBackground = colors.onSurface.copy(alpha = if (isDark) 0.08f else 0.06f),
+            disabledForeground = colors.disabledOnSurface,
+        )
     }
 }
 
@@ -90,8 +71,6 @@ internal fun FlatCircleIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     enabled: Boolean = true,
-    @Suppress("UNUSED_PARAMETER")
-    adaptToChatBackground: Boolean = false,
     contentDescription: String? = null,
     palette: FlatChatPalette = rememberFlatChatPalette(),
     content: @Composable BoxScope.() -> Unit,

@@ -12,7 +12,7 @@ import io.github.qilaiwing.eta.data.model.AsrProvider
 import io.github.qilaiwing.eta.data.model.TtsProvider
 import io.github.qilaiwing.eta.data.provider.SpeechModelCatalog
 import io.github.qilaiwing.eta.ui.coui.EtaDropdownItem
-import io.github.qilaiwing.eta.ui.coui.EtaSpinnerPreference
+import io.github.qilaiwing.eta.ui.coui.EtaDropdownPreference
 import io.github.qilaiwing.eta.ui.components.SettingsTextField
 
 @Composable
@@ -45,7 +45,7 @@ internal fun SpeechAsrModelRow(store: SpeechSettingsStore) {
         summary = stringResource(R.string.speech_model_custom_summary),
     )
 
-    EtaSpinnerPreference(
+    EtaDropdownPreference(
         title = stringResource(R.string.speech_asr_model),
         items = items,
         selectedIndex = if (custom) presets.size else presetIndex,
@@ -121,7 +121,7 @@ internal fun SpeechTtsModelRow(store: SpeechSettingsStore) {
         summary = stringResource(R.string.speech_model_custom_summary),
     )
 
-    EtaSpinnerPreference(
+    EtaDropdownPreference(
         title = stringResource(R.string.speech_tts_model),
         items = items,
         selectedIndex = if (custom) presets.size else presetIndex,
